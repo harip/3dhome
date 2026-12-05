@@ -605,6 +605,43 @@
       white-space: nowrap;
       letter-spacing: 0.01em;
     }
+    .play-tour-speed-wrap {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      white-space: nowrap;
+    }
+    .play-tour-speed-wrap.visible { display: flex; }
+    .play-tour-speed-wrap input[type="range"] {
+      width: 64px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .tour-minimap {
+      position: fixed;
+      bottom: 54px;
+      right: 14px;
+      width: 184px;
+      height: 132px;
+      z-index: 26;
+      display: none;
+      border-radius: 12px;
+      background: rgba(12, 16, 23, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(91, 164, 245, 0.38);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .tour-minimap.visible { display: block; }
+    .tour-minimap canvas { width: 100%; height: 100%; display: block; }
 
     /* Virtual Thumb Joystick */
     .joy-wrap {
@@ -715,6 +752,7 @@
       }
       .inspector .insp-meta { margin-bottom: 6px; padding: 3px 6px; font-size: 10.5px; }
       .inspector .act-btn { padding: 5px 4px; font-size: 11px; }
+      .tour-minimap { width: 136px; height: 98px; bottom: 54px; right: 8px; }
       .toast { top: 186px; bottom: auto; }
     }
   </style>
@@ -743,6 +781,12 @@
     <button class="play-pill-btn" id="play-respawn" title="Return to Covered Porch">Front Door</button>
     <button class="play-pill-btn" id="play-cutaway" title="Toggle X-Ray ghost walls (X)">X-Ray</button>
     <button class="play-pill-btn" id="play-joy-toggle" title="Toggle On-Screen Joystick">Pad</button>
+    <button class="play-pill-btn" id="play-tour-toggle" title="Animated tour through every room">Tour</button>
+    <label class="play-tour-speed-wrap" id="play-tour-speed-wrap" title="Adjust Room Tour animation speed">
+      <span>Speed</span>
+      <input type="range" id="play-tour-speed" min="0.5" max="3.0" step="0.1" value="1.0" />
+      <span id="play-tour-speed-val">1.0x</span>
+    </label>
     <span class="play-room-badge" id="play-room-badge">Covered Porch</span>
   </div>
 
@@ -766,6 +810,9 @@
     </div>
   </aside>
   <div class="drag-ghost" id="drag-ghost"></div>
+  <div class="tour-minimap" id="tour-minimap" aria-label="Room Tour Minimap">
+    <canvas id="tour-minimap-canvas" width="368" height="264"></canvas>
+  </div>
   <div class="place-banner" id="place-banner" role="status">
     <span class="place-banner-text" id="place-banner-text">Tap floor or counter to place</span>
     <button class="act-btn" id="place-banner-cancel" style="padding:3px 9px;font-size:11px;border-radius:999px;">Cancel</button>
@@ -836,6 +883,13 @@
           </optgroup>
         </select>
         <button class="act-btn" id="btn-next-room" title="Next Room" style="padding:5px 8px;">▶</button>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        <button class="act-btn primary" id="btn-room-tour" style="flex:1;" title="Animated tour through every room">▶ Room Tour</button>
+      </div>
+      <div class="slider-wrap" style="margin-top:6px;">
+        <div class="slider-header"><span>Tour Speed</span><span id="tour-speed-label">1.0x</span></div>
+        <input type="range" id="tour-speed-slider" min="0.5" max="3.0" step="0.1" value="1.0" />
       </div>
     </div>
 
@@ -2531,6 +2585,27 @@
         updateRoomBadge();
       }
 
+      const ROOM_WAYPOINTS = {
+        porch:        [538, -22,  0.00, -0.04],
+        entry:        [536,  72, -0.35, -0.08],
+        powder:       [488, 128,  2.65, -0.14],
+        living:       [255, 142, -2.25, -0.08],
+        livingDining: [275,  65, -0.45, -0.06],
+        dining:       [262, 245, -1.52, -0.10],
+        kitchen:      [285, 330, -1.05, -0.10],
+        pantry:       [506, 318, -0.08, -0.12],
+        fourSeason:   [215, 378,  1.50, -0.08],
+        rearDeck:     [245, 468, -0.95, -0.10],
+        hall:         [468, 186, -1.55, -0.06],
+        master:       [610, 326, -0.82, -0.08],
+        wic:          [660, 254, -1.85, -0.08],
+        office:       [626, 152, -2.30, -0.10],
+        bed1:         [108, 185,  0.72, -0.10],
+        bed2:         [142, 148,  2.38, -0.10],
+        bath1:        [172, 214, -0.22, -0.12],
+        bath2:        [594, 238,  1.25, -0.12]
+      };
+
       const VIEWS = {
         isoFront: () => {
           if (mode === 'walk') setMode('orbit');
@@ -2555,29 +2630,190 @@
           orbit.radiusGoal = 82;
           orbit.thetaGoal = 0.0001;
           orbit.phiGoal = 0.02;
-        },
-        porch:        () => walkPreset(538, -22,  0.00, -0.04),
-        entry:        () => walkPreset(536,  72, -0.35, -0.08),
-        powder:       () => walkPreset(488, 128,  2.65, -0.14),
-        living:       () => walkPreset(255, 142, -2.25, -0.08),
-        livingDining: () => walkPreset(275,  65, -0.45, -0.06),
-        dining:       () => walkPreset(262, 245, -1.52, -0.10),
-        kitchen:      () => walkPreset(285, 330, -1.05, -0.10),
-        pantry:       () => walkPreset(506, 318, -0.08, -0.12),
-        fourSeason:   () => walkPreset(215, 378,  1.50, -0.08),
-        rearDeck:     () => walkPreset(245, 468, -0.95, -0.10),
-        hall:         () => walkPreset(468, 186, -1.55, -0.06),
-        master:       () => walkPreset(610, 326, -0.82, -0.08),
-        wic:          () => walkPreset(660, 254, -1.85, -0.08),
-        office:       () => walkPreset(626, 152, -2.30, -0.10),
-        bed1:         () => walkPreset(108, 185,  0.72, -0.10),
-        bed2:         () => walkPreset(142, 148,  2.38, -0.10),
-        bath1:        () => walkPreset(172, 214, -0.22, -0.12),
-        bath2:        () => walkPreset(594, 238,  1.25, -0.12)
+        }
       };
+      Object.entries(ROOM_WAYPOINTS).forEach(([key, [xIn, yIn, yaw, pitch]]) => {
+        VIEWS[key] = () => walkPreset(xIn, yIn, yaw, pitch);
+      });
+
+      const tourCamPts = [];
+      const tourLookPts = [];
+      ROOM_VIEW_ORDER.forEach((key) => {
+        const [xIn, yIn, yaw, pitch] = ROOM_WAYPOINTS[key];
+        const px = xIn / 12;
+        const py = 5.45;
+        const pz = -yIn / 12;
+        const pos = new THREE.Vector3(px, py, pz);
+        const cosP = Math.cos(pitch);
+        const fwd = new THREE.Vector3(-Math.sin(yaw) * cosP, Math.sin(pitch), -Math.cos(yaw) * cosP);
+        tourCamPts.push(pos);
+        tourLookPts.push(pos.clone().addScaledVector(fwd, 14));
+      });
+      const tourCamCurve = new THREE.CatmullRomCurve3(tourCamPts, true, 'centripetal', 0.5);
+      const tourLookCurve = new THREE.CatmullRomCurve3(tourLookPts, true, 'centripetal', 0.5);
+      const tourCurPos = new THREE.Vector3();
+      const tourCurLook = new THREE.Vector3();
+      const tourGoalPos = new THREE.Vector3();
+      const tourGoalLook = new THREE.Vector3();
+
+      let tourActive = false;
+      let tourSpeed = 1.0;
+      let tourT = 0;
+      const TOUR_LOOP_SEC = 54;
+      const tourBtnEl = document.getElementById('btn-room-tour');
+      const playTourBtnEl = document.getElementById('play-tour-toggle');
+      const playTourSpeedWrap = document.getElementById('play-tour-speed-wrap');
+      const tourSpeedSliderEl = document.getElementById('tour-speed-slider');
+      const playTourSpeedEl = document.getElementById('play-tour-speed');
+      const tourSpeedLabelEl = document.getElementById('tour-speed-label');
+      const playTourSpeedValEl = document.getElementById('play-tour-speed-val');
+      const tourMinimapEl = document.getElementById('tour-minimap');
+      const tourMinimapCanvas = document.getElementById('tour-minimap-canvas');
+      const tourMinimapCtx = tourMinimapCanvas.getContext('2d');
+
+      const minimapBounds = (() => {
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let i = 0; i < WALL_BOXES.length; i++) {
+          const [x0, x1, z0, z1] = WALL_BOXES[i];
+          if (x0 < minX) minX = x0;
+          if (x1 > maxX) maxX = x1;
+          if (z0 < minZ) minZ = z0;
+          if (z1 > maxZ) maxZ = z1;
+        }
+        if (!isFinite(minX)) { minX = 0; maxX = 64; minZ = -42; maxZ = 0; }
+        const pad = 4;
+        minX -= pad; maxX += pad; minZ -= pad; maxZ += pad;
+        const cw = tourMinimapCanvas.width;
+        const ch = tourMinimapCanvas.height;
+        const scale = Math.min((cw - 16) / (maxX - minX), (ch - 16) / (maxZ - minZ));
+        const ox = (cw - (maxX - minX) * scale) * 0.5;
+        const oy = (ch - (maxZ - minZ) * scale) * 0.5;
+        return { minX, minZ, scale, ox, oy };
+      })();
+
+      function worldToMinimap(wx, wz) {
+        return [
+          minimapBounds.ox + (wx - minimapBounds.minX) * minimapBounds.scale,
+          minimapBounds.oy + (wz - minimapBounds.minZ) * minimapBounds.scale
+        ];
+      }
+
+      const minimapBgCanvas = (() => {
+        const bg = document.createElement('canvas');
+        bg.width = tourMinimapCanvas.width;
+        bg.height = tourMinimapCanvas.height;
+        const bctx = bg.getContext('2d');
+
+        // Subtle spline path
+        const pts = tourCamCurve.getPoints(120);
+        bctx.beginPath();
+        pts.forEach((p, idx) => {
+          const [px, py] = worldToMinimap(p.x, p.z);
+          if (idx === 0) bctx.moveTo(px, py);
+          else bctx.lineTo(px, py);
+        });
+        bctx.closePath();
+        bctx.strokeStyle = 'rgba(91, 164, 245, 0.28)';
+        bctx.lineWidth = 2.5;
+        bctx.setLineDash([5, 5]);
+        bctx.stroke();
+        bctx.setLineDash([]);
+
+        // Floor-plan walls
+        bctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+        for (let i = 0; i < WALL_BOXES.length; i++) {
+          const [x0, x1, z0, z1] = WALL_BOXES[i];
+          const [px0, py0] = worldToMinimap(x0, z0);
+          const [px1, py1] = worldToMinimap(x1, z1);
+          const rx = Math.min(px0, px1);
+          const ry = Math.min(py0, py1);
+          const rw = Math.max(2, Math.abs(px1 - px0));
+          const rh = Math.max(2, Math.abs(py1 - py0));
+          bctx.fillRect(rx, ry, rw, rh);
+        }
+        return bg;
+      })();
+
+      function drawTourMinimap() {
+        const cw = tourMinimapCanvas.width;
+        const ch = tourMinimapCanvas.height;
+        tourMinimapCtx.clearRect(0, 0, cw, ch);
+        tourMinimapCtx.drawImage(minimapBgCanvas, 0, 0);
+
+        const [mx, my] = worldToMinimap(avatar.x, avatar.z);
+        // Forward direction in world (fx, fz) = (-sin(yaw), -cos(yaw)); +Z maps to +Y on minimap
+        const angle = Math.atan2(-Math.cos(avatar.yaw), -Math.sin(avatar.yaw));
+        const fovHalf = 0.44;
+        const coneR = 34;
+
+        tourMinimapCtx.save();
+        tourMinimapCtx.beginPath();
+        tourMinimapCtx.moveTo(mx, my);
+        tourMinimapCtx.arc(mx, my, coneR, angle - fovHalf, angle + fovHalf);
+        tourMinimapCtx.closePath();
+        const grad = tourMinimapCtx.createRadialGradient(mx, my, 2, mx, my, coneR);
+        grad.addColorStop(0, 'rgba(91, 164, 245, 0.55)');
+        grad.addColorStop(1, 'rgba(91, 164, 245, 0.0)');
+        tourMinimapCtx.fillStyle = grad;
+        tourMinimapCtx.fill();
+
+        // Pulsing dot
+        tourMinimapCtx.beginPath();
+        tourMinimapCtx.arc(mx, my, 6.5, 0, Math.PI * 2);
+        tourMinimapCtx.fillStyle = '#38bdf8';
+        tourMinimapCtx.fill();
+        tourMinimapCtx.lineWidth = 2.5;
+        tourMinimapCtx.strokeStyle = '#ffffff';
+        tourMinimapCtx.stroke();
+        tourMinimapCtx.restore();
+      }
+
+      function setTourSpeed(val) {
+        tourSpeed = THREE.MathUtils.clamp(Number(val) || 1.0, 0.5, 3.0);
+        const label = tourSpeed.toFixed(1) + 'x';
+        tourSpeedSliderEl.value = tourSpeed.toFixed(1);
+        playTourSpeedEl.value = tourSpeed.toFixed(1);
+        tourSpeedLabelEl.textContent = label;
+        playTourSpeedValEl.textContent = label;
+      }
+
+      function syncTourUI() {
+        tourBtnEl.textContent = tourActive ? '■ Stop Tour' : '▶ Room Tour';
+        tourBtnEl.classList.toggle('danger', tourActive);
+        playTourBtnEl.classList.toggle('active', tourActive);
+        playTourSpeedWrap.classList.toggle('visible', tourActive);
+        tourMinimapEl.classList.toggle('visible', tourActive);
+        if (tourActive) drawTourMinimap();
+      }
+
+      function stopRoomTour() {
+        if (!tourActive) return;
+        tourActive = false;
+        syncTourUI();
+      }
+
+      function startRoomTour() {
+        const curIdx = ROOM_VIEW_ORDER.indexOf(roomSelectEl.value);
+        tourT = curIdx >= 0 ? curIdx / ROOM_VIEW_ORDER.length : 0;
+        tourActive = true;
+        tourCamCurve.getPointAt(tourT, tourCurPos);
+        tourLookCurve.getPointAt(tourT, tourCurLook);
+        const startKey = ROOM_VIEW_ORDER[curIdx >= 0 ? curIdx : 0];
+        const [xIn, yIn, yaw, pitch] = ROOM_WAYPOINTS[startKey];
+        walkPreset(xIn, yIn, yaw, pitch);
+        roomSelectEl.value = startKey;
+        syncTourUI();
+        showToast('Room Tour started — adjust speed anytime');
+      }
+
+      tourBtnEl.onclick = () => (tourActive ? stopRoomTour() : startRoomTour());
+      playTourBtnEl.onclick = () => (tourActive ? stopRoomTour() : startRoomTour());
+      tourSpeedSliderEl.oninput = (e) => setTourSpeed(e.target.value);
+      playTourSpeedEl.oninput = (e) => setTourSpeed(e.target.value);
 
       const roomSelectEl = document.getElementById('room-view-select');
       function goToView(key) {
+        stopRoomTour();
         const fn = VIEWS[key];
         if (!fn) return false;
         fn();
@@ -2599,6 +2835,7 @@
         document.getElementById('mode-walk').classList.toggle('active', mode === 'walk');
         document.getElementById('mode-edit').classList.toggle('active', mode === 'edit');
         if (mode === 'walk') clearPendingPlace();
+        if (mode !== 'walk') stopRoomTour();
         renderer.domElement.style.cursor = pendingPlaceCatalogItem ? 'crosshair' : 'default';
 
         if (mode === 'walk' && prevMode !== 'walk') {
@@ -3558,7 +3795,53 @@
         const dt = Math.min(clock.getDelta(), 0.05);
 
         if (mode === 'walk') {
-          if (walkStyle === 'third' || walkStyle === 'first') {
+          if (tourActive) {
+            const keys = walk.keys;
+            const userInput = keys['w'] || keys['a'] || keys['s'] || keys['d'] ||
+              keys['arrowup'] || keys['arrowdown'] || keys['arrowleft'] || keys['arrowright'] ||
+              keys['q'] || keys['e'] || Math.hypot(joyState.x, joyState.y) > 0.05;
+            if (userInput) {
+              stopRoomTour();
+            } else {
+              tourT = (tourT + (dt * tourSpeed) / TOUR_LOOP_SEC) % 1;
+              tourCamCurve.getPointAt(tourT, tourGoalPos);
+              tourLookCurve.getPointAt(tourT, tourGoalLook);
+
+              const posDamp = 1 - Math.exp(-9 * dt);
+              const lookDamp = 1 - Math.exp(-6.5 * dt);
+              tourCurPos.lerp(tourGoalPos, posDamp);
+              tourCurLook.lerp(tourGoalLook, lookDamp);
+
+              avatar.x = tourCurPos.x;
+              avatar.z = tourCurPos.z;
+              avatar.yaw = Math.atan2(-(tourCurLook.x - tourCurPos.x), -(tourCurLook.z - tourCurPos.z));
+              const lookHoriz = Math.hypot(tourCurLook.x - tourCurPos.x, tourCurLook.z - tourCurPos.z);
+              avatar.pitch = THREE.MathUtils.clamp(Math.atan2(tourCurLook.y - tourCurPos.y, Math.max(0.1, lookHoriz)), -1.1, 1.1);
+
+              walk.pos.copy(tourCurPos);
+              walk.yaw = avatar.yaw;
+              walk.pitch = avatar.pitch;
+              const approxIdx = Math.floor(tourT * ROOM_VIEW_ORDER.length) % ROOM_VIEW_ORDER.length;
+              roomSelectEl.value = ROOM_VIEW_ORDER[approxIdx];
+              updateRoomBadge();
+              updateAvatarMesh(dt, 0.85);
+              drawTourMinimap();
+
+              if (walkStyle === 'third') {
+                computeThirdPersonCam(desiredCamTarget, desiredCamPos);
+                const camDamp = 1 - Math.exp(-10 * dt);
+                avatar.camPos.lerp(desiredCamPos, camDamp);
+                avatar.camTarget.lerp(desiredCamTarget, camDamp);
+                camera.position.copy(avatar.camPos);
+                camera.lookAt(avatar.camTarget);
+                updateAutoXray();
+              } else {
+                camera.position.copy(tourCurPos);
+                camera.lookAt(tourCurLook);
+              }
+            }
+          }
+          if (!tourActive && (walkStyle === 'third' || walkStyle === 'first')) {
             const keys = walk.keys;
             const fwd = THREE.MathUtils.clamp(
               ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['s'] || keys['arrowdown']) ? 1 : 0) + (-joyState.y),
