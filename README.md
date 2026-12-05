@@ -13,7 +13,7 @@ This repository turns an architectural floor-plan PDF into a calibrated 3D home 
 
 ![Interactive 3D Editor Demo](docs/demo_interactive.gif)
 
-- **Video-Game Play Mode (`Play` / `V`) & Mobile Controls:** Spawn a walking person at the Covered Porch entrance, switch between **3rd Person** and **1st Person (`C`)** or **Free Fly**, and walk through doorways with **arrow keys** (↑/↓ walk, ←/→ turn) or the **on-screen mobile thumb joystick**, with wall collision and live room indicator.
+- **Video-Game Play Mode (`Play` / `V`) & Mobile Controls:** Spawn a walking person at the Covered Porch entrance, switch between **3rd Person** (in-room camera with automatic back-wall **X-Ray (`X`)** clipping), **1st Person (`C`)**, or **Free Fly**, and walk through doorways with **arrow keys** (↑/↓ walk, ←/→ turn) or the **on-screen mobile thumb joystick**, with wall collision and live room indicator.
 - **Move & Rotate Furniture (`M`):** Click and drag existing furniture across rooms with automatic wall collision and magnetic wall snapping, plus `-90°`/`+90°` rotation, duplicate, undo (`Cmd/Ctrl + Z`), and JSON Save/Open (`home_layout.json`).
 - **Drag & Drop Appliances & Furniture (`+ Add Item` / `A`):** Search common items (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, sofas, chairs, tables, plants), drag-and-drop them directly onto kitchen/pantry countertops (`Elev: +36"`), islands, tables, or floors, and move them freely afterward.
 - **Room Navigation & Collapsible Controls (`Hide ▸` / `P`):** Switch seamlessly between **Orbit**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls (`Hide ▸` / `P`)** panel for a full-canvas view.
