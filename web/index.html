@@ -385,6 +385,32 @@
       z-index: 25;
     }
     .catalog-panel.open { display: flex; }
+    .place-banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 16px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 999px;
+      padding: 6px 8px 6px 12px;
+      font-size: 11.5px;
+      color: #e0f2fe;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .place-banner.active { display: flex; }
+    .place-banner-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .catalog-head {
       display: flex;
       justify-content: space-between;
@@ -665,8 +691,30 @@
       .hint-bar { display: none; }
       .sidebar { width: 210px; top: auto; bottom: 56px; max-height: 48vh; }
       .sidebar-expand-btn { top: auto; bottom: 14px; right: 10px; }
-      .catalog-panel { top: 96px; left: 8px; width: calc(100vw - 16px); max-width: 310px; max-height: calc(100vh - 150px); }
-      .inspector { width: calc(100vw - 24px); max-width: 288px; left: 12px; bottom: 14px; }
+      .catalog-panel {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: none;
+        max-height: 44vh;
+        border-radius: 16px 16px 0 0;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+        z-index: 30;
+      }
+      .catalog-panel.open ~ .inspector { display: none; }
+      .place-banner { top: 96px; }
+      .inspector {
+        width: calc(100vw - 110px);
+        max-width: 300px;
+        left: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        padding: 8px 10px;
+        border-radius: 12px;
+      }
+      .inspector .insp-meta { margin-bottom: 6px; padding: 3px 6px; font-size: 10.5px; }
+      .inspector .act-btn { padding: 5px 4px; font-size: 11px; }
       .toast { top: 186px; bottom: auto; }
     }
   </style>
@@ -718,6 +766,10 @@
     </div>
   </aside>
   <div class="drag-ghost" id="drag-ghost"></div>
+  <div class="place-banner" id="place-banner" role="status">
+    <span class="place-banner-text" id="place-banner-text">Tap floor or counter to place</span>
+    <button class="act-btn" id="place-banner-cancel" style="padding:3px 9px;font-size:11px;border-radius:999px;">Cancel</button>
+  </div>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-head">
@@ -1897,6 +1949,29 @@
 
       // Camera State & Play Mode Avatar
       let mode = 'orbit'; // 'orbit' | 'walk' | 'edit'
+      let pendingPlaceCatalogItem = null;
+      const placeBanner = document.getElementById('place-banner');
+      const placeBannerText = document.getElementById('place-banner-text');
+
+      function isMobileViewport() {
+        return window.matchMedia('(max-width: 760px)').matches;
+      }
+
+      function clearPendingPlace() {
+        if (!pendingPlaceCatalogItem) return;
+        pendingPlaceCatalogItem = null;
+        placeBanner.classList.remove('active');
+        renderer.domElement.style.cursor = mode === 'edit' ? 'grab' : 'default';
+      }
+
+      function setPendingPlaceItem(item) {
+        pendingPlaceCatalogItem = item;
+        placeBannerText.textContent = `Tap floor or counter to place ${item.name}`;
+        placeBanner.classList.add('active');
+        renderer.domElement.style.cursor = 'crosshair';
+      }
+
+      document.getElementById('place-banner-cancel').addEventListener('click', clearPendingPlace);
       let walkStyle = 'third'; // 'third' | 'first' | 'fly'
       let forceTouchPad = false;
       let cutawayWalls = true;
@@ -2378,7 +2453,8 @@
         document.getElementById('mode-orbit').classList.toggle('active', mode === 'orbit');
         document.getElementById('mode-walk').classList.toggle('active', mode === 'walk');
         document.getElementById('mode-edit').classList.toggle('active', mode === 'edit');
-        renderer.domElement.style.cursor = 'default';
+        if (mode === 'walk') clearPendingPlace();
+        renderer.domElement.style.cursor = pendingPlaceCatalogItem ? 'crosshair' : 'default';
 
         if (mode === 'walk' && prevMode !== 'walk') {
           if (!sidebarEl.classList.contains('collapsed')) {
@@ -2500,7 +2576,7 @@
         lastY = e.clientY;
         dragButton = e.button;
 
-        if (mode === 'edit' && e.button === 0 && !e.shiftKey) {
+        if (mode === 'edit' && !pendingPlaceCatalogItem && e.button === 0 && !e.shiftKey) {
           const hit = raycastFurniture(e.clientX, e.clientY);
           if (hit && hit.object.userData.furnitureRoot) {
             const root = hit.object.userData.furnitureRoot;
@@ -2647,6 +2723,15 @@
 
         if (draggingFurniture) {
           finishFurnitureDrag();
+        } else if (pendingPlaceCatalogItem && !isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0) {
+          const item = pendingPlaceCatalogItem;
+          clearPendingPlace();
+          const hit = findSurfaceHit(e.clientX, e.clientY);
+          const placed = spawnCatalogItemAt(item, hit.x, hit.y, hit.z);
+          if (placed) {
+            setMode('edit');
+            showToast(`Placed ${item.name} — drag to adjust`);
+          }
         } else if (!isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0 && (mode === 'edit' || mode === 'orbit')) {
           const hit = raycastFurniture(e.clientX, e.clientY);
           if (hit && hit.object.userData.furnitureRoot) {
@@ -3169,9 +3254,10 @@
       let catalogDragStart = null;
 
       function setCatalogOpen(open) {
+        if (open) clearPendingPlace();
         catalogPanel.classList.toggle('open', open);
         addItemBtn.classList.toggle('active', open);
-        if (open) catalogSearch.focus();
+        if (open && !isMobileViewport()) catalogSearch.focus();
       }
 
       addItemBtn.onclick = () => setCatalogOpen(!catalogPanel.classList.contains('open'));
@@ -3198,12 +3284,17 @@
           card.dataset.catalogId = it.catalogId;
           card.innerHTML = `<div class="catalog-card-name">${it.name}</div><div class="catalog-card-meta">${it.sizeLabel}</div>`;
           card.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || isMobileViewport()) return;
             draggingCatalogItem = it;
             catalogDragStart = { x: e.clientX, y: e.clientY };
             dragGhost.textContent = `Drop ${it.name} on counter or floor`;
             dragGhost.style.left = e.clientX + 'px';
             dragGhost.style.top = e.clientY + 'px';
+          });
+          card.addEventListener('click', () => {
+            if (!isMobileViewport()) return;
+            setCatalogOpen(false);
+            setPendingPlaceItem(it);
           });
           catalogList.appendChild(card);
         });

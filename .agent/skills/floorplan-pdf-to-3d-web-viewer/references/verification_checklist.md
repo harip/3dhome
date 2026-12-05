@@ -44,6 +44,8 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
   - [ ] At a `390 × 844` mobile viewport, `.topbar` fits cleanly without horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`).
   - [ ] Entering `Play` mode renders the translucent bottom-left virtual thumb joystick (`#joy-wrap`) with `touch-action: none`.
   - [ ] Dragging `#joy-knob` upward moves the avatar forward while right-thumb canvas drag rotates camera look without triggering browser page scroll.
+  - [ ] Opening `+ Add Item` docks `#catalog-panel` as a `<= 44vh` bottom sheet leaving the top half of the 3D scene visible and hiding `#furn-inspector` while open.
+  - [ ] Tapping a catalog card closes `#catalog-panel` and shows `#place-banner` (`Cancel` button); tapping the 3D canvas places the item at the tapped surface and shows the compact `#furn-inspector` without overlapping `Controls` (`#btn-expand-sidebar`).
 - [ ] **Wall Stop & Magnetic Snap:**
   - [ ] Dragging floor furniture fast toward a `4.5"` interior partition stops at `WALL_CLEARANCE` (`0.04 ft`) with `· Wall Stop` status and never tunnels into the adjacent room.
   - [ ] Dragging within `SNAP_DIST` (`0.25 ft` / `3"`) without `Shift` magnetically snaps flush (`· Wall Snap`); holding `Shift` disables wall snap and enables `6"` grid snapping.
