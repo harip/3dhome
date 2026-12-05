@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://harip.github.io/3dhome/sitemap.xml
