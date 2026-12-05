@@ -51,15 +51,16 @@ Never reference `unpkg`, `jsdelivr`, or `cdnjs`, and never require ES module `<s
 
 ---
 
-## 2. Three Interaction Modes & Selected Furniture Inspector
+## 2. Interaction Modes (4-Button Toolbar) & Selected Furniture Inspector
 
-Support three distinct modes via toolbar buttons and single-key shortcuts:
+Support a 4-button primary toolbar (`Orbit`, `Play`, `Move Furniture`, `+ Add Item`) with single-key shortcuts:
 
-| Mode | Shortcut | Controls & Behavior |
+| Toolbar Button | Shortcut | Controls & Behavior |
 | :--- | :--- | :--- |
-| **Orbit** | Default / `V` or `M` toggle off | Left-drag orbits (`theta`, `phi` damped), Right-drag or `Shift+Left-drag` pans, wheel zooms, click furniture to select. `fov = 40`. |
-| **Walkthrough** | `V` | First-person eye height (`~5.17 ft` / `62"`). `WASD` / Arrows move (`Shift` sprint), `Q` / `E` lower/raise eye elevation, drag looks around (`yaw`, `pitch`), wheel steps forward/back. `fov = 65`. |
-| **Move Furniture** | `M` | Click & drag furniture across floor or countertops (`Shift` disables magnetic wall snap and snaps coordinates to `0.5 ft` / `6"` grid). Dragging empty space orbits. `R` rotates `+15°` (`Shift+R` `+90°`), Arrow keys nudge `0.25 ft` / `3"` (`Shift+Arrow` `1.0 ft` / `12"`), `Delete`/`Backspace` hides or deletes, `Cmd/Ctrl+Z` undoes, `Cmd/Ctrl+S` saves JSON. |
+| **Orbit** (`#mode-orbit`) | Default / `V` or `M` toggle off | Left-drag orbits (`theta`, `phi` damped), Right-drag or `Shift+Left-drag` pans, wheel or 2-finger pinch zooms, click furniture to select. `fov = 40`. |
+| **Play** (`#mode-walk`) | `V` | Auto-collapses `.sidebar`, spawns an articulated `5'-8"` (`5.67 ft`) procedural human avatar (`Play_Avatar`) at the main entrance facing inward, and displays `.play-hud` hosting sub-modes **`3rd Person` \| `1st Person` \| `Free Fly`** plus live `#play-room-badge`. `↑`/`↓` (`W`/`S`) walk, `←`/`→` (`A`/`D`) turn, `Q`/`E` strafe (or fly altitude in `Free Fly`), `Shift` sprint, `C` toggles `3rd Person` (`fov = 48`) ↔ `1st Person` (`y = 5.33 ft` / `5'-4"`, `fov = 64`), drag looks around; mobile shows translucent virtual thumb joystick (`#joy-wrap`) + right-thumb look + 2-finger pinch-to-zoom. |
+| **Move Furniture** (`#mode-edit`) | `M` | Click & drag furniture across floor or countertops (`Shift` disables magnetic wall snap and snaps coordinates to `0.5 ft` / `6"` grid). Dragging empty space orbits. `R` rotates `+15°` (`Shift+R` `+90°`), Arrow keys nudge `0.25 ft` / `3"` (`Shift+Arrow` `1.0 ft` / `12"`), `Delete`/`Backspace` hides or deletes, `Cmd/Ctrl+Z` undoes, `Cmd/Ctrl+S` saves JSON. |
+| **`+ Add Item`** (`#add-item-btn`) | `A` | Opens/toggles the searchable procedural catalog drawer (`Appliances`, `Seating`, `Tables`, `Decor`) for drag-and-drop or click-to-place onto floors and countertops. |
 
 ### Selected Furniture Inspector (`#furn-inspector`)
 Appears whenever an item is selected (highlighted with `THREE.BoxHelper`):
@@ -70,7 +71,106 @@ Appears whenever an item is selected (highlighted with `THREE.BoxHelper`):
 
 ---
 
-## 3. Swept MTV Wall Collision & Magnetic Wall Snapping (`resolveWallMove`)
+## 3. Play Mode, Procedural Avatar, Circular Wall-Sliding Collision & Mobile Touch Controls
+
+### Procedural Avatar (`Play_Avatar`)
+Construct a lightweight, articulated `5'-8"` (`5.67 ft`) procedural human figure mounted **directly on `scene`** (e.g., `avatarGroup.name = 'Play_Avatar'; scene.add(avatarGroup)`):
+- **STL & Raycast Isolation:** Never add `Play_Avatar` inside `layerGroups`. Keeping it on `scene` ensures `generateBinarySTL()` (which traverses `layerGroups` only) and `getSurfaceMeshes()` never export or cast shadows/raycast hits onto the player character.
+- **Articulated Hierarchy Facing `-Z`:** Set `avatarGroup.rotation.y = yaw` so local `-Z` always points along the avatar's forward heading (`yaw = 0` walks toward architectural `+Y` / interior). Include:
+  - Ground indicator ring (`RingGeometry`, radius `~0.60..0.72 ft` at `y = 0.02 ft`) showing the collision footprint.
+  - Pelvis/hip pivot with left/right leg pivots (`legL`, `legR`, shoes flush at `y = 0`).
+  - Torso with shoulders and left/right arm pivots (`armL`, `armR`).
+  - Neck, head, and forward-facing visor/eyes on the `-Z` face so facing direction is unmistakable from overhead angles.
+- **Stride Animation & Visibility:** Advance a walk cycle phase whenever horizontal speed `> 0.05 ft/s` to swing opposing legs (`±0.55 rad`) and arms (`∓0.40 rad`), damping smoothly back to `0` when idle. Toggle `avatarGroup.visible = (mode === 'walk' && playSubMode === '3rd')` so the avatar renders **only** in `3rd Person` mode.
+
+### Entrance Spawn & Live Room Badge (`updateRoomBadge`)
+1. **Entrance Spawn (`yaw = 0`):** Locate the primary front entrance / front door anchor (from room metadata such as `Front Door` / `Foyer` / `Front Porch`, or fallback centered horizontally at the front perimeter `maxZ + 2.5 ft`). Place the avatar facing inward (`yaw = 0`, along `-Z`) and run `pushCircleOutOfWallBoxes` once so spawn never intersects door jambs.
+2. **Play HUD (`.play-hud`) & Auto-Collapse:** Entering `Play` mode (`#mode-walk`) collapses `.sidebar` for an unobstructed viewport and shows `.play-hud` containing the `3rd Person` | `1st Person` | `Free Fly` sub-mode buttons, a `Pad` toggle button (for showing/hiding the virtual joystick on desktop), and the live `#play-room-badge`.
+3. **Nearest-Room Badge (`updateRoomBadge(wx, wz)`):** Convert room coordinates from architectural inches `(r.x / 12, -r.y / 12)` and match `(wx, wz)` to the nearest room anchor (or `"Exterior"` / `"Front Porch"` when outside the building footprint), updating `#play-room-badge` live as the player walks across doorways.
+
+### Circular Wall-Sliding Collision (`AVATAR_RADIUS = 0.72 ft`)
+- **Why `r = 0.72 ft` (`17.3"` diameter)?** Standard video-game capsule colliders (`24"`–`28"` diameter / `1.0–1.17 ft` radius) snag on realistic residential `28"` (`2.33 ft`), `30"` (`2.50 ft`), and `32"` (`2.67 ft`) interior bathroom, closet, and pantry doorways. A circular radius of `AVATAR_RADIUS = 0.72 ft` (`17.3"` diameter) glides smoothly through narrow `28"`–`36"` residential openings with `~10"`–`19"` clearance while solidly blocking every wall and built-in cabinet.
+- **Collide Against `WALL_BOXES` Only:** Check obstacles from `WALL_BOXES` with `wb.length < 5 || wb[4] > 0.5` (walls, piers, kitchen islands/counters, built-in millwork, bathroom fixtures). Do **not** block against movable `furnitureItems` so dining chairs, coffee tables, or tight seating clusters never trap the player inside a room.
+- **Substepped Sliding (`pushCircleOutOfWallBoxes` & `resolveAvatarMove`):** Substep motion in `<= 0.12 ft` increments and project the circle out of the closest point on every overlapping AABB across multiple passes so fast sprinting never tunnels through `4.5"` (`0.375 ft`) partitions and diagonal wall approaches slide smoothly instead of sticking:
+
+```js
+const AVATAR_RADIUS = 0.72; // 17.3" diameter: clears 28"-36" doorways, blocks solid walls
+
+function pushCircleOutOfWallBoxes(x, z, r = AVATAR_RADIUS) {
+  let curX = x;
+  let curZ = z;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (let i = 0; i < WALL_BOXES.length; i++) {
+      const wb = WALL_BOXES[i];
+      if (wb.length >= 5 && wb[4] <= 0.5) continue;
+      const [bx1, bx2, bz1, bz2] = wb;
+      const cx = Math.max(bx1, Math.min(curX, bx2));
+      const cz = Math.max(bz1, Math.min(curZ, bz2));
+      const dx = curX - cx;
+      const dz = curZ - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < r * r) {
+        if (d2 > 1e-10) {
+          const d = Math.sqrt(d2);
+          curX = cx + (dx / d) * r;
+          curZ = cz + (dz / d) * r;
+        } else {
+          // Circle center lies inside the box: push out along the shallowest face
+          const dL = curX - bx1, dR = bx2 - curX;
+          const dF = curZ - bz1, dB = bz2 - curZ;
+          const minD = Math.min(dL, dR, dF, dB);
+          if (minD === dL)      curX = bx1 - r;
+          else if (minD === dR) curX = bx2 + r;
+          else if (minD === dF) curZ = bz1 - r;
+          else                  curZ = bz2 + r;
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return { x: curX, z: curZ };
+}
+
+function resolveAvatarMove(curX, curZ, targetX, targetZ, r = AVATAR_RADIUS) {
+  const start = pushCircleOutOfWallBoxes(curX, curZ, r);
+  let x = start.x;
+  let z = start.z;
+  const dist = Math.hypot(targetX - x, targetZ - z);
+  const steps = Math.max(1, Math.ceil(dist / 0.12));
+  const dx = (targetX - x) / steps;
+  const dz = (targetZ - z) / steps;
+  for (let s = 0; s < steps; s++) {
+    const next = pushCircleOutOfWallBoxes(x + dx, z + dz, r);
+    x = next.x;
+    z = next.z;
+  }
+  return { x, z };
+}
+```
+
+### Elevated Angled 3rd-Person Follow-Cam, Spring-Arm Occlusion vs. 1st-Person Toggle (`C`)
+- **Why Elevated Follow-Cam + Spring-Arm Raycast?** Architectural floor-plan models are mostly **roofless** dollhouse cutaways (`8'-0"` open-top walls), except for covered front/rear porch roofs (`8'-0"..9'-8"`). A low over-the-shoulder camera constantly clips outside partition walls or porch roof fascia slabs whenever the player crosses the front threshold or enters compact pantries, bathrooms, or W.I.C.s.
+  1. Position the `3rd Person` camera at an elevated Sims/RPG follow angle (`elev ~ 0.76 rad` / `~44°` downward pitch, `thirdDist ~ 9.5 ft` on desktop or `>= 10.2 ft` with `fov = 62` on narrow portrait screens `aspect < 0.85`).
+  2. Run a per-frame **spring-arm `Raycaster`** from avatar upper chest/head `(avatar.x, 4.4, avatar.z)` toward `desiredCamPos` against opaque `Home_Existing` / `Home_Proposed` meshes; whenever any wall or porch roof blocks the sightline (`hit.distance > 0.6`), smoothly pull the camera forward to `Math.max(3.0, hit.distance - 0.55)`.
+  3. Hide projected `.room-label` pills within `< 6.5 ft` of the avatar while in `3rd Person` / `1st Person` (since `#play-room-badge` already displays the active room), keeping the player silhouette unobstructed.
+- **`1st Person` (`C` Toggle):** Switches to eye-level `y = 5.33 ft` (`5'-4"`, `fov = 65`), hides `Play_Avatar`, uses the exact same `resolveAvatarMove` circular wall-sliding collision (`r = 0.72 ft`), and supports damped pitch/yaw look (`pitch` clamped to `[-1.2, +1.2] rad`).
+- **`Free Fly`:** Unconstrained 3D flight (`Q`/`E` descend/ascend, collision bypassed, avatar hidden) for rapid aerial inspection inside `Play` mode.
+
+### Desktop Keyboard vs. Mobile Phone Touch Controls
+- **Desktop 1-Hand & 2-Hand Controls:**
+  - `ArrowUp` / `ArrowDown` walk forward / backward; `ArrowLeft` / `ArrowRight` turn `yaw` left / right (allowing full one-handed arrow navigation).
+  - `W` / `S` walk forward / backward; `A` / `D` turn `yaw` left / right; `Q` / `E` strafe left / right (or lower / raise altitude in `Free Fly`); `Shift` sprints; `C` toggles `3rd Person` ↔ `1st Person`; canvas pointer drag orbits `yaw` / `pitch`.
+- **Mobile Phone Support (`<= 900px` / Touch / `<= 760px` CSS):**
+  - **Canvas Touch Isolation:** Apply `touch-action: none; user-select: none; -webkit-user-select: none;` to the WebGL canvas and `#joy-wrap` so mobile browsers never pan, scroll, or trigger page zoom during touch dragging or pinching.
+  - **Translucent Virtual Thumb Joystick (`#joy-wrap`, `#joy-base`, `#joy-knob`):** Auto-shown in `Play` mode on touch/narrow devices (`'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900`) or manually toggled via the HUD `Pad` button. Anchored bottom-left (`position: fixed; left: 18px; bottom: 24px;`), it captures its own `pointerId` via `setPointerCapture(e.pointerId)` so the left thumb can drive movement (`joyX`, `joyY` normalized with deadzone `0.14`) **simultaneously** while the right thumb drags on the canvas to look/turn. Move `.toast` on mobile (`top: 186px; bottom: auto;`) so toast notifications never overlap the joystick.
+  - **2-Finger Pinch-to-Zoom & 2-Finger Pan:** Track active canvas touch pointers in a `Map<pointerId, { x, y }>`; when two pointers are active on the canvas, compute frame-to-frame pinch distance delta to zoom `Orbit` / `Move` camera radius or `Play` `3rd Person` `thirdDist`, and pan with midpoint delta in `Orbit` / `Move`.
+  - **Responsive `<= 760px` Toolbar & Sidebar CSS:** Add `@media (max-width: 760px)` rules so `.topbar` wraps neatly onto compact rows with smaller button padding/fonts, hides verbose desktop shortcut hints, keeps `.sidebar` bounded cleanly on narrow screens, and guarantees `document.documentElement.scrollWidth <= window.innerWidth` on phone viewports (e.g., `390 × 844`).
+
+---
+
+## 4. Swept MTV Wall Collision & Magnetic Wall Snapping (`resolveWallMove`)
 
 Prevent furniture from passing through walls—even on rapid mouse drags across `4.5"` interior partitions—while allowing countertop appliances to slide smoothly over counter bases.
 
@@ -274,7 +374,7 @@ When rotating an item flush against a wall (`rotateSelected`), call `findNearest
 
 ---
 
-## 4. Countertop Surface Detection (`findSurfaceHit` & `findSurfaceYAtWorldXZ`)
+## 5. Countertop Surface Detection (`findSurfaceHit` & `findSurfaceYAtWorldXZ`)
 
 Countertop appliances (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, `Toaster`, `Blender`, `Knife Block`, `Potted Plant`, `Smart TV`, etc.) must land smoothly at counter/island height (`+36"` = `3.0 ft`), glide across countertops without dropping off overhanging edges prematurely, and **never snap upward onto upper wall cabinets or pantry upper shelves**.
 
@@ -372,7 +472,7 @@ function findSurfaceYAtWorldXZ(wx, wz, excludeRoot = null, itemGrp = null) {
 
 ---
 
-## 5. `+ Add Item` Searchable Procedural Catalog (`CATALOG_ITEMS`)
+## 6. `+ Add Item` Searchable Procedural Catalog (`CATALOG_ITEMS`)
 
 Provide an expandable catalog drawer (`A` hotkey or `+ Add Item` button) populated by a procedural Three.js builder (`buildCatalogDef(id, name, category, tags, sizeLabel, countertop, parts)`):
 - **Categories:** `All`, `Appliances`, `Seating`, `Tables`, `Decor`.
@@ -388,7 +488,7 @@ Provide an expandable catalog drawer (`A` hotkey or `+ Add Item` button) populat
 
 ---
 
-## 6. Compact All-Rooms Camera Bar, 3D Labels & Collapsible Controls
+## 7. Compact All-Rooms Camera Bar, 3D Labels & Collapsible Controls
 
 1. **Compact Camera Bar:**
    - Primary buttons: `Iso Front` | `Iso Rear` | `Top Plan`
@@ -402,7 +502,7 @@ Provide an expandable catalog drawer (`A` hotkey or `+ Add Item` button) populat
 
 ---
 
-## 7. JSON Persistence (`Blob` Only) & Z-Up Binary STL Exporter
+## 8. JSON Persistence (`Blob` Only) & Z-Up Binary STL Exporter
 
 ### JSON Layout Save / Open / Undo / Reset
 - **Format:**
@@ -432,8 +532,8 @@ Provide an expandable catalog drawer (`A` hotkey or `+ Add Item` button) populat
   **NEVER use `window.showSaveFilePicker()`**—it throws `AbortError` or `SecurityError` in headless browsers, automated tests, sandboxed iframes, and IDE webviews.
 
 ### Binary Z-Up STL Exporter (`generateBinarySTL(scaleFactor)`)
-Export all currently visible, non-glass meshes (`opacity >= 0.6`) with world transforms baked into Z-up coordinates (`(x * scale, -z * scale, y * scale)`):
-1. Collect visible meshes whose effective visibility chain (`isEffectiveVisible(obj)`) is true and `opacity >= 0.6` (excluding transparent glass panes).
+Export all currently visible, non-glass meshes (`opacity >= 0.6`) inside `layerGroups` with world transforms baked into Z-up coordinates (`(x * scale, -z * scale, y * scale)`):
+1. Collect visible meshes from `layerGroups` whose effective visibility chain (`isEffectiveVisible(obj)`) is true and `opacity >= 0.6` (excluding transparent glass panes and automatically excluding `Play_Avatar` since it is mounted on `scene` directly).
 2. Perform a **global `minZ` pass** across all transformed vertices (do not hardcode `+0.5` ft slab offset, because different plans may use `4"`, `6"`, or `8"` slabs or elevated foundations).
 3. Subtract `minZ` from every STL vertex's Z coordinate in the binary write pass so the exported model always rests **flush on the 3D printer build plate (`minZ === 0.000000`)**.
 4. Compute normalized triangle normals via `crossVectors(vB - vA, vC - vA).normalize()`.

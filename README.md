@@ -6,15 +6,17 @@ This repository turns an architectural floor-plan PDF into a calibrated 3D home 
 
 ## Visual Gallery & 3D Preview
 
+- **Live Interactive Web Viewer (GitHub Pages):** Open [`https://harip.github.io/3dhome/`](https://harip.github.io/3dhome/) directly in desktop & mobile browsers to explore, walk through, and customize the 3D home interactively (zero setup required).
 - **Interactive 3D Preview on GitHub:** Click [`home_model.stl`](./home_model.stl) directly on GitHub to preview and orbit the full 3D model right in your browser.
 
 ### Interactive Layout Editor Demo
 
 ![Interactive 3D Editor Demo](docs/demo_interactive.gif)
 
+- **Video-Game Play Mode (`Play` / `V`) & Mobile Controls:** Spawn a walking person at the Covered Porch entrance, switch between **3rd Person** and **1st Person (`C`)** or **Free Fly**, and walk through doorways with **arrow keys** (↑/↓ walk, ←/→ turn) or the **on-screen mobile thumb joystick**, with wall collision and live room indicator.
 - **Move & Rotate Furniture (`M`):** Click and drag existing furniture across rooms with automatic wall collision and magnetic wall snapping, plus `-90°`/`+90°` rotation, duplicate, undo (`Cmd/Ctrl + Z`), and JSON Save/Open (`home_layout.json`).
 - **Drag & Drop Appliances & Furniture (`+ Add Item` / `A`):** Search common items (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, sofas, chairs, tables, plants), drag-and-drop them directly onto kitchen/pantry countertops (`Elev: +36"`), islands, tables, or floors, and move them freely afterward.
-- **Room Navigation & Full-Canvas Controls:** Switch seamlessly between **Orbit**, **First-Person Walkthrough (`V` / `WASD`)**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls Panel (`Hide ▸` / `P`)**.
+- **Room Navigation & Collapsible Controls (`Hide ▸` / `P`):** Switch seamlessly between **Orbit**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls (`Hide ▸` / `P`)** panel for a full-canvas view.
 - **Export as STL for 3D Printing (`Export STL`):** Export your customized model and furniture layout directly as a flat-bottomed (`Z = 0`) binary `.stl` file ready for 3D printing at selectable scales (`1:100`, `1:150`, `1:50`, `1:1 Inches`, or `1:1 mm`).
 
 ### Isometric & Full-Canvas Views
@@ -42,7 +44,7 @@ Follow these steps to turn a **different architectural floor-plan PDF** into its
 ### What Will Be Generated (Output)
 The agent produces a self-contained project containing:
 - **`web/index.html` + `web/model_data.js` + `web/three.min.js`:** A 100% offline Three.js web app featuring:
-  - **Orbit**, **First-Person Walkthrough (`V` / `WASD`)**, and **Move Furniture (`M`)** modes with swept wall collision and magnetic wall snapping.
+  - **Orbit**, **Play Mode (`Play` / `V`)** with **Mobile Touch Controls** (on-screen thumb joystick, 3rd Person, 1st Person `C`, Free Fly), and **Move Furniture (`M`)** modes with swept wall collision and magnetic wall snapping.
   - **`+ Add Item` (`A`)** searchable catalog to drag-and-drop appliances (`Instant Pot`, `Coffee Maker`, `Microwave`, etc.) onto countertops (`Elev: +36"`) or furniture onto floors, then reposition them freely.
   - **All-Rooms Camera Picker** (`◀` / `▶`, grouped room dropdown, and clickable 3D room labels) plus a **Collapsible Controls Panel (`Hide ▸` / `P`)**.
   - **Save / Open Layout (`.json`)**, **Undo / Reset**, and **Grounded Z-Up Binary `.stl` Export**.
@@ -50,6 +52,7 @@ The agent produces a self-contained project containing:
 - **`docs/` Preview Media:** Clean rendered overview images and interactive demo assets.
 
 ### How to Open the Output
+- **Live Interactive Web Viewer (GitHub Pages):** Open [`https://harip.github.io/3dhome/`](https://harip.github.io/3dhome/) directly in desktop & mobile browsers.
 - **Open Locally (Instant, Zero Setup):** Double-click [`web/index.html`](./web/index.html) (or [`index.html`](./index.html)) directly in any browser — no server or internet connection needed. You can also serve it locally via:
   ```bash
   python3 -m http.server 8765 --directory web

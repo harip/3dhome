@@ -3,26 +3,31 @@ name: floorplan-pdf-to-3d-web-viewer
 description: >-
   Convert any architectural floor-plan PDF into a dimensionally accurate 3D model
   (via direct Python geometry generation) and a standalone, offline Three.js
-  interactive 3D web viewer and furniture layout editor with wall collision,
-  countertop appliance placement, room cameras, collapsible controls, JSON layout
-  save/load, and 3D-printable binary STL export. Use when the user provides a
-  floor-plan PDF or architectural drawing and asks to build an interactive 3D model,
-  walkthrough viewer, or interior layout editor.
+  interactive 3D web viewer and furniture layout editor featuring a 4-button
+  toolbar (Orbit, Play, Move Furniture, + Add Item), video-game Play mode with a
+  5'-8" procedural avatar, 3rd Person follow-cam, 1st Person (5'-4", C) & Free
+  Fly sub-modes, 1-hand arrow-key turning, circular wall-sliding collision
+  (r = 0.72 ft), live room HUD badge, mobile virtual thumb joystick &
+  pinch-to-zoom, wall collision, countertop appliance placement, room cameras,
+  collapsible controls, JSON layout save/load, and 3D-printable binary STL
+  export. Use when the user provides a floor-plan PDF or architectural drawing
+  and asks to build an interactive 3D model, walkthrough viewer, or interior
+  layout editor.
 ---
 
 # Floor-Plan PDF to 3D Model & Offline Interactive Web Viewer
 
 Turn any architectural floor-plan PDF into:
 1. A dimensionally calibrated 3D architectural model with built-in millwork, closets, and room-by-room furniture generated directly in **Python** into `web/model_data.js`.
-2. A zero-dependency, offline-capable **Three.js** web viewer and interactive layout editor (`web/index.html` + `web/model_data.js` + local `web/three.min.js`) supporting Orbit/Walkthrough/Move Furniture modes, wall collision & snapping, countertop appliance placement, compact room camera cycling, collapsible controls, JSON layout persistence, and Z-up 3D-printable binary `.stl` export.
+2. A zero-dependency, offline-capable **Three.js** web viewer and interactive layout editor (`web/index.html` + `web/model_data.js` + local `web/three.min.js`) featuring a 4-button toolbar (`Orbit`, `Play` with `3rd Person`/`1st Person`/`Free Fly`, `Move Furniture`, `+ Add Item`), articulated avatar with circular wall-sliding collision and live room badge, mobile virtual thumb joystick & pinch-to-zoom, furniture wall collision & snapping, countertop appliance placement, compact room camera cycling, collapsible controls, JSON layout persistence, and Z-up 3D-printable binary `.stl` export.
 
 ---
 
 ## Reference Documents
 
 - Data contract, coordinate transform, BFS obstacle extractor, & Python direct-export helper: [`./references/data_schema.md`](./references/data_schema.md)
-- Offline Three.js viewer, swept MTV collision, countertop raycasting, catalog, UI, & binary STL spec: [`./references/web_viewer_spec.md`](./references/web_viewer_spec.md)
-- End-to-end functional, privacy, STL, & GitHub Pages verification checklist: [`./references/verification_checklist.md`](./references/verification_checklist.md)
+- Offline Three.js viewer, Play mode avatar & mobile touch controls, swept MTV collision, countertop raycasting, catalog, UI, & binary STL spec: [`./references/web_viewer_spec.md`](./references/web_viewer_spec.md)
+- End-to-end functional, Play/mobile, privacy, STL, & GitHub Pages verification checklist: [`./references/verification_checklist.md`](./references/verification_checklist.md)
 
 ---
 
@@ -167,19 +172,23 @@ Key requirements:
 
 Build `web/index.html` paired with a local UMD bundle of `three.min.js` (e.g., **r147**, zero external CDN calls) so the application runs identically from `file://`, localhost, or GitHub Pages. Follow [`./references/web_viewer_spec.md`](./references/web_viewer_spec.md) to implement:
 - Auto-fitted directional sunlight shadow frustum based on computed structural model `Box3`.
-- **3 Modes:** `Orbit`, `Walkthrough` (`V`, `WASD`/Arrows/`Q`/`E` + drag look), and `Move Furniture` (`M`) with Inspector (`Rotate ±15°/±90°`, `Y ±3"`, `Duplicate`, `Hide`, `Reset`, live architectural coordinates & `Wall Stop`/`Wall Snap` status).
+- **4-Button Toolbar (`Orbit`, `Play`, `Move Furniture`, `+ Add Item`):**
+  - `Orbit` (default): damped orbit/pan/zoom + click-to-select furniture.
+  - **`Play` (`V`):** Auto-collapses sidebar and spawns an articulated `5'-8"` procedural 3D human avatar at the main entrance with **`3rd Person`** (elevated Sims/RPG follow-cam), **`1st Person`** (eye-level `5'-4"`, toggle `C`), and **`Free Fly`** sub-modes; 1-hand desktop arrow-key turning (`↑`/`↓` walk, `←`/`→` turn, plus `WASD`/`Q`/`E` + drag look); circular wall-sliding collision (`r = 0.72 ft`) against `wallBoxes`; and a live room-name HUD badge (`#play-room-badge`).
+  - `Move Furniture` (`M`) with Inspector (`Rotate ±15°/±90°`, `Y ±3"`, `Duplicate`, `Hide`, `Reset`, live architectural coordinates & `Wall Stop`/`Wall Snap` status).
+  - `+ Add Item` (`A`) searchable procedural catalog with drag-and-drop and click-to-place.
+- **Mobile Phone Support:** `touch-action: none` canvas isolation, translucent bottom-left virtual thumb joystick with isolated `pointerId` capture paired with simultaneous right-thumb look, 2-finger pinch-to-zoom, and responsive `<= 760px` topbar/toolbar layout.
 - **Swept Substepped MTV Wall Collision + Magnetic Wall Snapping** (`WALL_CLEARANCE = 0.04 ft`, `SNAP_DIST = 0.25 ft`, directional entry check, countertop low-obstacle bypass).
 - **Countertop Surface Detection** (`findSurfaceHit` & 5-point `findSurfaceYAtWorldXZ` capped at `0 <= y <= 3.6 ft` so appliances sit cleanly at `+36"` on islands/counters and never snap up onto upper cabinets).
-- **`+ Add Item` Searchable Procedural Catalog** with drag-and-drop and click-to-place.
 - **Compact All-Rooms Camera Bar** (`Iso Front` | `Iso Rear` | `Top Plan` + `◀`/`▶` + grouped `<select>` + clickable 3D room labels) and **Collapsible Controls Sidebar** (`Hide ▸` / `◂ Controls`, `P` hotkey, `localStorage` persistence).
-- **JSON Save/Open via `Blob` + `<a download>`** (never `showSaveFilePicker`), `Undo`, `Reset`, and **Z-up Binary STL Export** shifted so `minZ === 0.000000`.
+- **JSON Save/Open via `Blob` + `<a download>`** (never `showSaveFilePicker`), `Undo`, `Reset`, and **Z-up Binary STL Export** shifted so `minZ === 0.000000` (excluding `Play_Avatar`).
 
 ---
 
 ## Phase 5: Verification, Visual Gallery & GitHub Pages Hosting
 
 Run the complete test suite and privacy checks in [`./references/verification_checklist.md`](./references/verification_checklist.md):
-1. Verify zero console errors, all 3 modes, wall stop/snap, countertop appliance drop/drag (`+36"`), sidebar collapse (`P`), room camera cycling, JSON round-trip, and binary STL `minZ === 0.0` in a real headless browser (e.g., Playwright).
+1. Verify zero console errors, all 4 toolbar modes (including `Play` avatar spawn, circular wall-sliding collision, `1st Person` `C` toggle, and `390 × 844` mobile virtual joystick/overflow checks), wall stop/snap, countertop appliance drop/drag (`+36"`), sidebar collapse (`P`), room camera cycling, JSON round-trip, and binary STL `minZ === 0.0` (excluding `Play_Avatar`) in a real headless browser (e.g., Playwright).
 2. Capture 3–4 clean preview PNGs into `docs/` (sidebar collapsed, no title blocks/addresses) and wire `README.md`.
 3. Add a root `index.html` redirecting cleanly to `./web/index.html` plus an empty `.nojekyll` file at repo root for zero-build **GitHub Pages** hosting (`main` / `/ (root)`). Note: GitHub Pages on private repositories requires **GitHub Pro** (or switching repository visibility to Public).
 4. Run the final privacy `grep` audit across all tracked files, `.agent/`, `AGENTS.md`, STL headers, and `git log` before pushing.

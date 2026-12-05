@@ -29,10 +29,21 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
 
 - [ ] **Offline & Zero Console Errors:** `console.error` count `=== 0`, `pageerror` count `=== 0`, zero network calls to external CDNs (`three.min.js` and `model_data.js` load locally).
 - [ ] **Shadow Frustum Fit:** Sun directional shadow covers the entire house footprint cleanly at multiple sun slider angles (`0°..180°`) without shadow clipping.
-- [ ] **3 Interaction Modes:**
-  - [ ] **Orbit:** Dragging orbits, `Shift+drag` / right-drag pans, wheel zooms, clicking furniture selects it and opens Inspector.
-  - [ ] **Walkthrough (`V`):** Eye height `~5.17 ft`, `WASD`/Arrows move through open doorways cleanly, `Q`/`E` adjust elevation, drag looks smoothly.
-  - [ ] **Move Furniture (`M`):** Dragging empty canvas orbits; dragging furniture updates `X`, `Y`, rotation, and Inspector readout live.
+- [ ] **4-Button Toolbar & Interaction Modes:**
+  - [ ] **Orbit (`#mode-orbit`):** Dragging orbits, `Shift+drag` / right-drag pans, wheel or 2-finger pinch zooms, clicking furniture selects it and opens Inspector.
+  - [ ] **Play (`#mode-walk`, `V`):** Auto-collapses `.sidebar`, displays `.play-hud` (`3rd Person`), spawns `5'-8"` avatar (`Play_Avatar`) at the front entrance (`Front Door`), and supports `3rd Person`, `1st Person` (`C`), and `Free Fly` sub-modes with `ArrowUp`/`ArrowDown` (`W`/`S`) walking, `ArrowLeft`/`ArrowRight` (`A`/`D`) turning, `Q`/`E` strafe/fly elevation, and drag look.
+  - [ ] **Move Furniture (`#mode-edit`, `M`):** Dragging empty canvas orbits; dragging furniture updates `X`, `Y`, rotation, and Inspector readout live.
+  - [ ] **`+ Add Item` (`#add-item-btn`, `A`):** Opens searchable procedural catalog drawer for drag-and-drop and click-to-place onto floors and countertops.
+- [ ] **Play Mode Avatar, Circular Wall Collision & Room Badge Checks:**
+  - [ ] Clicking `#mode-walk` (or pressing `V`) auto-collapses `.sidebar`, shows `.play-hud` with `3rd Person` active, and renders `Play_Avatar` visible at the front entrance (`Front Door`).
+  - [ ] Holding `ArrowUp` walks `Play_Avatar` smoothly through the open front doorway and updates `#play-room-badge` live from the exterior/porch into the interior room.
+  - [ ] Walking into a solid interior or exterior wall stops and slides tangentially along the wall (`AVATAR_RADIUS = 0.72 ft`) without tunneling into adjacent rooms.
+  - [ ] Pressing `C` (or clicking `1st Person`) switches to eye level (`5.33 ft`, `fov = 64`) and hides `Play_Avatar`; `Free Fly` allows unconstrained `Q`/`E` elevation.
+  - [ ] Exporting binary STL while in `Play` mode excludes `Play_Avatar` (mounted directly on `scene`, outside `layerGroups`).
+- [ ] **Mobile Phone Mode (`390 × 844` Viewport):**
+  - [ ] At a `390 × 844` mobile viewport, `.topbar` fits cleanly without horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`).
+  - [ ] Entering `Play` mode renders the translucent bottom-left virtual thumb joystick (`#joy-wrap`) with `touch-action: none`.
+  - [ ] Dragging `#joy-knob` upward moves the avatar forward while right-thumb canvas drag rotates camera look without triggering browser page scroll.
 - [ ] **Wall Stop & Magnetic Snap:**
   - [ ] Dragging floor furniture fast toward a `4.5"` interior partition stops at `WALL_CLEARANCE` (`0.04 ft`) with `· Wall Stop` status and never tunnels into the adjacent room.
   - [ ] Dragging within `SNAP_DIST` (`0.25 ft` / `3"`) without `Shift` magnetically snaps flush (`· Wall Snap`); holding `Shift` disables wall snap and enables `6"` grid snapping.
@@ -55,7 +66,7 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
   Run an automated validation check on `generateBinarySTL(scaleFactor)`:
   - [ ] First 80 bytes contain a generic ASCII header (no street addresses or personal identifiers).
   - [ ] `byteLength === 84 + 50 * triCount`, `triCount > 0`.
-  - [ ] Transparent glass panes (`opacity < 0.6`) are excluded.
+  - [ ] Transparent glass panes (`opacity < 0.6`) and `Play_Avatar` are excluded.
   - [ ] Parse all triangle vertex `Z` values (`offset + 20`, `+ 32`, `+ 44`) and assert **`Math.abs(minZ) < 1e-5`** (`minZ === 0.000000`, resting flat on the 3D printer build plate) and all vertices/normals are finite (`Number.isFinite`).
 
 ---
@@ -89,3 +100,5 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
 | Clicking `Save` throws `AbortError` in headless browser or IDE webview | `window.showSaveFilePicker()` requires trusted desktop gesture & fails in sandboxed frames | Always use `Blob` + temporary `<a download>` element (`triggerBlobDownload`) |
 | Exported STL floats above or sinks below slicer print bed | Hardcoded slab offset (`+0.5 ft`) breaks when slab thickness differs from `6"` | Two-pass STL export: compute global `minZ` across all baked world triangles, then subtract `minZ` so `minZ === 0.000000` |
 | macOS script stalls reading PDF in `~/Downloads` | macOS TCC permissions block spawned tools accessing user protected folders | Copy `<FLOORPLAN_PDF>` inside `<PROJECT_DIR>` before running Ghostscript or Python scripts |
+| Standard game capsule collider (`>= 24"`–`28"`) snags on narrow `28"`–`30"` interior doors | Avatar collision diameter leaves too little clearance through residential interior door frames | Use circular sliding collider `AVATAR_RADIUS = 0.72 ft` (`17.3"` diameter) resolved iteratively per-substep against `WALL_BOXES` (`resolveAvatarMove` + `pushCircleOutOfWallBoxes`) |
+| Low over-the-shoulder 3rd-person camera clips behind walls in compact Pantries/Baths | Roofless cutaway walls block low horizontal follow-cam sightlines inside small `4'–6'` rooms | Use an elevated angled Sims/RPG follow-cam (`thirdPitch ~ 0.78 rad`, `fov = 48`) paired with a 1-tap `1st Person` toggle (`C`, `y = 5.33 ft`, `fov = 64`) |

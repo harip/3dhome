@@ -31,8 +31,9 @@
     #canvas-wrap {
       position: fixed;
       inset: 0;
+      touch-action: none;
     }
-    canvas { display: block; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
     /* Top Header */
     .topbar {
@@ -522,11 +523,144 @@
       border-color: rgba(125, 185, 255, 0.55);
       color: #d6eaff;
     }
+    /* Play Mode Floating HUD */
+    .play-hud {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 5px 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      pointer-events: auto;
+    }
+    .play-hud.visible { display: flex; }
+    .play-pill-btn {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .play-pill-btn:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.24); }
+    .play-pill-btn.active {
+      background: var(--accent-bg);
+      border-color: rgba(91,164,245,0.6);
+      color: #b7daff;
+    }
+    .play-room-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #d6eaff;
+      background: rgba(91, 164, 245, 0.14);
+      border: 1px solid rgba(91, 164, 245, 0.35);
+      border-radius: 8px;
+      padding: 4px 9px;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    /* Virtual Thumb Joystick */
+    .joy-wrap {
+      position: fixed;
+      left: 18px;
+      bottom: 24px;
+      z-index: 26;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      touch-action: none;
+      user-select: none;
+    }
+    .joy-wrap.visible { display: flex; }
+    .joy-base {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 20, 27, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+      touch-action: none;
+    }
+    .joy-ring {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255,255,255,0.16);
+      pointer-events: none;
+    }
+    .joy-dir {
+      position: absolute;
+      font-size: 9px;
+      line-height: 1;
+      color: rgba(255,255,255,0.42);
+      pointer-events: none;
+      font-weight: 700;
+    }
+    .joy-dir.up { top: 6px; left: 50%; transform: translateX(-50%); }
+    .joy-dir.down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .joy-dir.left { left: 7px; top: 50%; transform: translateY(-50%); }
+    .joy-dir.right { right: 7px; top: 50%; transform: translateY(-50%); }
+    .joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #93c5fd, #3b82f6);
+      border: 2px solid rgba(255,255,255,0.65);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      pointer-events: none;
+      transition: transform 0.05s linear;
+    }
+    .joy-hint {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(238, 242, 246, 0.85);
+      background: rgba(15, 20, 27, 0.72);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 2px 9px;
+      pointer-events: none;
+      letter-spacing: 0.02em;
+    }
+
     @media (max-width: 760px) {
-      .sidebar { width: 210px; top: auto; bottom: 56px; max-height: 48vh; }
-      .sidebar-expand-btn { top: auto; bottom: 56px; right: 14px; }
+      .topbar { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; gap: 6px; }
+      .brand { padding: 6px 10px; }
+      .brand h1 { font-size: 12.5px; }
       .brand p { display: none; }
-      .inspector { width: 256px; }
+      .mode-bar { width: 100%; justify-content: space-between; padding: 4px; gap: 3px; }
+      .btn { padding: 6px 6px; font-size: 11px; flex: 1; text-align: center; white-space: nowrap; }
+      .play-hud { top: 96px; max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; padding: 4px 6px; }
+      .play-pill-btn { padding: 4px 7px; font-size: 10.5px; }
+      .play-room-badge { font-size: 10.5px; padding: 3px 7px; }
+      .hint-bar { display: none; }
+      .sidebar { width: 210px; top: auto; bottom: 56px; max-height: 48vh; }
+      .sidebar-expand-btn { top: auto; bottom: 14px; right: 10px; }
+      .catalog-panel { top: 96px; left: 8px; width: calc(100vw - 16px); max-width: 310px; max-height: calc(100vh - 150px); }
+      .inspector { width: calc(100vw - 24px); max-width: 288px; left: 12px; bottom: 14px; }
+      .toast { top: 186px; bottom: auto; }
     }
   </style>
 </head>
@@ -541,10 +675,19 @@
     </div>
     <div class="mode-bar">
       <button id="mode-orbit" class="btn active" title="Orbit / Pan / Zoom">Orbit</button>
-      <button id="mode-walk" class="btn" title="First-Person Walkthrough (WASD + Drag)">Walkthrough</button>
+      <button id="mode-walk" class="btn" title="Play Mode: Walk the house (Arrows / WASD / Joystick) (V)">Play</button>
       <button id="mode-edit" class="btn" title="Click &amp; Drag Furniture (M)">Move Furniture</button>
       <button id="btn-add-item" class="btn" title="Search &amp; Add Appliances or Furniture (A)">+ Add Item</button>
     </div>
+  </div>
+
+  <div class="play-hud" id="play-hud">
+    <button class="play-pill-btn active" id="play-cam-third" title="Elevated Follow Camera (C)">3rd Person</button>
+    <button class="play-pill-btn" id="play-cam-first" title="Eye-Level View (C)">1st Person</button>
+    <button class="play-pill-btn" id="play-cam-fly" title="Free-Fly Through Walls">Free Fly</button>
+    <button class="play-pill-btn" id="play-respawn" title="Return to Covered Porch">Front Door</button>
+    <button class="play-pill-btn" id="play-joy-toggle" title="Toggle On-Screen Joystick">Pad</button>
+    <span class="play-room-badge" id="play-room-badge">Covered Porch</span>
   </div>
 
   <!-- Searchable Add Item / Furniture Catalog Drawer -->
@@ -703,6 +846,18 @@
     <b>Left-drag</b> Orbit · <b>Right-drag / Shift+drag</b> Pan · <b>Scroll</b> Zoom · <b>V</b> Walk · <b>M</b> Move · <b>P</b> Panel
   </div>
 
+  <div class="joy-wrap" id="joy-wrap">
+    <div class="joy-base" id="joy-base">
+      <div class="joy-ring"></div>
+      <span class="joy-dir up">▲</span>
+      <span class="joy-dir down">▼</span>
+      <span class="joy-dir left">◀</span>
+      <span class="joy-dir right">▶</span>
+      <div class="joy-knob" id="joy-knob"></div>
+    </div>
+    <div class="joy-hint">Walk &amp; Turn</div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script src="./three.min.js"></script>
@@ -845,6 +1000,7 @@
       }
 
       // Build structural layers (and fallback furniture layer if furnitureItems is absent)
+      const camSpringBlockers = [];
       const hasPerItemFurniture = Array.isArray(window.MODEL_DATA.furnitureItems) && window.MODEL_DATA.furnitureItems.length > 0;
       Object.entries(window.MODEL_DATA.layers || {}).forEach(([layerName, meshes]) => {
         if (hasPerItemFurniture && layerName === 'Home_Furniture') return;
@@ -853,6 +1009,13 @@
         meshes.forEach((m) => addMeshAndEdges(grp, m));
         scene.add(grp);
         layerGroups[layerName] = grp;
+        if (layerName !== 'Home_Furniture') {
+          grp.traverse((obj) => {
+            if (obj.isMesh && (!obj.material.transparent || obj.material.opacity >= 0.9)) {
+              camSpringBlockers.push(obj);
+            }
+          });
+        }
       });
 
       // Build selectable per-item furniture layer
@@ -1715,8 +1878,34 @@
         return { el, pos: new THREE.Vector3(r.x / 12, r.z / 12, -r.y / 12) };
       });
 
-      // Camera State
+      // Camera State & Play Mode Avatar
       let mode = 'orbit'; // 'orbit' | 'walk' | 'edit'
+      let walkStyle = 'third'; // 'third' | 'first' | 'fly'
+      let forceTouchPad = false;
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const PLAY_SPAWN = { x: 536 / 12, z: -20 / 12, yaw: 0, pitch: -0.06 };
+      const AVATAR_RADIUS = 0.72;
+      const AVATAR_OBS = WALL_BOXES.filter((wb) => wb.length < 5 || wb[4] > 0.5);
+
+      const playHudEl = document.getElementById('play-hud');
+      const playCamThirdBtn = document.getElementById('play-cam-third');
+      const playCamFirstBtn = document.getElementById('play-cam-first');
+      const playCamFlyBtn = document.getElementById('play-cam-fly');
+      const playJoyToggleBtn = document.getElementById('play-joy-toggle');
+      const playRoomBadgeEl = document.getElementById('play-room-badge');
+      const joyWrapEl = document.getElementById('joy-wrap');
+      const joyBaseEl = document.getElementById('joy-base');
+      const joyKnobEl = document.getElementById('joy-knob');
+
+      let currentRoomName = 'Covered Porch';
+      const joyState = { pointerId: null, x: 0, y: 0, maxR: 38 };
+      function resetJoystick() {
+        joyState.pointerId = null;
+        joyState.x = 0;
+        joyState.y = 0;
+        joyKnobEl.style.transform = 'translate(0px, 0px)';
+      }
+
       const orbit = {
         target: CENTER.clone(),
         radius: 68,
@@ -1728,11 +1917,334 @@
         phiGoal: 0.92
       };
       const walk = {
-        pos: new THREE.Vector3(536 / 12, 5.17, 15 / 12),
-        yaw: 0,
-        pitch: -0.05,
+        pos: new THREE.Vector3(PLAY_SPAWN.x, 5.33, PLAY_SPAWN.z),
+        yaw: PLAY_SPAWN.yaw,
+        pitch: PLAY_SPAWN.pitch,
         keys: {}
       };
+      const avatar = {
+        x: PLAY_SPAWN.x,
+        z: PLAY_SPAWN.z,
+        yaw: PLAY_SPAWN.yaw,
+        pitch: PLAY_SPAWN.pitch,
+        thirdDist: 11.0,
+        walkPhase: 0,
+        camPos: new THREE.Vector3(),
+        camTarget: new THREE.Vector3()
+      };
+
+      // Procedural Articulated 3D Human Avatar (directly on scene, ignored by STL export)
+      function buildPlayAvatar() {
+        const root = new THREE.Group();
+        root.name = 'Play_Avatar';
+        root.visible = false;
+        scene.add(root);
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.72, metalness: 0.02 });
+        const jacketMat = new THREE.MeshStandardMaterial({ color: 0x3b6ea5, roughness: 0.68, metalness: 0.05 });
+        const collarMat = new THREE.MeshStandardMaterial({ color: 0xe8edf3, roughness: 0.65, metalness: 0.02 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2c3644, roughness: 0.82, metalness: 0.04 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.72, metalness: 0.08 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.86, metalness: 0.04 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: 0x11161d, roughness: 0.25, metalness: 0.45 });
+
+        const addPart = (geom, mat, parent, x, y, z, shadow = true) => {
+          const m = new THREE.Mesh(geom, mat);
+          m.position.set(x, y, z);
+          m.castShadow = shadow;
+          m.receiveShadow = shadow;
+          parent.add(m);
+          return m;
+        };
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.55, 0.72, 28),
+          new THREE.MeshBasicMaterial({
+            color: 0x5ba4f5,
+            transparent: true,
+            opacity: 0.55,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.03;
+        root.add(ring);
+
+        const buildLeg = (xOff) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(xOff, 2.75, 0);
+          root.add(pivot);
+          addPart(new THREE.CylinderGeometry(0.155, 0.135, 2.55, 14), pantsMat, pivot, 0, -1.275, 0);
+          addPart(new THREE.BoxGeometry(0.28, 0.20, 0.44), shoeMat, pivot, 0, -2.65, -0.10);
+          return pivot;
+        };
+        const leftLegPivot = buildLeg(-0.19);
+        const rightLegPivot = buildLeg(0.19);
+
+        const torsoGroup = new THREE.Group();
+        root.add(torsoGroup);
+        addPart(new THREE.BoxGeometry(1.15, 1.70, 0.62), jacketMat, torsoGroup, 0, 3.60, 0);
+        addPart(new THREE.CylinderGeometry(0.24, 0.30, 0.12, 16), collarMat, torsoGroup, 0, 4.48, 0);
+
+        const buildArm = (xOff) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(xOff, 4.30, 0);
+          root.add(pivot);
+          addPart(new THREE.CylinderGeometry(0.135, 0.115, 1.75, 12), jacketMat, pivot, 0, -0.875, 0);
+          addPart(new THREE.SphereGeometry(0.135, 12, 10), skinMat, pivot, 0, -1.75, 0);
+          return pivot;
+        };
+        const leftArmPivot = buildArm(-0.73);
+        const rightArmPivot = buildArm(0.73);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 4.95, 0);
+        root.add(headGroup);
+        addPart(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 12), skinMat, headGroup, 0, -0.34, 0);
+        addPart(new THREE.SphereGeometry(0.42, 18, 14), skinMat, headGroup, 0, 0, 0);
+        const hairDome = addPart(
+          new THREE.SphereGeometry(0.445, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          hairMat,
+          headGroup,
+          0, 0.05, 0.02
+        );
+        hairDome.scale.set(1, 1.25, 1);
+        addPart(new THREE.BoxGeometry(0.76, 0.48, 0.24), hairMat, headGroup, 0, -0.02, 0.31);
+        addPart(new THREE.BoxGeometry(0.56, 0.13, 0.12), visorMat, headGroup, 0, 0.03, -0.39);
+
+        return { root, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
+      }
+
+      const avatarRig = buildPlayAvatar();
+      const avatarGroup = avatarRig.root;
+
+      function updateAvatarMesh(dt, moveSpeedNorm = 0) {
+        avatarGroup.position.set(avatar.x, 0, avatar.z);
+        avatarGroup.rotation.y = avatar.yaw;
+        avatarGroup.visible = (mode === 'walk' && walkStyle === 'third');
+
+        const { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = avatarRig;
+        if (moveSpeedNorm > 0.02) {
+          const amp = Math.min(1, moveSpeedNorm);
+          avatar.walkPhase += dt * (4.5 + amp * 5.5);
+          const legSwing = Math.sin(avatar.walkPhase) * 0.55 * amp;
+          const armSwing = Math.sin(avatar.walkPhase) * 0.42 * amp;
+          leftLegPivot.rotation.x = legSwing;
+          rightLegPivot.rotation.x = -legSwing;
+          leftArmPivot.rotation.x = -armSwing;
+          rightArmPivot.rotation.x = armSwing;
+        } else if (dt > 0) {
+          const relax = Math.exp(-12 * dt);
+          [leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot].forEach((p) => {
+            p.rotation.x *= relax;
+            if (Math.abs(p.rotation.x) < 1e-3) p.rotation.x = 0;
+          });
+        } else {
+          leftLegPivot.rotation.x = 0;
+          rightLegPivot.rotation.x = 0;
+          leftArmPivot.rotation.x = 0;
+          rightArmPivot.rotation.x = 0;
+        }
+      }
+
+      // Circular Wall-Sliding Collision for Play Avatar
+      function pushCircleOutOfWallBoxes(cx, cz, r = AVATAR_RADIUS) {
+        let x = cx;
+        let z = cz;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let i = 0; i < AVATAR_OBS.length; i++) {
+            const b = AVATAR_OBS[i];
+            const bx1 = b[0], bx2 = b[1], bz1 = b[2], bz2 = b[3];
+            const qx = Math.max(bx1, Math.min(x, bx2));
+            const qz = Math.max(bz1, Math.min(z, bz2));
+            const dx = x - qx;
+            const dz = z - qz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 > 1e-10) {
+              if (d2 < r * r) {
+                const d = Math.sqrt(d2);
+                const push = r - d;
+                x += (dx / d) * push;
+                z += (dz / d) * push;
+              }
+            } else {
+              const dLeft = x - bx1;
+              const dRight = bx2 - x;
+              const dTop = z - bz1;
+              const dBottom = bz2 - z;
+              const minFace = Math.min(dLeft, dRight, dTop, dBottom);
+              if (minFace === dLeft) x = bx1 - r;
+              else if (minFace === dRight) x = bx2 + r;
+              else if (minFace === dTop) z = bz1 - r;
+              else z = bz2 + r;
+            }
+          }
+        }
+        return {
+          x: Math.max(-8, Math.min(72, x)),
+          z: Math.max(-48, Math.min(8, z))
+        };
+      }
+
+      function resolveAvatarMove(fromX, fromZ, toX, toZ, r = AVATAR_RADIUS) {
+        const dx = toX - fromX;
+        const dz = toZ - fromZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 1e-6) return pushCircleOutOfWallBoxes(toX, toZ, r);
+        const steps = Math.max(1, Math.ceil(dist / 0.14));
+        let curX = fromX;
+        let curZ = fromZ;
+        const sx = dx / steps;
+        const sz = dz / steps;
+        for (let i = 0; i < steps; i++) {
+          const res = pushCircleOutOfWallBoxes(curX + sx, curZ + sz, r);
+          curX = res.x;
+          curZ = res.z;
+        }
+        return { x: curX, z: curZ };
+      }
+
+      function updateRoomBadge() {
+        let nextName = '';
+        if (avatar.x >= 41 && avatar.x <= 48.2 && avatar.z >= -4.8 && avatar.z <= 0.5) {
+          nextName = 'Covered Porch';
+        } else if (avatar.x >= 18 && avatar.x <= 34 && avatar.z >= -43 && avatar.z <= -37.5) {
+          nextName = 'Rear Deck';
+        } else {
+          let bestDistSq = Infinity;
+          for (let i = 0; i < ROOMS.length; i++) {
+            const rm = ROOMS[i];
+            const rx = rm.x / 12;
+            const rz = -rm.y / 12;
+            const d2 = (avatar.x - rx) * (avatar.x - rx) + (avatar.z - rz) * (avatar.z - rz);
+            if (d2 < bestDistSq) {
+              bestDistSq = d2;
+              nextName = rm.name;
+            }
+          }
+        }
+        if (nextName && (nextName !== currentRoomName || playRoomBadgeEl.textContent !== nextName)) {
+          currentRoomName = nextName;
+          playRoomBadgeEl.textContent = currentRoomName;
+        }
+      }
+
+      function updatePlayHUD() {
+        const inWalk = mode === 'walk';
+        playHudEl.classList.toggle('visible', inWalk);
+        playCamThirdBtn.classList.toggle('active', walkStyle === 'third');
+        playCamFirstBtn.classList.toggle('active', walkStyle === 'first');
+        playCamFlyBtn.classList.toggle('active', walkStyle === 'fly');
+        const showJoy = inWalk && (isTouchDevice || window.innerWidth <= 900 || forceTouchPad);
+        playJoyToggleBtn.classList.toggle('active', showJoy);
+        joyWrapEl.classList.toggle('visible', showJoy);
+      }
+
+      const camSpringRay = new THREE.Raycaster();
+      const springStart = new THREE.Vector3();
+      const springDir = new THREE.Vector3();
+      function computeThirdPersonCam(outTarget, outPos) {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        const fwdX = -Math.sin(avatar.yaw);
+        const fwdZ = -Math.cos(avatar.yaw);
+        outTarget.set(avatar.x + fwdX * 1.2, 3.5, avatar.z + fwdZ * 1.2);
+        const elev = THREE.MathUtils.clamp(0.76 - avatar.pitch * 0.65, 0.35, 1.32);
+        const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 10.2) : avatar.thirdDist;
+        const horiz = Math.cos(elev) * baseDist;
+        const vert = Math.sin(elev) * baseDist;
+        outPos.set(outTarget.x - fwdX * horiz, outTarget.y + vert, outTarget.z - fwdZ * horiz);
+
+        // Spring-arm occlusion check: pull camera forward if a wall or porch roof blocks sightline
+        springStart.set(avatar.x, 4.4, avatar.z);
+        springDir.subVectors(outPos, springStart);
+        const fullDist = springDir.length();
+        if (fullDist > 1e-4) {
+          springDir.divideScalar(fullDist);
+          camSpringRay.set(springStart, springDir);
+          camSpringRay.far = fullDist;
+          const blockers = camSpringBlockers.filter((m) => isEffectiveVisible(m));
+          const hits = camSpringRay.intersectObjects(blockers, false);
+          for (let i = 0; i < hits.length; i++) {
+            if (hits[i].distance > 0.6) {
+              const pullDist = Math.max(3.0, hits[i].distance - 0.55);
+              outPos.copy(springStart).addScaledVector(springDir, pullDist);
+              break;
+            }
+          }
+        }
+      }
+
+      function syncPlayCameraProfile() {
+        if (mode === 'walk') {
+          const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+          camera.fov = walkStyle === 'third' ? (aspect < 0.85 ? 62 : 50) : 65;
+          camera.updateProjectionMatrix();
+          if (walkStyle === 'third') {
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Drag</b> Orbit View · <b>Scroll / Pinch</b> Zoom · <b>C</b> 1st Person · <b>V</b> Exit';
+          } else if (walkStyle === 'first') {
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Drag</b> Look · <b>Q / E</b> Strafe · <b>C</b> 3rd Person · <b>V</b> Exit';
+          } else {
+            hintBar.innerHTML = '<b>WASD / Arrows</b> Free Fly · <b>Drag</b> Look · <b>Q / E</b> Height · <b>V</b> Orbit · <b>M</b> Move Furniture';
+          }
+        } else if (mode === 'edit') {
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          hintBar.innerHTML = '<b>Click &amp; Drag</b> Move Furniture (<b>Shift</b> 6" snap) · <b>R</b> Rotate · <b>Arrows</b> Nudge · <b>Drag Empty</b> Orbit';
+        } else {
+          camera.fov = 40;
+          camera.updateProjectionMatrix();
+          hintBar.innerHTML = '<b>Left-drag</b> Orbit · <b>Right-drag / Shift+drag</b> Pan · <b>Click Item</b> Select · <b>V</b> Play · <b>M</b> Move · <b>P</b> Panel';
+        }
+      }
+
+      function respawnAtEntrance() {
+        const pushed = pushCircleOutOfWallBoxes(PLAY_SPAWN.x, PLAY_SPAWN.z, AVATAR_RADIUS);
+        avatar.x = pushed.x;
+        avatar.z = pushed.z;
+        avatar.yaw = PLAY_SPAWN.yaw;
+        avatar.pitch = PLAY_SPAWN.pitch;
+        walk.pos.set(avatar.x, 5.33, avatar.z);
+        walk.yaw = avatar.yaw;
+        walk.pitch = avatar.pitch;
+        computeThirdPersonCam(avatar.camTarget, avatar.camPos);
+        updateRoomBadge();
+        updateAvatarMesh(0, 0);
+      }
+
+      function setWalkStyle(nextStyle) {
+        const valid = nextStyle === 'third' || nextStyle === 'first' || nextStyle === 'fly';
+        const prevStyle = walkStyle;
+        walkStyle = valid ? nextStyle : 'third';
+        if (prevStyle === 'fly' && walkStyle !== 'fly') {
+          const pushed = pushCircleOutOfWallBoxes(walk.pos.x, walk.pos.z, AVATAR_RADIUS);
+          avatar.x = pushed.x;
+          avatar.z = pushed.z;
+          avatar.yaw = walk.yaw;
+          avatar.pitch = walk.pitch;
+          walk.pos.set(avatar.x, 5.33, avatar.z);
+        }
+        if (walkStyle === 'third' && prevStyle !== 'third') {
+          computeThirdPersonCam(avatar.camTarget, avatar.camPos);
+        }
+        syncPlayCameraProfile();
+        updatePlayHUD();
+        updateRoomBadge();
+        updateAvatarMesh(0, 0);
+      }
+
+      function enterPlayMode(style = 'third', respawn = true) {
+        setMode('walk');
+        if (respawn) respawnAtEntrance();
+        setWalkStyle(style);
+        if (walkStyle === 'third') {
+          computeThirdPersonCam(avatar.camTarget, avatar.camPos);
+          camera.position.copy(avatar.camPos);
+          camera.lookAt(avatar.camTarget);
+        }
+        updateRoomBadge();
+        showToast('Play Mode · Arrows / WASD or Joystick to walk inside');
+      }
 
       function applyOrbitImmediate() {
         orbit.target.copy(orbit.targetGoal);
@@ -1749,9 +2261,19 @@
 
       function walkPreset(xIn, yIn, yaw, pitch = -0.08) {
         setMode('walk');
-        walk.pos.set(xIn / 12, 5.17, -yIn / 12);
-        walk.yaw = yaw;
-        walk.pitch = pitch;
+        walkStyle = 'first';
+        const pushed = pushCircleOutOfWallBoxes(xIn / 12, -yIn / 12, AVATAR_RADIUS);
+        avatar.x = pushed.x;
+        avatar.z = pushed.z;
+        avatar.yaw = yaw;
+        avatar.pitch = pitch;
+        walk.pos.set(avatar.x, 5.33, avatar.z);
+        walk.yaw = avatar.yaw;
+        walk.pitch = avatar.pitch;
+        syncPlayCameraProfile();
+        updateAvatarMesh(0, 0);
+        updatePlayHUD();
+        updateRoomBadge();
       }
 
       const VIEWS = {
@@ -1816,25 +2338,31 @@
       }
 
       function setMode(nextMode) {
+        const prevMode = mode;
         mode = nextMode;
         document.getElementById('mode-orbit').classList.toggle('active', mode === 'orbit');
         document.getElementById('mode-walk').classList.toggle('active', mode === 'walk');
         document.getElementById('mode-edit').classList.toggle('active', mode === 'edit');
         renderer.domElement.style.cursor = 'default';
 
-        if (mode === 'walk') {
-          camera.fov = 65;
-          camera.updateProjectionMatrix();
-          hintBar.innerHTML = '<b>WASD / Arrows</b> Walk · <b>Drag</b> Look · <b>Q / E</b> Height · <b>V</b> Orbit · <b>M</b> Move Furniture';
-        } else if (mode === 'edit') {
-          camera.fov = 40;
-          camera.updateProjectionMatrix();
-          hintBar.innerHTML = '<b>Click &amp; Drag</b> Move Furniture (<b>Shift</b> 6" snap) · <b>R</b> Rotate · <b>Arrows</b> Nudge · <b>Drag Empty</b> Orbit';
-        } else {
-          camera.fov = 40;
-          camera.updateProjectionMatrix();
-          hintBar.innerHTML = '<b>Left-drag</b> Orbit · <b>Right-drag / Shift+drag</b> Pan · <b>Click Item</b> Select · <b>V</b> Walk · <b>M</b> Move · <b>P</b> Panel';
+        if (mode === 'walk' && prevMode !== 'walk') {
+          if (!sidebarEl.classList.contains('collapsed')) {
+            setSidebarCollapsed(true, false);
+          }
+          selectFurniture(null);
+          if (walkStyle === 'third') {
+            computeThirdPersonCam(avatar.camTarget, avatar.camPos);
+          }
         }
+        if (prevMode === 'walk' && mode !== 'walk') {
+          resetJoystick();
+          walk.keys = {};
+        }
+
+        syncPlayCameraProfile();
+        updatePlayHUD();
+        updateAvatarMesh(0, 0);
+        if (mode === 'walk') updateRoomBadge();
       }
 
       // Raycasting & Furniture Dragging
@@ -1843,6 +2371,18 @@
       const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
       const planeHit = new THREE.Vector3();
       const dragOffset = new THREE.Vector3();
+      const panFwdVec = new THREE.Vector3();
+      const panRightVec = new THREE.Vector3();
+      const panUpVec = new THREE.Vector3();
+
+      function panOrbitTarget(dx, dy) {
+        const panSpeed = orbit.radiusGoal * 0.0014;
+        camera.getWorldDirection(panFwdVec);
+        panRightVec.crossVectors(panFwdVec, camera.up).normalize();
+        panUpVec.crossVectors(panRightVec, panFwdVec).normalize();
+        orbit.targetGoal.addScaledVector(panRightVec, -dx * panSpeed);
+        orbit.targetGoal.addScaledVector(panUpVec, dy * panSpeed);
+      }
 
       function getRaycastableFurnitureMeshes() {
         if (!furnitureRootGroup.visible) return [];
@@ -1874,8 +2414,50 @@
       let dragButton = 0;
       let lastX = 0, lastY = 0;
 
+      const activePointers = new Map();
+      let prevPinchDist = null;
+      let prevMidX = 0, prevMidY = 0;
+
+      function getTwoPointerMetrics() {
+        const pts = Array.from(activePointers.values());
+        return {
+          dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+          midX: (pts[0].x + pts[1].x) * 0.5,
+          midY: (pts[0].y + pts[1].y) * 0.5
+        };
+      }
+
+      function finishFurnitureDrag() {
+        if (!draggingFurniture) return;
+        if (dragMoved && pendingDragUndo) {
+          undoStack.push(pendingDragUndo);
+          if (undoStack.length > 40) undoStack.shift();
+          updateUndoButtons();
+          autosaveLayout();
+        }
+        draggingFurniture = false;
+        pendingDragUndo = null;
+        dragMoved = false;
+        renderer.domElement.style.cursor = mode === 'edit' ? 'grab' : 'default';
+      }
+
       renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
       renderer.domElement.addEventListener('pointerdown', (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+
+        if (activePointers.size === 2) {
+          finishFurnitureDrag();
+          draggingCamera = true;
+          movedBeyondClick = true;
+          const m = getTwoPointerMetrics();
+          prevPinchDist = m.dist;
+          prevMidX = m.midX;
+          prevMidY = m.midY;
+          return;
+        }
+        if (activePointers.size > 2) return;
+
         pointerDownX = e.clientX;
         pointerDownY = e.clientY;
         movedBeyondClick = false;
@@ -1899,16 +2481,39 @@
               dragOffset.set(0, 0, 0);
             }
             renderer.domElement.style.cursor = 'grabbing';
-            renderer.domElement.setPointerCapture(e.pointerId);
             return;
           }
         }
 
         draggingCamera = true;
-        renderer.domElement.setPointerCapture(e.pointerId);
       });
 
       renderer.domElement.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (activePointers.size >= 2) {
+          if (activePointers.size === 2) {
+            const { dist, midX, midY } = getTwoPointerMetrics();
+            if (prevPinchDist !== null && dist > 1 && prevPinchDist > 1) {
+              const pinchFactor = prevPinchDist / dist;
+              if (mode === 'walk') {
+                if (walkStyle === 'third') {
+                  avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * pinchFactor, 5.5, 24);
+                }
+              } else {
+                orbit.radiusGoal = THREE.MathUtils.clamp(orbit.radiusGoal * pinchFactor, 8, 160);
+                panOrbitTarget(midX - prevMidX, midY - prevMidY);
+              }
+            }
+            prevPinchDist = dist;
+            prevMidX = midX;
+            prevMidY = midY;
+          }
+          return;
+        }
+
         if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) >= 5) {
           movedBeyondClick = true;
         }
@@ -1968,16 +2573,12 @@
           if (mode === 'walk') {
             walk.yaw -= dx * 0.0045;
             walk.pitch = THREE.MathUtils.clamp(walk.pitch - dy * 0.0045, -1.2, 1.2);
+            avatar.yaw = walk.yaw;
+            avatar.pitch = walk.pitch;
           } else {
             const isPan = dragButton === 2 || e.shiftKey;
             if (isPan) {
-              const panSpeed = orbit.radiusGoal * 0.0014;
-              const forward = new THREE.Vector3();
-              camera.getWorldDirection(forward);
-              const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
-              const up = new THREE.Vector3().crossVectors(right, forward).normalize();
-              orbit.targetGoal.addScaledVector(right, -dx * panSpeed);
-              orbit.targetGoal.addScaledVector(up, dy * panSpeed);
+              panOrbitTarget(dx, dy);
             } else {
               orbit.thetaGoal -= dx * 0.007;
               orbit.phiGoal = THREE.MathUtils.clamp(orbit.phiGoal - dy * 0.007, 0.02, Math.PI / 2 - 0.03);
@@ -1992,19 +2593,26 @@
         }
       });
 
-      renderer.domElement.addEventListener('pointerup', (e) => {
+      function handleCanvasPointerEnd(e, isCancel) {
+        const hadMulti = activePointers.size >= 2;
+        activePointers.delete(e.pointerId);
+        try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (activePointers.size < 2) {
+          prevPinchDist = null;
+        }
+        if (activePointers.size === 1) {
+          const rem = activePointers.values().next().value;
+          lastX = rem.x;
+          lastY = rem.y;
+          movedBeyondClick = true;
+          draggingCamera = true;
+          return;
+        }
+
         if (draggingFurniture) {
-          if (dragMoved && pendingDragUndo) {
-            undoStack.push(pendingDragUndo);
-            if (undoStack.length > 40) undoStack.shift();
-            updateUndoButtons();
-            autosaveLayout();
-          }
-          draggingFurniture = false;
-          pendingDragUndo = null;
-          dragMoved = false;
-          renderer.domElement.style.cursor = mode === 'edit' ? 'grab' : 'default';
-        } else if (draggingCamera && !movedBeyondClick && e.button === 0 && (mode === 'edit' || mode === 'orbit')) {
+          finishFurnitureDrag();
+        } else if (!isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0 && (mode === 'edit' || mode === 'orbit')) {
           const hit = raycastFurniture(e.clientX, e.clientY);
           if (hit && hit.object.userData.furnitureRoot) {
             selectFurniture(hit.object.userData.furnitureRoot);
@@ -2013,19 +2621,86 @@
           }
         }
         draggingCamera = false;
-        try { renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
-      });
+      }
+
+      renderer.domElement.addEventListener('pointerup', (e) => handleCanvasPointerEnd(e, false));
+      renderer.domElement.addEventListener('pointercancel', (e) => handleCanvasPointerEnd(e, true));
 
       renderer.domElement.addEventListener('wheel', (e) => {
         e.preventDefault();
         if (mode === 'walk') {
-          const step = -e.deltaY * 0.015;
-          walk.pos.x -= Math.sin(walk.yaw) * step;
-          walk.pos.z -= Math.cos(walk.yaw) * step;
+          if (walkStyle === 'third') {
+            avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * (1 + e.deltaY * 0.0011), 5.5, 24);
+          } else {
+            const step = -e.deltaY * 0.015;
+            const nx = walk.pos.x - Math.sin(walk.yaw) * step;
+            const nz = walk.pos.z - Math.cos(walk.yaw) * step;
+            if (walkStyle === 'first') {
+              const res = resolveAvatarMove(avatar.x, avatar.z, nx, nz, AVATAR_RADIUS);
+              avatar.x = res.x;
+              avatar.z = res.z;
+              walk.pos.x = res.x;
+              walk.pos.z = res.z;
+              updateRoomBadge();
+            } else {
+              walk.pos.x = nx;
+              walk.pos.z = nz;
+            }
+          }
         } else {
           orbit.radiusGoal = THREE.MathUtils.clamp(orbit.radiusGoal * (1 + e.deltaY * 0.0011), 8, 160);
         }
       }, { passive: false });
+
+      // Virtual Thumb Joystick Events
+      function updateJoystickFromPointer(clientX, clientY) {
+        const rect = joyBaseEl.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > joyState.maxR && dist > 0) {
+          const s = joyState.maxR / dist;
+          dx *= s;
+          dy *= s;
+        }
+        joyKnobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        const nx = dx / joyState.maxR;
+        const ny = dy / joyState.maxR;
+        const mag = Math.hypot(nx, ny);
+        if (mag < 0.14) {
+          joyState.x = 0;
+          joyState.y = 0;
+        } else {
+          const rescaled = Math.min(1, (mag - 0.14) / (1 - 0.14));
+          joyState.x = (nx / mag) * rescaled;
+          joyState.y = (ny / mag) * rescaled;
+        }
+      }
+
+      joyBaseEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (joyState.pointerId !== null) return;
+        joyState.pointerId = e.pointerId;
+        try { joyBaseEl.setPointerCapture(e.pointerId); } catch (_) {}
+        updateJoystickFromPointer(e.clientX, e.clientY);
+      });
+      joyBaseEl.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== joyState.pointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        updateJoystickFromPointer(e.clientX, e.clientY);
+      });
+      function onJoyPointerEnd(e) {
+        if (e.pointerId !== joyState.pointerId) return;
+        e.stopPropagation();
+        try { joyBaseEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        resetJoystick();
+      }
+      joyBaseEl.addEventListener('pointerup', onJoyPointerEnd);
+      joyBaseEl.addEventListener('pointercancel', onJoyPointerEnd);
 
       // Furniture Inspector Actions
       function rotateSelected(deg) {
@@ -2159,8 +2834,13 @@
           setSidebarCollapsed(!sidebarEl.classList.contains('collapsed'));
           return;
         }
-        if (k === 'v') {
-          setMode(mode === 'walk' ? 'orbit' : 'walk');
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'v') {
+          if (mode === 'walk') setMode('orbit');
+          else enterPlayMode('third', true);
+          return;
+        }
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'c' && mode === 'walk') {
+          setWalkStyle(walkStyle === 'third' ? 'first' : 'third');
           return;
         }
         if (k === 'm') {
@@ -2170,6 +2850,9 @@
         if (k === 'escape') {
           selectFurniture(null);
           return;
+        }
+        if (mode === 'walk' && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
         }
         if (selectedItem && mode !== 'walk') {
           if (k === 'r') {
@@ -2195,11 +2878,31 @@
       window.addEventListener('keyup', (e) => {
         walk.keys[e.key.toLowerCase()] = false;
       });
+      window.addEventListener('blur', () => {
+        walk.keys = {};
+        resetJoystick();
+      });
 
-      // UI Bindings: Modes, File & Export, Views, Tags, Display
+      // UI Bindings: Modes, Play HUD, File & Export, Views, Tags, Display
       document.getElementById('mode-orbit').onclick = () => setMode('orbit');
-      document.getElementById('mode-walk').onclick = () => setMode('walk');
+      document.getElementById('mode-walk').onclick = () => enterPlayMode('third', true);
       document.getElementById('mode-edit').onclick = () => setMode('edit');
+
+      playCamThirdBtn.onclick = () => setWalkStyle('third');
+      playCamFirstBtn.onclick = () => setWalkStyle('first');
+      playCamFlyBtn.onclick = () => setWalkStyle('fly');
+      document.getElementById('play-respawn').onclick = () => {
+        respawnAtEntrance();
+        if (walkStyle === 'third') {
+          camera.position.copy(avatar.camPos);
+          camera.lookAt(avatar.camTarget);
+        }
+        showToast('Returned to Covered Porch');
+      };
+      playJoyToggleBtn.onclick = () => {
+        forceTouchPad = !forceTouchPad;
+        updatePlayHUD();
+      };
 
       document.getElementById('btn-save').onclick = saveLayoutToFile;
       document.getElementById('btn-undo').onclick = undo;
@@ -2289,9 +2992,10 @@
       document.getElementById('sun-slider').onchange = autosaveLayout;
 
       window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
+        camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        syncPlayCameraProfile();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        updatePlayHUD();
       });
 
       // Auto-restore from localStorage if present
@@ -2535,6 +3239,12 @@
         goToView,
         getViewKeys: () => Object.keys(VIEWS),
         setMode,
+        setWalkStyle,
+        getWalkStyle: () => walkStyle,
+        respawnAtEntrance,
+        getAvatarState: () => ({ x: avatar.x, z: avatar.z, yaw: avatar.yaw, room: currentRoomName }),
+        setTouchPadVisible: (v) => { forceTouchPad = !!v; updatePlayHUD(); },
+        resolveAvatarMove,
         setSidebarCollapsed,
         isSidebarCollapsed: () => sidebarEl.classList.contains('collapsed'),
         undo,
@@ -2549,44 +3259,107 @@
       // Animation Loop
       const clock = new THREE.Clock();
       const projVec = new THREE.Vector3();
+      const desiredCamPos = new THREE.Vector3();
+      const desiredCamTarget = new THREE.Vector3();
+      const lookTargetVec = new THREE.Vector3();
+
+      function applyFirstPersonLook(posVec, fwdX, fwdZ, pitch) {
+        camera.position.copy(posVec);
+        lookTargetVec.set(
+          posVec.x + fwdX * Math.cos(pitch),
+          posVec.y + Math.sin(pitch),
+          posVec.z + fwdZ * Math.cos(pitch)
+        );
+        camera.lookAt(lookTargetVec);
+      }
 
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
 
         if (mode === 'walk') {
-          const speed = (walk.keys['shift'] ? 18 : 9) * dt;
-          const fwdX = -Math.sin(walk.yaw);
-          const fwdZ = -Math.cos(walk.yaw);
-          const rightX = Math.cos(walk.yaw);
-          const rightZ = -Math.sin(walk.yaw);
+          if (walkStyle === 'third' || walkStyle === 'first') {
+            const keys = walk.keys;
+            const fwd = THREE.MathUtils.clamp(
+              ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['s'] || keys['arrowdown']) ? 1 : 0) + (-joyState.y),
+              -1, 1
+            );
+            const turn = THREE.MathUtils.clamp(
+              ((keys['a'] || keys['arrowleft']) ? 1 : 0) - ((keys['d'] || keys['arrowright']) ? 1 : 0) + (-joyState.x),
+              -1, 1
+            );
+            const strafe = (keys['e'] ? 1 : 0) - (keys['q'] ? 1 : 0);
 
-          if (walk.keys['w'] || walk.keys['arrowup']) {
-            walk.pos.x += fwdX * speed;
-            walk.pos.z += fwdZ * speed;
-          }
-          if (walk.keys['s'] || walk.keys['arrowdown']) {
-            walk.pos.x -= fwdX * speed;
-            walk.pos.z -= fwdZ * speed;
-          }
-          if (walk.keys['a'] || walk.keys['arrowleft']) {
-            walk.pos.x -= rightX * speed;
-            walk.pos.z -= rightZ * speed;
-          }
-          if (walk.keys['d'] || walk.keys['arrowright']) {
-            walk.pos.x += rightX * speed;
-            walk.pos.z += rightZ * speed;
-          }
-          if (walk.keys['e']) walk.pos.y = Math.min(24, walk.pos.y + speed * 0.6);
-          if (walk.keys['q']) walk.pos.y = Math.max(1.5, walk.pos.y - speed * 0.6);
+            avatar.yaw += turn * 2.2 * dt;
 
-          camera.position.copy(walk.pos);
-          const lookTarget = new THREE.Vector3(
-            walk.pos.x + fwdX * Math.cos(walk.pitch),
-            walk.pos.y + Math.sin(walk.pitch),
-            walk.pos.z + fwdZ * Math.cos(walk.pitch)
-          );
-          camera.lookAt(lookTarget);
+            const fwdX = -Math.sin(avatar.yaw);
+            const fwdZ = -Math.cos(avatar.yaw);
+            const rightX = Math.cos(avatar.yaw);
+            const rightZ = -Math.sin(avatar.yaw);
+
+            const baseSpeed = keys['shift'] ? 11.5 : 7.0;
+            const fwdSpeed = fwd < 0 ? baseSpeed * 0.75 : baseSpeed;
+            const moveDx = (fwdX * fwd * fwdSpeed + rightX * strafe * baseSpeed * 0.85) * dt;
+            const moveDz = (fwdZ * fwd * fwdSpeed + rightZ * strafe * baseSpeed * 0.85) * dt;
+
+            let actualMoveSpeed = 0;
+            if (Math.abs(moveDx) > 1e-6 || Math.abs(moveDz) > 1e-6) {
+              const prevX = avatar.x;
+              const prevZ = avatar.z;
+              const res = resolveAvatarMove(prevX, prevZ, prevX + moveDx, prevZ + moveDz, AVATAR_RADIUS);
+              avatar.x = res.x;
+              avatar.z = res.z;
+              const actualDist = Math.hypot(avatar.x - prevX, avatar.z - prevZ);
+              actualMoveSpeed = dt > 1e-5 ? Math.min(1.5, actualDist / (7.0 * dt)) : 0;
+            }
+
+            walk.pos.set(avatar.x, 5.33, avatar.z);
+            walk.yaw = avatar.yaw;
+            walk.pitch = avatar.pitch;
+            updateRoomBadge();
+            updateAvatarMesh(dt, actualMoveSpeed);
+
+            if (walkStyle === 'third') {
+              computeThirdPersonCam(desiredCamTarget, desiredCamPos);
+              const camDamp = 1 - Math.exp(-12 * dt);
+              avatar.camPos.lerp(desiredCamPos, camDamp);
+              avatar.camTarget.lerp(desiredCamTarget, camDamp);
+              camera.position.copy(avatar.camPos);
+              camera.lookAt(avatar.camTarget);
+            } else {
+              applyFirstPersonLook(walk.pos, fwdX, fwdZ, avatar.pitch);
+            }
+          } else {
+            const keys = walk.keys;
+            const speed = (keys['shift'] ? 18 : 9) * dt;
+            if (Math.abs(joyState.x) > 0) {
+              walk.yaw += (-joyState.x) * 2.2 * dt;
+            }
+            const fwdX = -Math.sin(walk.yaw);
+            const fwdZ = -Math.cos(walk.yaw);
+            const rightX = Math.cos(walk.yaw);
+            const rightZ = -Math.sin(walk.yaw);
+
+            const flyFwd = THREE.MathUtils.clamp(
+              ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['s'] || keys['arrowdown']) ? 1 : 0) + (-joyState.y),
+              -1, 1
+            );
+            const flyStrafe = ((keys['d'] || keys['arrowright']) ? 1 : 0) - ((keys['a'] || keys['arrowleft']) ? 1 : 0);
+
+            walk.pos.x += (fwdX * flyFwd + rightX * flyStrafe) * speed;
+            walk.pos.z += (fwdZ * flyFwd + rightZ * flyStrafe) * speed;
+            if (keys['e']) walk.pos.y = Math.min(24, walk.pos.y + speed * 0.6);
+            if (keys['q']) walk.pos.y = Math.max(1.5, walk.pos.y - speed * 0.6);
+
+            avatar.x = walk.pos.x;
+            avatar.z = walk.pos.z;
+            avatar.yaw = walk.yaw;
+            avatar.pitch = walk.pitch;
+            updateRoomBadge();
+            updateAvatarMesh(dt, 0);
+
+            applyFirstPersonLook(walk.pos, fwdX, fwdZ, walk.pitch);
+          }
         } else {
           const damp = 1 - Math.exp(-10 * dt);
           orbit.target.lerp(orbit.targetGoal, damp);
@@ -2610,7 +3383,12 @@
         if (showLabels) {
           const w = window.innerWidth;
           const h = window.innerHeight;
+          const hideNearAvatar = (mode === 'walk' && walkStyle !== 'fly');
           labelEls.forEach(({ el, pos }) => {
+            if (hideNearAvatar && Math.hypot(pos.x - avatar.x, pos.z - avatar.z) < 6.5) {
+              el.style.display = 'none';
+              return;
+            }
             projVec.copy(pos).project(camera);
             if (projVec.z > 1 || projVec.z < -1) {
               el.style.display = 'none';
