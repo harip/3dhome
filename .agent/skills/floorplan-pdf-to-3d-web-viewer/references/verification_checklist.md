@@ -1,0 +1,94 @@
+# Verification Checklist, Privacy Audit & Known Pitfalls
+
+Run every check below after generating `web/model_data.js` and updating `web/index.html` before declaring a model build complete or pushing to GitHub.
+
+---
+
+## 1. Architectural & Millwork Accuracy Checks
+
+- [ ] **Calibrated Overall Footprint:** Outer X and Y bounds of exported structural geometry match the PDF's outer dimension strings within `±1"`.
+- [ ] **Unobstructed Doorways:** Every interior and exterior door span (`0..80"`, or `0..84"` cased openings) has open walkthrough geometry with overhead header (`80"..96"`) and is absent from `wallBoxes` doorway corridors.
+- [ ] **Windows:** All windows include sill, header, recessed translucent glass (`alpha ~ 0.32`), and perimeter frame.
+- [ ] **Kitchen Completeness:**
+  - [ ] Perimeter base cabinets (`34.5"` + `1.5"` dark countertop = `36.0"`) with doors/drawers/pulls along all counter bays except the range/oven bay and under-sink false drawers.
+  - [ ] Cooktop at `36"` counter height with **built-in oven directly beneath**.
+  - [ ] **Stainless steel range exhaust hood** over cooktop — **zero upper cabinets or open shelves directly over the stove**.
+  - [ ] Upper wall cabinets (`54"..90"`) with doors & pulls avoiding window spans and exhaust hood.
+  - [ ] Double-basin kitchen sink + gooseneck faucet centered under the kitchen window.
+  - [ ] Detailed French-door refrigerator (split upper doors, vertical pulls, dispenser, lower freezer drawer).
+  - [ ] Island seating overhang with bar stools + shaker storage doors/drawers/pulls on non-seating faces.
+- [ ] **Pantry / Butler's Pantry:** Equipment counter (`36"`), under-counter drawers/doors, vertically partitioned upper shelves (`z >= 56"`), and opposite-wall multi-tier full-height shelving clearing doorway swing.
+- [ ] **Closets & W.I.C.:** Single continuous coat rod + full-length bottom shoe rack in coat closets; modular PAX-style bays + low under-window drawer chest (`<= 33"`) + center ottoman (when aisle >= `6.5 ft`) in Walk-In Closet.
+- [ ] **Slab & Porch/Deck Edges:** Exterior decks/porches rest flat (`z = -6..0"`) with open corners unless steps are explicitly drawn on the plan.
+
+---
+
+## 2. Offline Web Viewer & Editor Functional Checks
+
+Test in a real headless or desktop browser (e.g., Playwright Chromium) against both `http://localhost:<port>/web/` and `file://<PROJECT_DIR>/web/index.html`:
+
+- [ ] **Offline & Zero Console Errors:** `console.error` count `=== 0`, `pageerror` count `=== 0`, zero network calls to external CDNs (`three.min.js` and `model_data.js` load locally).
+- [ ] **Shadow Frustum Fit:** Sun directional shadow covers the entire house footprint cleanly at multiple sun slider angles (`0°..180°`) without shadow clipping.
+- [ ] **3 Interaction Modes:**
+  - [ ] **Orbit:** Dragging orbits, `Shift+drag` / right-drag pans, wheel zooms, clicking furniture selects it and opens Inspector.
+  - [ ] **Walkthrough (`V`):** Eye height `~5.17 ft`, `WASD`/Arrows move through open doorways cleanly, `Q`/`E` adjust elevation, drag looks smoothly.
+  - [ ] **Move Furniture (`M`):** Dragging empty canvas orbits; dragging furniture updates `X`, `Y`, rotation, and Inspector readout live.
+- [ ] **Wall Stop & Magnetic Snap:**
+  - [ ] Dragging floor furniture fast toward a `4.5"` interior partition stops at `WALL_CLEARANCE` (`0.04 ft`) with `· Wall Stop` status and never tunnels into the adjacent room.
+  - [ ] Dragging within `SNAP_DIST` (`0.25 ft` / `3"`) without `Shift` magnetically snaps flush (`· Wall Snap`); holding `Shift` disables wall snap and enables `6"` grid snapping.
+  - [ ] Rotating furniture flush against a wall (`Rotate ±15° / ±90°` or `R`) resolves overlap via `findNearestFreeSpot` without embedding into the wall.
+- [ ] **Countertop Appliance Drop & Drag (`+36"`):**
+  - [ ] Searching and dragging a countertop appliance (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, `Knife Block`) onto the kitchen island, perimeter counter, or pantry counter places it at `y ≈ 3.0 ft` (`Elev: +36"`).
+  - [ ] Dragging the appliance across the perimeter counter underneath upper wall cabinets (`54"`) or pantry shelves (`56"`) keeps it at `+36"` — it **never jumps onto upper shelves/cabinets**.
+  - [ ] Dragging near an island/counter edge preserves `+36"` height across the 5-point footprint probe (`±0.35 * hw`, `±0.35 * hd`).
+- [ ] **Compact Camera Bar & Floating 3D Labels:**
+  - [ ] `Iso Front`, `Iso Rear`, `Top Plan` preset buttons transition smoothly.
+  - [ ] `◀` and `▶` buttons cycle sequentially through `ROOM_VIEW_ORDER`; `<optgroup>` Room `<select>` updates in sync.
+  - [ ] Clicking any projected 3D `.room-label` jumps to that room's camera view; toggling `Room Labels` hides/restores labels.
+- [ ] **Collapsible Controls Panel:**
+  - [ ] Clicking `Hide ▸` collapses `.sidebar` and reveals floating `◂ Controls` button; pressing `P` toggles it back open; state persists in `localStorage` across page reload.
+- [ ] **Persistence (`Blob` Download) & Undo / Reset:**
+  - [ ] Clicking `Save` (or `Cmd/Ctrl+S`) downloads `home3d_layout.json` via `Blob` + `<a download>` (no `showSaveFilePicker` exceptions) with `"format": "home3d-layout-v1"`.
+  - [ ] Opening a saved JSON restores built-in positions, duplicated/catalog clones, tag visibility, and display settings.
+  - [ ] `Undo` (`Cmd/Ctrl+Z`) reverts moves, rotations, elevations, duplicates, and hides; `Reset` restores defaults.
+- [ ] **Binary STL Verification:**
+  Run an automated validation check on `generateBinarySTL(scaleFactor)`:
+  - [ ] First 80 bytes contain a generic ASCII header (no street addresses or personal identifiers).
+  - [ ] `byteLength === 84 + 50 * triCount`, `triCount > 0`.
+  - [ ] Transparent glass panes (`opacity < 0.6`) are excluded.
+  - [ ] Parse all triangle vertex `Z` values (`offset + 20`, `+ 32`, `+ 44`) and assert **`Math.abs(minZ) < 1e-5`** (`minZ === 0.000000`, resting flat on the 3D printer build plate) and all vertices/normals are finite (`Number.isFinite`).
+
+---
+
+## 3. Privacy, Git Hygiene & GitHub Pages Checks
+
+- [ ] **Tracked & Skill Files Privacy Grep:** Ensure zero matches for any street address, city, ZIP, job/parcel ID, username, or local filesystem mounts across all tracked files, `.agent/`, `AGENTS.md`, `web/`, and `README.md`:
+  ```bash
+  grep -rniE "<STREET_NAME>|<CITY_NAME>|<ZIP_CODE>|<PROJECT_NUMBER>|<OWNER_NAME>|<LOCAL_PATH_PREFIX>" \
+    .agent AGENTS.md web README.md
+  ```
+- [ ] **STL Header & Binary Inspection:** Inspect the first 80 bytes of any exported `.stl` file (`head -c 80 model.stl`) to confirm only generic ASCII text appears.
+- [ ] **Screenshot Inspection:** Open every preview PNG in `docs/` (`preview_iso_front.png`, `preview_top_plan.png`, etc.) to confirm clean framing (controls collapsed, no drawing title blocks or addresses visible).
+- [ ] **`.gitignore` Check:** Confirm `*.pdf`, `*.skp`, `*.skb`, `*.stl`, `.DS_Store`, and `scratch/` are ignored before committing (`git status --ignored`).
+- [ ] **GitHub Pages Readiness:**
+  - [ ] Root `index.html` redirects cleanly (`<meta http-equiv="refresh" content="0; url=./web/">`) to `./web/index.html`.
+  - [ ] Empty `.nojekyll` file exists at repo root so GitHub Pages serves static assets directly without Jekyll processing.
+  - [ ] Note: Enabling **GitHub Pages** (`Settings → Pages → Deploy from a branch → main / (root)`) on a **private** repository requires **GitHub Pro** (or switching repository visibility to Public).
+
+---
+
+## 4. Known Pitfalls & Exact Fixes
+
+| Symptom / Bug | Root Cause | Exact Fix |
+| :--- | :--- | :--- |
+| SketchUp window freezes after installing MCP plugin | Upstream `su_mcp` used blocking `client.gets` / `accept` inside `UI.start_timer` on the GUI thread | Replace with `IO.select(..., 0)` + `accept_nonblock` + `read_nonblock(65536)` per-client buffering; auto-start via `UI.start_timer(1.5, false)` |
+| `sketchup-mcp` crashes on startup via `uvx` | Breaking changes in latest `pydantic` / `mcp` releases or missing `uvx` in GUI `PATH` | Pin `uvx --python 3.12 --with mcp==1.9.4 --with pydantic<2.12 sketchup-mcp` and specify full `uvx` path in IDE MCP config |
+| Adjacent SketchUp furniture faces bleed wrong colors | Multiple `pushpull` boxes created directly in the same `Entities` container merge coplanar faces | Wrap every primitive `box(...)` in its own nested `Sketchup::Group` inside the item group |
+| Furniture cannot be dragged through open doorways | Exporting wall group's full bounding box spans across doorway headers (`80"..96"`) | Run BFS connected-face island extraction strictly across faces with vertices `< 72"` (`6.0 ft`), stopping at header height |
+| Countertop appliance snaps up onto upper cabinets (`54"`) or pantry shelves (`56"`) | `findSurfaceHit` / `sampleSingleSurfaceY` accepted any upward face regardless of elevation | Cap surface raycast acceptance strictly at `0 <= point.y <= 3.6 ft` (`43.2"`) with `worldNrm.y > 0.75` |
+| Countertop appliance stops horizontally against island base or perimeter cabinet base | `resolveWallMove` tested appliance footprint against low built-in obstacles (`maxY <= 3.6 ft`) | Pass `ignoreLowBuiltins = isCountertopItem(item)` to skip obstacles whose `maxY <= 4.2 ft` horizontally |
+| Furniture near a counter or corner teleports backward while sliding | Naive per-axis collision clamped against an axis the item didn't actually enter on that step | Use substepped (`<= 0.12 ft`) swept movement with directional entry check (`enteringX` / `enteringZ`) + iterative MTV |
+| Appliance drops prematurely to floor at counter edge | Single center-point downward probe crosses counter overhang before footprint center leaves surface | Probe center + 4 inner footprint corners (`±0.35 * hw`, `±0.35 * hd`) and take `max(y)` |
+| Clicking `Save` throws `AbortError` in headless browser or IDE webview | `window.showSaveFilePicker()` requires trusted desktop gesture & fails in sandboxed frames | Always use `Blob` + temporary `<a download>` element (`triggerBlobDownload`) |
+| Exported STL floats above or sinks below slicer print bed | Hardcoded slab offset (`+0.5 ft`) breaks when slab thickness differs from `6"` | Two-pass STL export: compute global `minZ` across all baked world triangles, then subtract `minZ` so `minZ === 0.000000` |
+| macOS script stalls reading PDF in `~/Downloads` | macOS TCC permissions block spawned tools accessing user protected folders | Copy `<FLOORPLAN_PDF>` inside `<PROJECT_DIR>` before running Ghostscript or Python scripts |
