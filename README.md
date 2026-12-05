@@ -1,12 +1,20 @@
 # 3D Home — Floor Plan to Interactive 3D Viewer
 
-This repository turns an architectural floor-plan PDF into a calibrated 3D home model and a standalone, offline **Three.js 3D Web Viewer & Layout Editor** with zero desktop CAD software or build steps required. It also packages the complete Python + Three.js workflow into reusable, IDE-agnostic AI skill files (`.agent/skills/`) so you can generate the exact same interactive 3D viewer for any new floor-plan PDF.
+This repository turns an architectural floor-plan PDF into a calibrated 3D home model and a standalone, offline **Three.js 3D Web Viewer & Layout Editor** where you can move and rotate existing furniture, drag-and-drop new appliances or furniture onto countertops and floors, walk through rooms, and export 3D-printable `.stl` files. It also packages the complete Python + Three.js workflow into reusable, IDE-agnostic AI skill files (`.agent/skills/`) so you can generate the same interactive viewer for any new floor-plan PDF with zero desktop CAD software required.
 
 ---
 
 ## Visual Gallery & 3D Preview
 
 - **Interactive 3D Preview on GitHub:** Click [`home_model.stl`](./home_model.stl) directly on GitHub to preview and orbit the full 3D model right in your browser.
+
+### Interactive Layout Editor Demo
+
+![Interactive 3D Editor Demo](docs/demo_interactive.gif)
+
+- **Move & Rotate Furniture (`M`):** Click and drag existing furniture across rooms with automatic wall collision and magnetic wall snapping, plus `-90°`/`+90°` rotation, duplicate, undo (`Cmd/Ctrl + Z`), and JSON Save/Open (`home_layout.json`).
+- **Drag & Drop Appliances & Furniture (`+ Add Item` / `A`):** Search common items (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, sofas, chairs, tables, plants), drag-and-drop them directly onto kitchen/pantry countertops (`Elev: +36"`), islands, tables, or floors, and move them freely afterward.
+- **Room Navigation & Full-Canvas Controls:** Switch seamlessly between **Orbit**, **First-Person Walkthrough (`V` / `WASD`)**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls Panel (`Hide ▸` / `P`)**.
 
 ### Isometric & Full-Canvas Views
 | Default View (Controls Open) | Full-Canvas View (`Hide ▸` / `P` Key) |
@@ -34,11 +42,11 @@ Follow these steps to turn a **different architectural floor-plan PDF** into its
 The agent produces a self-contained project containing:
 - **`web/index.html` + `web/model_data.js` + `web/three.min.js`:** A 100% offline Three.js web app featuring:
   - **Orbit**, **First-Person Walkthrough (`V` / `WASD`)**, and **Move Furniture (`M`)** modes with swept wall collision and magnetic wall snapping.
-  - **`+ Add Item` (`A`)** searchable catalog to drag-and-drop appliances (`Instant Pot`, `Coffee Maker`, `Microwave`, etc.) onto countertops (`Elev: +36"`) or furniture onto floors.
+  - **`+ Add Item` (`A`)** searchable catalog to drag-and-drop appliances (`Instant Pot`, `Coffee Maker`, `Microwave`, etc.) onto countertops (`Elev: +36"`) or furniture onto floors, then reposition them freely.
   - **All-Rooms Camera Picker** (`◀` / `▶`, grouped room dropdown, and clickable 3D room labels) plus a **Collapsible Controls Panel (`Hide ▸` / `P`)**.
   - **Save / Open Layout (`.json`)**, **Undo / Reset**, and **Grounded Z-Up Binary `.stl` Export**.
 - **`home_model.stl`:** A 3D-printable and GitHub-previewable binary `.stl` sitting flat at `Z = 0`.
-- **`docs/` Preview Screenshots:** Clean rendered overview images.
+- **`docs/` Preview Media:** Clean rendered overview images and interactive demo assets.
 
 ### How to Open the Output
 - **Open Locally (Instant, Zero Setup):** Double-click [`web/index.html`](./web/index.html) (or [`index.html`](./index.html)) directly in any browser — no server or internet connection needed. You can also serve it locally via:
@@ -61,5 +69,5 @@ The agent produces a self-contained project containing:
 - [`index.html`](./index.html) & [`.nojekyll`](./.nojekyll) — Root GitHub Pages redirect and static hosting configuration.
 - [`home_model.stl`](./home_model.stl) — Grounded Z-up binary 3D model (`Z >= 0`) for GitHub 3D preview and 3D printing.
 - [`house_model_plan.pdf`](./house_model_plan.pdf) — Anonymized architectural floor-plan reference sheet.
-- [`docs/`](./docs/) — Gallery preview screenshots.
+- [`docs/`](./docs/) — Gallery preview screenshots and interactive demo GIF (`demo_interactive.gif`).
 - [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/floorplan-pdf-to-3d-web-viewer/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE instructions and technical specifications (`data_schema.md`, `web_viewer_spec.md`, `verification_checklist.md`).
