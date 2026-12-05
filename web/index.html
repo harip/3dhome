@@ -2018,6 +2018,7 @@
 
       const avatarRig = buildPlayAvatar();
       const avatarGroup = avatarRig.root;
+      avatarGroup.scale.setScalar(0.84);
 
       function updateAvatarMesh(dt, moveSpeedNorm = 0) {
         avatarGroup.position.set(avatar.x, 0, avatar.z);
@@ -2148,15 +2149,15 @@
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
         const fwdX = -Math.sin(avatar.yaw);
         const fwdZ = -Math.cos(avatar.yaw);
-        outTarget.set(avatar.x + fwdX * 1.2, 3.5, avatar.z + fwdZ * 1.2);
+        outTarget.set(avatar.x + fwdX * 1.2, 3.0, avatar.z + fwdZ * 1.2);
         const elev = THREE.MathUtils.clamp(0.76 - avatar.pitch * 0.65, 0.35, 1.32);
-        const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 10.2) : avatar.thirdDist;
+        const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 10.8) : avatar.thirdDist;
         const horiz = Math.cos(elev) * baseDist;
         const vert = Math.sin(elev) * baseDist;
         outPos.set(outTarget.x - fwdX * horiz, outTarget.y + vert, outTarget.z - fwdZ * horiz);
 
         // Spring-arm occlusion check: pull camera forward if a wall or porch roof blocks sightline
-        springStart.set(avatar.x, 4.4, avatar.z);
+        springStart.set(avatar.x, 3.8, avatar.z);
         springDir.subVectors(outPos, springStart);
         const fullDist = springDir.length();
         if (fullDist > 1e-4) {
