@@ -686,6 +686,7 @@
     <button class="play-pill-btn" id="play-cam-first" title="Eye-Level View (C)">1st Person</button>
     <button class="play-pill-btn" id="play-cam-fly" title="Free-Fly Through Walls">Free Fly</button>
     <button class="play-pill-btn" id="play-respawn" title="Return to Covered Porch">Front Door</button>
+    <button class="play-pill-btn" id="play-cutaway" title="Toggle X-Ray ghost walls (X)">X-Ray</button>
     <button class="play-pill-btn" id="play-joy-toggle" title="Toggle On-Screen Joystick">Pad</button>
     <span class="play-room-badge" id="play-room-badge">Covered Porch</span>
   </div>
@@ -898,6 +899,7 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.localClippingEnabled = true;
       wrap.appendChild(renderer.domElement);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 500);
@@ -962,17 +964,30 @@
       scene.add(grid);
 
       // Mesh & Edge Helpers
+      const backClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
+      const structWallMeshes = [];
       const layerGroups = {};
       const allEdgeLines = [];
       const edgeMat = new THREE.LineBasicMaterial({ color: 0x262c34, transparent: true, opacity: 0.55 });
+      const structWallEdgeMat = edgeMat.clone();
+      structWallEdgeMat.clippingPlanes = [backClipPlane];
       let showEdges = true;
 
-      function addMeshAndEdges(parent, m, furnitureRoot = null) {
+      function isFloorOrDeckColor(c) {
+        return (
+          (c[0] === 196 && c[1] === 174 && c[2] === 142) ||
+          (c[0] === 210 && c[1] === 195 && c[2] === 170) ||
+          (c[0] === 156 && c[1] === 122 && c[2] === 86)
+        );
+      }
+
+      function addMeshAndEdges(parent, m, furnitureRoot = null, trackWallClip = false) {
         const geom = new THREE.BufferGeometry();
         geom.setAttribute('position', new THREE.Float32BufferAttribute(m.positions, 3));
         geom.computeVertexNormals();
 
         const isGlass = m.opacity < 0.98;
+        const clipThis = trackWallClip && !isGlass && !isFloorOrDeckColor(m.color);
         const color = new THREE.Color(m.color[0] / 255, m.color[1] / 255, m.color[2] / 255);
         const mat = new THREE.MeshStandardMaterial({
           color,
@@ -981,10 +996,12 @@
           transparent: isGlass,
           opacity: m.opacity,
           side: THREE.DoubleSide,
-          depthWrite: !isGlass
+          depthWrite: !isGlass,
+          clippingPlanes: clipThis ? [backClipPlane] : null
         });
 
         const mesh = new THREE.Mesh(geom, mat);
+        if (clipThis) structWallMeshes.push(mesh);
         mesh.castShadow = !isGlass;
         mesh.receiveShadow = true;
         if (furnitureRoot) mesh.userData.furnitureRoot = furnitureRoot;
@@ -992,7 +1009,7 @@
 
         if (!isGlass) {
           const edges = new THREE.EdgesGeometry(geom, 24);
-          const line = new THREE.LineSegments(edges, edgeMat);
+          const line = new THREE.LineSegments(edges, clipThis ? structWallEdgeMat : edgeMat);
           line.visible = showEdges;
           parent.add(line);
           allEdgeLines.push(line);
@@ -1000,22 +1017,15 @@
       }
 
       // Build structural layers (and fallback furniture layer if furnitureItems is absent)
-      const camSpringBlockers = [];
       const hasPerItemFurniture = Array.isArray(window.MODEL_DATA.furnitureItems) && window.MODEL_DATA.furnitureItems.length > 0;
       Object.entries(window.MODEL_DATA.layers || {}).forEach(([layerName, meshes]) => {
         if (hasPerItemFurniture && layerName === 'Home_Furniture') return;
         const grp = new THREE.Group();
         grp.name = layerName;
-        meshes.forEach((m) => addMeshAndEdges(grp, m));
+        const isStruct = layerName !== 'Home_Furniture';
+        meshes.forEach((m) => addMeshAndEdges(grp, m, null, isStruct));
         scene.add(grp);
         layerGroups[layerName] = grp;
-        if (layerName !== 'Home_Furniture') {
-          grp.traverse((obj) => {
-            if (obj.isMesh && (!obj.material.transparent || obj.material.opacity >= 0.9)) {
-              camSpringBlockers.push(obj);
-            }
-          });
-        }
       });
 
       // Build selectable per-item furniture layer
@@ -1882,6 +1892,7 @@
       let mode = 'orbit'; // 'orbit' | 'walk' | 'edit'
       let walkStyle = 'third'; // 'third' | 'first' | 'fly'
       let forceTouchPad = false;
+      let cutawayWalls = true;
       const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
       const PLAY_SPAWN = { x: 536 / 12, z: -20 / 12, yaw: 0, pitch: -0.06 };
       const AVATAR_RADIUS = 0.72;
@@ -1891,6 +1902,7 @@
       const playCamThirdBtn = document.getElementById('play-cam-third');
       const playCamFirstBtn = document.getElementById('play-cam-first');
       const playCamFlyBtn = document.getElementById('play-cam-fly');
+      const playCutawayBtn = document.getElementById('play-cutaway');
       const playJoyToggleBtn = document.getElementById('play-joy-toggle');
       const playRoomBadgeEl = document.getElementById('play-room-badge');
       const joyWrapEl = document.getElementById('joy-wrap');
@@ -1927,7 +1939,7 @@
         z: PLAY_SPAWN.z,
         yaw: PLAY_SPAWN.yaw,
         pitch: PLAY_SPAWN.pitch,
-        thirdDist: 11.0,
+        thirdDist: 6.2,
         walkPhase: 0,
         camPos: new THREE.Vector3(),
         camTarget: new THREE.Vector3()
@@ -2131,55 +2143,70 @@
         }
       }
 
+      const xrayRay = new THREE.Raycaster();
+      const xrayStart = new THREE.Vector3();
+      const xrayDir = new THREE.Vector3();
+      const xrayNormal = new THREE.Vector3();
+      const xrayPoint = new THREE.Vector3();
+      function updateAutoXray() {
+        const allow = (mode === 'walk' && walkStyle === 'third' && cutawayWalls);
+        let occluded = false;
+        if (allow) {
+          xrayStart.set(avatar.x, 3.6, avatar.z);
+          xrayDir.subVectors(camera.position, xrayStart);
+          const d = xrayDir.length();
+          if (d > 0.5) {
+            xrayDir.divideScalar(d);
+            xrayRay.set(xrayStart, xrayDir);
+            xrayRay.far = d - 0.15;
+            const meshes = structWallMeshes.filter((m) => isEffectiveVisible(m));
+            const hits = xrayRay.intersectObjects(meshes, false);
+            occluded = hits.some((h) => h.distance > 0.35);
+          }
+        }
+        if (occluded) {
+          const fwdX = -Math.sin(avatar.yaw);
+          const fwdZ = -Math.cos(avatar.yaw);
+          xrayNormal.set(fwdX, 0, fwdZ);
+          xrayPoint.set(avatar.x - fwdX * 0.4, 0, avatar.z - fwdZ * 0.4);
+          backClipPlane.setFromNormalAndCoplanarPoint(xrayNormal, xrayPoint);
+        } else {
+          backClipPlane.normal.set(0, 0, -1);
+          backClipPlane.constant = 1e6;
+        }
+      }
+
       function updatePlayHUD() {
         const inWalk = mode === 'walk';
         playHudEl.classList.toggle('visible', inWalk);
         playCamThirdBtn.classList.toggle('active', walkStyle === 'third');
         playCamFirstBtn.classList.toggle('active', walkStyle === 'first');
         playCamFlyBtn.classList.toggle('active', walkStyle === 'fly');
+        playCutawayBtn.classList.toggle('active', inWalk && walkStyle === 'third' && cutawayWalls);
+        updateAutoXray();
         const showJoy = inWalk && (isTouchDevice || window.innerWidth <= 900 || forceTouchPad);
         playJoyToggleBtn.classList.toggle('active', showJoy);
         joyWrapEl.classList.toggle('visible', showJoy);
       }
 
-      const camSpringRay = new THREE.Raycaster();
-      const springStart = new THREE.Vector3();
-      const springDir = new THREE.Vector3();
       function computeThirdPersonCam(outTarget, outPos) {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
         const fwdX = -Math.sin(avatar.yaw);
         const fwdZ = -Math.cos(avatar.yaw);
-        outTarget.set(avatar.x + fwdX * 1.2, 3.0, avatar.z + fwdZ * 1.2);
-        const elev = THREE.MathUtils.clamp(0.76 - avatar.pitch * 0.65, 0.35, 1.32);
-        const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 10.8) : avatar.thirdDist;
-        const horiz = Math.cos(elev) * baseDist;
-        const vert = Math.sin(elev) * baseDist;
-        outPos.set(outTarget.x - fwdX * horiz, outTarget.y + vert, outTarget.z - fwdZ * horiz);
-
-        // Spring-arm occlusion check: pull camera forward if a wall or porch roof blocks sightline
-        springStart.set(avatar.x, 3.8, avatar.z);
-        springDir.subVectors(outPos, springStart);
-        const fullDist = springDir.length();
-        if (fullDist > 1e-4) {
-          springDir.divideScalar(fullDist);
-          camSpringRay.set(springStart, springDir);
-          camSpringRay.far = fullDist;
-          const blockers = camSpringBlockers.filter((m) => isEffectiveVisible(m));
-          const hits = camSpringRay.intersectObjects(blockers, false);
-          for (let i = 0; i < hits.length; i++) {
-            if (hits[i].distance > 0.6) {
-              const pullDist = Math.max(3.0, hits[i].distance - 0.55);
-              outPos.copy(springStart).addScaledVector(springDir, pullDist);
-              break;
-            }
-          }
-        }
+        outTarget.set(avatar.x + fwdX * 1.8, 3.8, avatar.z + fwdZ * 1.8);
+        const elev = THREE.MathUtils.clamp(0.24 - avatar.pitch * 0.65, 0.06, 1.15);
+        const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 7.2) : avatar.thirdDist;
+        outPos.set(
+          outTarget.x - fwdX * Math.cos(elev) * baseDist,
+          outTarget.y + Math.sin(elev) * baseDist,
+          outTarget.z - fwdZ * Math.cos(elev) * baseDist
+        );
       }
 
       function syncPlayCameraProfile() {
         if (mode === 'walk') {
           const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-          camera.fov = walkStyle === 'third' ? (aspect < 0.85 ? 62 : 50) : 65;
+          camera.fov = walkStyle === 'third' ? (aspect < 0.85 ? 64 : 56) : 65;
           camera.updateProjectionMatrix();
           if (walkStyle === 'third') {
             hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Drag</b> Orbit View · <b>Scroll / Pinch</b> Zoom · <b>C</b> 1st Person · <b>V</b> Exit';
@@ -2501,7 +2528,7 @@
               const pinchFactor = prevPinchDist / dist;
               if (mode === 'walk') {
                 if (walkStyle === 'third') {
-                  avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * pinchFactor, 5.5, 24);
+                  avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * pinchFactor, 3.5, 16);
                 }
               } else {
                 orbit.radiusGoal = THREE.MathUtils.clamp(orbit.radiusGoal * pinchFactor, 8, 160);
@@ -2631,7 +2658,7 @@
         e.preventDefault();
         if (mode === 'walk') {
           if (walkStyle === 'third') {
-            avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * (1 + e.deltaY * 0.0011), 5.5, 24);
+            avatar.thirdDist = THREE.MathUtils.clamp(avatar.thirdDist * (1 + e.deltaY * 0.0011), 3.5, 16);
           } else {
             const step = -e.deltaY * 0.015;
             const nx = walk.pos.x - Math.sin(walk.yaw) * step;
@@ -2844,6 +2871,11 @@
           setWalkStyle(walkStyle === 'third' ? 'first' : 'third');
           return;
         }
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'x' && mode === 'walk') {
+          cutawayWalls = !cutawayWalls;
+          updatePlayHUD();
+          return;
+        }
         if (k === 'm') {
           setMode(mode === 'edit' ? 'orbit' : 'edit');
           return;
@@ -2899,6 +2931,10 @@
           camera.lookAt(avatar.camTarget);
         }
         showToast('Returned to Covered Porch');
+      };
+      playCutawayBtn.onclick = () => {
+        cutawayWalls = !cutawayWalls;
+        updatePlayHUD();
       };
       playJoyToggleBtn.onclick = () => {
         forceTouchPad = !forceTouchPad;
@@ -3327,6 +3363,7 @@
               avatar.camTarget.lerp(desiredCamTarget, camDamp);
               camera.position.copy(avatar.camPos);
               camera.lookAt(avatar.camTarget);
+              updateAutoXray();
             } else {
               applyFirstPersonLook(walk.pos, fwdX, fwdZ, avatar.pitch);
             }
