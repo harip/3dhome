@@ -77,5 +77,6 @@ This repository packages the complete engineering methodology into an IDE-agnost
 - [`web/index.html`](./web/index.html), [`web/model_data.js`](./web/model_data.js), [`web/three.min.js`](./web/three.min.js) — Self-contained offline Three.js interactive 3D viewer and layout editor.
 - [`index.html`](./index.html) & [`.nojekyll`](./.nojekyll) — Root GitHub Pages redirect and static hosting configuration.
 - [`home_model.stl`](./home_model.stl) — Grounded Z-up binary 3D model (`Z >= 0`) rendered directly in GitHub's STL viewer.
+- [`house_model_plan.pdf`](./house_model_plan.pdf) — Anonymized architectural floor-plan reference sheet (title block removed).
 - [`docs/`](./docs/) — Pre-rendered gallery screenshots.
 - [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/floorplan-pdf-to-3d-web-viewer/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE instructions and technical specifications.

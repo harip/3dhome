@@ -1,3 +1,4 @@
 .DS_Store
 *.pdf
+!house_model_plan.pdf
 scratch/
