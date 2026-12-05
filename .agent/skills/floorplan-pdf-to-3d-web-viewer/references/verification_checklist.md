@@ -63,6 +63,11 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
 - [ ] **Day-to-Night Sun Position & Recessed Lights:**
   - [ ] At default `62`, `#sun-label` displays `10:08 AM`, sky/ground are daytime bright, and `Recessed_Lights` is hidden.
   - [ ] Scrubbing `#sun-slider` to `178` (`· Dusk`) and `215` (`· Night`) darkens sky/fog/ground, turns on `Recessed_Lights` (`PointLight`s + subtle downlight cones), and keeps `Recessed_Lights` excluded from binary STL export.
+- [ ] **Dimensions Accuracy & Cost Estimator (`#opt-dimensions`, `#mode-cost`):**
+  - [ ] `Dimensions` (`#opt-dimensions`) is unchecked by default; checking it displays `Dimensions_Overlay` and `ft-in × ft-in` room badges matching the PDF's exact room callouts (e.g., `4-Season Room` = `10'-0" × 12'-0"`, `Covered Porch` = `7'-0" × 4'-0"`).
+  - [ ] In `Estimate` mode (`#mode-cost`), selecting a single enclosed room reports exact `W × D` floor `sq ft` (never inflated by coarse slab triangles), `Box Select` & `Element` multi-selection highlight accurately, and `Estimate Cost` applies the ZIP multiplier (`EstimationPro.ai` or offline fallback) with end-to-end trade + soft-cost totals.
+- [ ] **Continuous Room Tour & Minimap:**
+  - [ ] Starting `▶ Room Tour` glides continuously along `tourCamCurve`, syncs `0.5x–3.0x` speed sliders across sidebar and Play HUD, and displays `#tour-minimap` without overlapping mobile `Controls` or `#joy-wrap`.
 - [ ] **Persistence (`Blob` Download) & Undo / Reset:**
   - [ ] Clicking `Save` (or `Cmd/Ctrl+S`) downloads `home3d_layout.json` via `Blob` + `<a download>` (no `showSaveFilePicker` exceptions) with `"format": "home3d-layout-v1"`.
   - [ ] Opening a saved JSON restores built-in positions, duplicated/catalog clones, tag visibility, and display settings.

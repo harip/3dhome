@@ -503,6 +503,16 @@ Provide an expandable catalog drawer (`A` hotkey or `+ Add Item` button) populat
 3. **Collapsible `.sidebar` Control Panel:**
    - Include a `Hide ▸` button inside the sidebar header and a floating `◂ Controls` button shown when collapsed.
    - Bind hotkey `P` (when focus is not in an `<input>` or `<select>`) to toggle collapse state, and persist collapsed state in `localStorage` so clean full-screen walkthroughs and screenshots stay uncluttered.
+4. **Continuous Spline Room Tour & Live Floor-Plan Minimap:**
+   - Build closed centripetal `THREE.CatmullRomCurve3` splines for camera position (`tourCamCurve`, `y = 5.45 ft`) and look target (`tourLookCurve`, `14 ft` ahead along each room's `yaw`/`pitch`), sampled via `.getPointAt(tourT)` for constant Steadicam velocity (`TOUR_LOOP_SEC = 54s` at `1.0x`) with exponential damping.
+   - Sync `0.5x–3.0x` speed sliders between `.sidebar` (`#tour-speed-slider`) and `.play-hud` (`#play-tour-speed`), and render `#tour-minimap` (offscreen-cached `WALL_BOXES` + dashed spline path + live cyan dot & FOV cone) only while `tourActive` is true.
+5. **Strict Room Footprint Accuracy & Dimensions Overlay (`#opt-dimensions`):**
+   - **Never** rely solely on naive ray-marching from room centers for room dimensions—rays shoot through open doorways and open-concept zones. Always calibrate `ROOM_FOOTPRINT_OVERRIDES` directly from the PDF's explicit dimension callouts, `WALL_BOXES` inner faces, and porch/deck mesh bounds.
+   - Provide an unchecked-by-default **Dimensions** checkbox (`#opt-dimensions`, persisted in `display.dimensions`) in `Display` that toggles `Dimensions_Overlay` (`THREE.LineSegments` outside `layerGroups`) and projected `#dims-layer` `ft-in × ft-in` badges.
+6. **New Construction Cost Estimator (`mode === 'cost'`):**
+   - Add an `Estimate` toolbar button (`#mode-cost`) opening `#cost-panel` (left drawer on desktop, `<= 44vh` bottom sheet on `<= 760px` mobile) with a 5-digit US ZIP input (`#cost-zip`), `Room` / `Box Select` (ground-projected marquee) / `Element` multi-selection tools on `Home_Proposed`, and emerald 3D highlight overlay (`Cost_Highlight`).
+   - **Exact 2D Union Area Takeoff:** Deduplicate selected triangles via per-mesh `Uint8Array` bitmasks, and compute `estFloorSqFt` using a `0.25 ft` 2D union grid over calibrated `ROOM_FOOTPRINT_OVERRIDES` / `box` bounds—**never** sum coarse slab mesh triangles, which span multiple rooms and inflate `sq ft`.
+   - Fetch live ZIP multipliers (`GET https://estimationpro.ai/api/v1/multipliers?zip=...`) and trade unit prices (`GET https://estimationpro.ai/api/v1/costs?trade=...&zip=...`, cached per `zip:trade`) with automatic fallback to `zippopotam.us` + offline baseline rates, and display an end-to-end breakdown modal (Hard Costs by Trade + 7% Permits/A&E + 15% GC Overhead + 10% Contingency + attribution).
 
 ---
 
