@@ -2,27 +2,26 @@
 name: floorplan-pdf-to-3d-web-viewer
 description: >-
   Convert any architectural floor-plan PDF into a dimensionally accurate 3D model
-  (via SketchUp Ruby/MCP or direct Python geometry generation) and a standalone,
-  offline Three.js interactive 3D web viewer and furniture layout editor with wall
-  collision, countertop appliance placement, room cameras, collapsible controls,
-  JSON layout save/load, and 3D-printable binary STL export. Use when the user
-  provides a floor-plan PDF or architectural drawing and asks to build an interactive
-  3D model, walkthrough viewer, or interior layout editor.
+  (via direct Python geometry generation) and a standalone, offline Three.js
+  interactive 3D web viewer and furniture layout editor with wall collision,
+  countertop appliance placement, room cameras, collapsible controls, JSON layout
+  save/load, and 3D-printable binary STL export. Use when the user provides a
+  floor-plan PDF or architectural drawing and asks to build an interactive 3D model,
+  walkthrough viewer, or interior layout editor.
 ---
 
 # Floor-Plan PDF to 3D Model & Offline Interactive Web Viewer
 
 Turn any architectural floor-plan PDF into:
-1. A dimensionally calibrated 3D architectural model with built-in millwork, closets, and room-by-room furniture (via **SketchUp Ruby/MCP** or **SketchUp-free Python geometry export**).
+1. A dimensionally calibrated 3D architectural model with built-in millwork, closets, and room-by-room furniture generated directly in **Python** into `web/model_data.js`.
 2. A zero-dependency, offline-capable **Three.js** web viewer and interactive layout editor (`web/index.html` + `web/model_data.js` + local `web/three.min.js`) supporting Orbit/Walkthrough/Move Furniture modes, wall collision & snapping, countertop appliance placement, compact room camera cycling, collapsible controls, JSON layout persistence, and Z-up 3D-printable binary `.stl` export.
 
 ---
 
 ## Reference Documents
 
-- Data contract, coordinate transform, BFS obstacle extractor, & SketchUp-free Python export helper: [`./references/data_schema.md`](./references/data_schema.md)
+- Data contract, coordinate transform, BFS obstacle extractor, & Python direct-export helper: [`./references/data_schema.md`](./references/data_schema.md)
 - Offline Three.js viewer, swept MTV collision, countertop raycasting, catalog, UI, & binary STL spec: [`./references/web_viewer_spec.md`](./references/web_viewer_spec.md)
-- SketchUp Ruby modeling idioms & macOS/cross-platform MCP server troubleshooting: [`./references/sketchup_mcp_setup.md`](./references/sketchup_mcp_setup.md)
 - End-to-end functional, privacy, STL, & GitHub Pages verification checklist: [`./references/verification_checklist.md`](./references/verification_checklist.md)
 
 ---
@@ -32,12 +31,10 @@ Turn any architectural floor-plan PDF into:
 ```
 Phase 0: Privacy & Naming Hygiene
    └─▶ Phase 1: High-DPI PDF Extraction & Coordinate Calibration
-          └─▶ Phase 2: 3D Architecture, Millwork, Closets & Furniture
-                 ├─ Path A: SketchUp Ruby + MCP
-                 └─ Path B: SketchUp-Free Python Direct Mesh Generator
-                        └─▶ Phase 3: Export Data Contract (web/model_data.js)
-                               └─▶ Phase 4: Offline Three.js Web Viewer & Editor
-                                      └─▶ Phase 5: Verification, Gallery & GitHub Pages
+          └─▶ Phase 2: Python 3D Architecture, Millwork, Closets & Furniture
+                 └─▶ Phase 3: Export Data Contract (web/model_data.js)
+                        └─▶ Phase 4: Offline Three.js Web Viewer & Editor
+                               └─▶ Phase 5: Verification, Gallery & GitHub Pages
 ```
 
 ---
@@ -50,17 +47,14 @@ Architectural floor plans frequently contain private homeowner details, street a
    - **Layers / Tags / Top-level groups:** `Home_Existing`, `Home_Proposed`, `Home_Furniture` (or `Architecture_Existing`, `Architecture_Proposed`, `Furniture`).
    - **JSON Layout Format & Keys:** `format: "home3d-layout-v1"`, `STORAGE_KEY = "home3d_layout_v1"`, default saved filename `home3d_layout.json`.
    - **STL Export Header & Filenames:** ASCII header `"Home 3D Architectural Model - Binary STL (Z-up)"`, filename `home3d_model_<scale>.stl`.
-   - **Scripts & Global APIs:** `build_home.rb`, `add_furniture_home.rb`, `export_web_viewer.rb` (module `ExportHomeWeb`), or Python `generate_model.py`; viewer handle `window.__homeViewer`.
-2. **Exclude Sensitive Binaries & Raw Drawings via `.gitignore`:**
+   - **Scripts & Global APIs:** Python `generate_model.py` (helper `ModelExporter`); viewer handle `window.__homeViewer`.
+2. **Exclude Sensitive Source Drawings & Scratch Files via `.gitignore`:**
    ```gitignore
-   *.pdf
-   *.skp
-   *.skb
-   *.stl
    .DS_Store
+   *.pdf
    scratch/
    ```
-   Never commit raw `<FLOORPLAN_PDF>` files, local SketchUp files containing title-block metadata, or scripts containing local paths (`$HOME`, volume mounts, usernames) or street addresses.
+   Never commit raw `<FLOORPLAN_PDF>` files or scripts containing local paths (`$HOME`, volume mounts, usernames) or street addresses.
 3. **Clean Screenshots & Title Blocks:** Crop or omit drawing title blocks and personal identifiers before saving preview PNGs to `docs/`.
 
 ---
@@ -68,7 +62,7 @@ Architectural floor plans frequently contain private homeowner details, street a
 ## Phase 1: High-DPI PDF Extraction & Coordinate Calibration
 
 ### 1.1 Workspace Placement (macOS TCC Hygiene)
-On macOS, reading files directly from `$HOME/Downloads` or `$HOME/Desktop` inside spawned scripts or MCP subprocesses can stall or fail due to macOS Transparency, Consent, and Control (TCC) prompts. Always copy `<FLOORPLAN_PDF>` into `<PROJECT_DIR>` (or a gitignored subfolder) before running Ghostscript or Python tools.
+On macOS, reading files directly from `$HOME/Downloads` or `$HOME/Desktop` inside spawned scripts or subprocesses can stall or fail due to macOS Transparency, Consent, and Control (TCC) prompts. Always copy `<FLOORPLAN_PDF>` into `<PROJECT_DIR>` (or a gitignored subfolder) before running Ghostscript or Python tools.
 
 ### 1.2 High-DPI Rasterization & Visual/Pixel Scanning
 Rasterize vector/scanned PDF sheets cleanly at 200 DPI (or 300 DPI for dense callouts) using Ghostscript:
@@ -112,18 +106,12 @@ Establish a single canonical architectural coordinate system in **inches** befor
 
 ---
 
-## Phase 2: 3D Architecture, Millwork, Closets & Furniture Construction
+## Phase 2: Python 3D Architecture, Millwork, Closets & Furniture Construction
 
-Choose either **Path A (SketchUp + MCP)** or **Path B (SketchUp-Free Python)**—both produce the exact same `web/model_data.js` output contract.
-
-### Path A: SketchUp Ruby + MCP
-Use modular Ruby scripts (`build_home.rb`, `add_furniture_home.rb`, `export_web_viewer.rb`) executed via SketchUp MCP (`eval_ruby`) or `load` in the Ruby Console. See [`./references/sketchup_mcp_setup.md`](./references/sketchup_mcp_setup.md) for the exact helper functions and SketchUp 2027 MCP troubleshooting.
-- Use `add_h_wall` and `add_v_wall` opening cutters followed by `clean_coplanar_edges`.
+Construct all structural geometry, built-ins, per-item furniture, and obstacle boxes directly in Python using `ModelExporter` (`MeshBuilder`, `add_h_wall`, `add_v_wall`, `add_furniture_item`, and `write_model_data_js`) defined in [`./references/data_schema.md`](./references/data_schema.md):
+- Emits batched `Home_Existing` and `Home_Proposed` layer meshes, bottom-center `furnitureItems`, and doorway-safe `wallBoxes` straight into `web/model_data.js` with zero external CAD dependencies.
 - Model flat porch and deck slabs (`z = -6..0"`) with open perimeter corners unless stairs/steps are explicitly shown on the plan.
-- **CRITICAL Sub-Group Rule:** Wrap every primitive `box(...)` in furniture and multi-material millwork inside its own nested `Sketchup::Group`. Never pushpull adjacent differently-colored primitives inside the same entities context, or SketchUp will merge coplanar faces and bleed materials across adjacent parts.
-
-### Path B: SketchUp-Free Python Direct Mesh Generator
-When SketchUp is unavailable (Linux, CI, headless environments, or pure-code workflows), construct the exact same axis-aligned boxes directly in Python using the `MeshBuilder` and `export_model_data_js` module in [`./references/data_schema.md`](./references/data_schema.md). It emits batched `Home_Existing` / `Home_Proposed` layers, bottom-center `furnitureItems`, and doorway-safe `wallBoxes` straight into `web/model_data.js`.
+- Group each distinct piece of furniture or appliance via `add_furniture_item(item_id, boxes_in, countertop=...)` so its local meshes shift around its bottom-center pivot `[ox, oy, oz]` without merging into walls or adjacent furniture.
 
 ### Interior Detailing & Furnishing Standards
 Apply these room-by-room standards when translating any floor plan into realistic 3D millwork and furniture:

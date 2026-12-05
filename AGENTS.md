@@ -11,7 +11,6 @@ Whenever a user supplies a floor-plan PDF (`<FLOORPLAN_PDF>`) or asks to generat
 - **Skill Guide:** [`.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md)
 - **Data Contract & Python Direct Exporter:** [`.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md)
 - **Offline Three.js Web Viewer Specification:** [`.agent/skills/floorplan-pdf-to-3d-web-viewer/references/web_viewer_spec.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/web_viewer_spec.md)
-- **SketchUp Ruby & MCP Setup:** [`.agent/skills/floorplan-pdf-to-3d-web-viewer/references/sketchup_mcp_setup.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/sketchup_mcp_setup.md)
 - **Verification & Pitfalls Checklist:** [`.agent/skills/floorplan-pdf-to-3d-web-viewer/references/verification_checklist.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/verification_checklist.md)
 
 These instructions are IDE-agnostic and apply across **Antigravity**, **Cursor**, **Claude Code**, **Codex**, and **Windsurf**.
@@ -24,26 +23,23 @@ These instructions are IDE-agnostic and apply across **Antigravity**, **Cursor**
 <PROJECT_DIR>/
 ├── AGENTS.md                                      # Cross-IDE agent entrypoint
 ├── README.md                                      # Project overview, gallery & usage docs
-├── index.html                                     # Optional root redirect to ./web/index.html (GitHub Pages)
+├── index.html                                     # Root redirect to ./web/ (GitHub Pages)
 ├── .nojekyll                                      # Disables Jekyll processing on GitHub Pages
-├── .gitignore                                     # Excludes *.pdf, *.skp, *.skb, *.stl, scratch/
+├── .gitignore                                     # Excludes *.pdf, .DS_Store, scratch/
 ├── .agent/skills/floorplan-pdf-to-3d-web-viewer/  # Reusable skill & technical reference specs
 ├── docs/                                          # Clean rendered PNG previews for README gallery
-├── web/
-│   ├── index.html                                 # Standalone offline Three.js viewer & layout editor
-│   ├── model_data.js                              # Exported window.MODEL_DATA (layers, furnitureItems, wallBoxes)
-│   └── three.min.js                               # Local UMD Three.js bundle (zero CDN dependency)
-└── *.rb / *.py                                    # Parametric modeling & web export scripts
+├── home_model.stl                                 # Grounded Z-up 3D-printable STL model
+└── web/
+    ├── index.html                                 # Standalone offline Three.js viewer & layout editor
+    ├── model_data.js                              # Exported window.MODEL_DATA (layers, furnitureItems, wallBoxes)
+    └── three.min.js                               # Local UMD Three.js bundle (zero CDN dependency)
 ```
 
 ---
 
-## Two Supported Modeling Paths
+## Modeling & Export Workflow
 
-1. **Path A — SketchUp Ruby + MCP:**
-   Build architecture (`build_home.rb`), detailed furniture (`add_furniture_home.rb`), and export `web/model_data.js` (`export_web_viewer.rb`) inside SketchUp 2027 via MCP `eval_ruby` or the Ruby Console. Follow [`sketchup_mcp_setup.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/sketchup_mcp_setup.md) for the nested sub-group rule and non-blocking TCP server configuration.
-2. **Path B — SketchUp-Free Python Generator:**
-   Generate `web/model_data.js` directly in Python using the `ModelExporter` helper in [`data_schema.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md) when SketchUp is unavailable.
+Generate `web/model_data.js` directly in Python from calibrated floor-plan coordinates using the `ModelExporter` helper in [`data_schema.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md), then serve and edit everything in the standalone offline Three.js web app [`web/index.html`](./web/index.html) (`zero` desktop CAD software required).
 
 ---
 

@@ -1,12 +1,12 @@
 # Data Schema, Coordinate Transform & Python Direct Export
 
-This document defines the exact output contract between any 3D modeling backend (SketchUp Ruby exporter or SketchUp-free Python generator) and the offline Three.js web viewer (`web/model_data.js`).
+This document defines the exact output contract (`web/model_data.js`) between the Python 3D geometry generator and the offline Three.js web viewer.
 
 ---
 
 ## 1. Coordinate System & Transform
 
-Architectural drawings and SketchUp scripts operate in **inches** (Z-up), whereas Three.js and `web/model_data.js` operate in **feet** (Y-up).
+Architectural drawings are dimensioned in **inches** (Z-up), whereas Three.js and `web/model_data.js` operate in **feet** (Y-up).
 
 | Axis | Architectural Plan (Inches) | Three.js World (Y-Up Feet) | Formula |
 | :--- | :--- | :--- | :--- |
@@ -170,12 +170,12 @@ For each visible group `ent` in structural layers:
 
 ---
 
-## 4. SketchUp-Free Python Direct-Export Helper Module
+## 4. Python Direct-Export Helper Module
 
-Use this self-contained Python 3 module when generating `web/model_data.js` directly from calibrated floor-plan coordinates without SketchUp.
+Use this self-contained Python 3 module to generate `web/model_data.js` directly from calibrated floor-plan coordinates.
 
 ```python
-"""Direct architectural inches -> web/model_data.js generator (zero SketchUp dependency)."""
+"""Direct architectural inches -> web/model_data.js generator."""
 
 from __future__ import annotations
 import json
@@ -268,7 +268,7 @@ def arch_box_to_wall_box(
 
 
 class ModelExporter:
-    """Builds Home_Existing, Home_Proposed, furnitureItems, and wallBoxes without SketchUp."""
+    """Builds Home_Existing, Home_Proposed, furnitureItems, and wallBoxes in Python."""
 
     def __init__(self, title: str = "Architectural 3D Model") -> None:
         self.title = title

@@ -7,16 +7,15 @@
 ## Interactive 3D Viewer & Repository Files
 
 ### Running Interactive HTML (`web/index.html`)
-[`web/index.html`](./web/index.html) is a 100% self-contained, offline-capable Three.js application (bundled with [`web/three.min.js`](./web/three.min.js) and [`web/model_data.js`](./web/model_data.js)) — **no SketchUp license, internet connection, or build step required**.
+[`web/index.html`](./web/index.html) is a 100% self-contained, offline-capable Three.js application (bundled with [`web/three.min.js`](./web/three.min.js) and [`web/model_data.js`](./web/model_data.js)) — **no desktop CAD software, internet connection, or build step required**.
 
 - **Open Locally (Instant):** Clone or download this repository and double-click [`web/index.html`](./web/index.html) (or open [`index.html`](./index.html)) in any browser.
 - **Interactive Hosting via GitHub Pages (Zero Deploy Scripts):**
-  - GitHub intentionally renders raw `.html` files as source code when clicked inside the repository file browser (unlike `.stl` files).
-  - This repo includes root [`index.html`](./index.html) and [`.nojekyll`](./.nojekyll) pre-configured so GitHub Pages serves the live interactive viewer automatically at `https://<username>.github.io/<repo>/` (or `https://harip.github.io/3dhome/`) on every push via **Settings → Pages → Deploy from a branch (`main` / `/ (root)`)**. *(Note: GitHub Free only serves GitHub Pages on Public repositories; Private repository Pages requires GitHub Pro/Team.)*
+  - GitHub intentionally displays raw `.html` files as source code when clicked inside a repository's file tree (unlike `.stl` files).
+  - This repo includes root [`index.html`](./index.html) and [`.nojekyll`](./.nojekyll) pre-configured so GitHub Pages serves the live interactive viewer automatically at `https://<username>.github.io/<repo>/` on every push via **Settings → Pages → Deploy from a branch (`main` / `/ (root)`)**. *(Note: GitHub Free only serves GitHub Pages on Public repositories; Private repository Pages requires GitHub Pro/Team.)*
 
-### GitHub-Rendered 3D Models (Click Directly on GitHub to Orbit in 3D)
+### GitHub-Rendered 3D Model (Click Directly on GitHub to Orbit in 3D)
 - [`home_model.stl`](./home_model.stl)
-- [`home_model_final.stl`](./home_model_final.stl)
 
 ---
 
@@ -51,24 +50,20 @@
 
 ## Using the Reusable AI Skill (`.agent/skills/`) on a New Floor Plan PDF
 
-This repository packages the complete engineering methodology into an IDE-agnostic skill so any AI coding agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**) can convert a **new floor-plan PDF** into a calibrated 3D model and standalone offline interactive web viewer/editor.
+This repository packages the complete engineering methodology into an IDE-agnostic skill so any AI coding agent (**Antigravity**, **Cursor**, **Claude Code**, **Codex**, **Windsurf**) can convert a **new floor-plan PDF** into a calibrated 3D model and standalone offline interactive web viewer/editor directly in Python + Three.js.
 
 ### Skill File Structure
 - [`AGENTS.md`](./AGENTS.md) — Cross-IDE agent entrypoint and privacy guardrails.
-- [`.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Master 6-phase workflow (PDF calibration → 3D architecture & interiors → export → Three.js viewer/editor → verification).
-- [`references/data_schema.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md) — `window.MODEL_DATA` JSON schema, Y-up feet transform, BFS doorway-header exclusion (`wallBoxes`), and a SketchUp-free Python generator helper.
+- [`.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Master 6-phase workflow (PDF calibration → Python 3D architecture & interiors → `web/model_data.js` → Three.js viewer/editor → verification).
+- [`references/data_schema.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/data_schema.md) — `window.MODEL_DATA` JSON schema, Y-up feet transform, BFS doorway-header exclusion (`wallBoxes`), and the pure-Python `ModelExporter` helper.
 - [`references/web_viewer_spec.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/web_viewer_spec.md) — Complete Three.js viewer architecture, swept MTV wall collision, `<= 3.6 ft` countertop surface raycasting, searchable catalog, collapsible panel, and grounded binary STL export.
-- [`references/sketchup_mcp_setup.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/sketchup_mcp_setup.md) — SketchUp Ruby idioms (`Home_Existing`, `Home_Proposed`, `Home_Furniture`), nested sub-group material isolation, and non-blocking SketchUp 2027 MCP patches.
 - [`references/verification_checklist.md`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/references/verification_checklist.md) — Functional, visual, STL, privacy, and GitHub Pages checks.
 
 ### How to Run on a Different Floor Plan PDF
-1. **Create a new project folder** and copy `.agent/` and `AGENTS.md` into it (plus `web/three.min.js` if working fully offline).
-2. **Copy your architectural floor-plan PDF** into that project folder (avoid pointing automated scripts directly at `~/Downloads` on macOS to prevent TCC permission blocks; keep `*.pdf`, `*.skp`, `*.skb` in `.gitignore`).
-3. **Choose your modeling path:**
-   - **Path A (With SketchUp):** Run `./setup_home_sketchup.sh` (or follow `references/sketchup_mcp_setup.md`) and start `Extensions > SketchupMCP > Start Server`.
-   - **Path B (No SketchUp needed):** Use the Python `ModelExporter` helper in `references/data_schema.md` to generate `web/model_data.js` directly from measured box primitives.
-4. **Prompt your AI agent** in your IDE:
-   > `Follow @.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md and @AGENTS.md to measure @my-new-floorplan.pdf, generate the 3D architecture/millwork/furniture (`Home_Existing`, `Home_Proposed`, `Home_Furniture`), export `web/model_data.js`, and build the standalone offline interactive Three.js viewer & editor in `web/index.html`. Verify all controls, countertop placement, wall collision, STL export, and privacy hygiene.`
+1. **Create a new project folder** and copy `.agent/` and `AGENTS.md` into it (plus `web/three.min.js` if working completely offline).
+2. **Copy your architectural floor-plan PDF** into that project folder (avoid pointing automated scripts directly at `~/Downloads` on macOS to prevent TCC permission blocks; keep `*.pdf` in `.gitignore`).
+3. **Prompt your AI agent** in your IDE:
+   > `Follow @.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md and @AGENTS.md to measure @my-new-floorplan.pdf, generate the 3D architecture/millwork/furniture (`Home_Existing`, `Home_Proposed`, `Home_Furniture`) into `web/model_data.js` using Python `ModelExporter`, and build the standalone offline interactive Three.js viewer & editor in `web/index.html`. Verify all controls, countertop placement, wall collision, STL export, and privacy hygiene.`
 
 - **Note per IDE:**
   - **Antigravity:** Automatically discovers `.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md`.
@@ -77,9 +72,10 @@ This repository packages the complete engineering methodology into an IDE-agnost
 
 ---
 
-## Project Scripts
+## Repository Structure
 
-- [`build_home.rb`](./build_home.rb) — Parametric SketchUp Ruby builder for walls, openings, kitchen/pantry millwork, and decks (`Home_Existing`, `Home_Proposed`).
-- [`add_furniture_home.rb`](./add_furniture_home.rb) — Parametric furniture builder including Living Room, Dining, 4-Season Room, Master Suite, and modular Walk-In Closet (`Home_Furniture`).
-- [`export_web_viewer.rb`](./export_web_viewer.rb) — Exports SketchUp layers, bottom-center pivoted furniture meshes, and wall collision boxes to [`web/model_data.js`](./web/model_data.js).
-- [`setup_home_sketchup.sh`](./setup_home_sketchup.sh) — macOS SketchUp 2027 MCP workspace setup helper.
+- [`web/index.html`](./web/index.html), [`web/model_data.js`](./web/model_data.js), [`web/three.min.js`](./web/three.min.js) — Self-contained offline Three.js interactive 3D viewer and layout editor.
+- [`index.html`](./index.html) & [`.nojekyll`](./.nojekyll) — Root GitHub Pages redirect and static hosting configuration.
+- [`home_model.stl`](./home_model.stl) — Grounded Z-up binary 3D model (`Z >= 0`) rendered directly in GitHub's STL viewer.
+- [`docs/`](./docs/) — Pre-rendered gallery screenshots.
+- [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/floorplan-pdf-to-3d-web-viewer/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE instructions and technical specifications.

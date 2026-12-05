@@ -69,7 +69,7 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
   ```
 - [ ] **STL Header & Binary Inspection:** Inspect the first 80 bytes of any exported `.stl` file (`head -c 80 model.stl`) to confirm only generic ASCII text appears.
 - [ ] **Screenshot Inspection:** Open every preview PNG in `docs/` (`preview_iso_front.png`, `preview_top_plan.png`, etc.) to confirm clean framing (controls collapsed, no drawing title blocks or addresses visible).
-- [ ] **`.gitignore` Check:** Confirm `*.pdf`, `*.skp`, `*.skb`, `*.stl`, `.DS_Store`, and `scratch/` are ignored before committing (`git status --ignored`).
+- [ ] **`.gitignore` Check:** Confirm `*.pdf`, `.DS_Store`, and `scratch/` (plus any unexported large scratch assets) are ignored before committing (`git status --ignored`).
 - [ ] **GitHub Pages Readiness:**
   - [ ] Root `index.html` redirects cleanly (`<meta http-equiv="refresh" content="0; url=./web/">`) to `./web/index.html`.
   - [ ] Empty `.nojekyll` file exists at repo root so GitHub Pages serves static assets directly without Jekyll processing.
@@ -81,10 +81,7 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
 
 | Symptom / Bug | Root Cause | Exact Fix |
 | :--- | :--- | :--- |
-| SketchUp window freezes after installing MCP plugin | Upstream `su_mcp` used blocking `client.gets` / `accept` inside `UI.start_timer` on the GUI thread | Replace with `IO.select(..., 0)` + `accept_nonblock` + `read_nonblock(65536)` per-client buffering; auto-start via `UI.start_timer(1.5, false)` |
-| `sketchup-mcp` crashes on startup via `uvx` | Breaking changes in latest `pydantic` / `mcp` releases or missing `uvx` in GUI `PATH` | Pin `uvx --python 3.12 --with mcp==1.9.4 --with pydantic<2.12 sketchup-mcp` and specify full `uvx` path in IDE MCP config |
-| Adjacent SketchUp furniture faces bleed wrong colors | Multiple `pushpull` boxes created directly in the same `Entities` container merge coplanar faces | Wrap every primitive `box(...)` in its own nested `Sketchup::Group` inside the item group |
-| Furniture cannot be dragged through open doorways | Exporting wall group's full bounding box spans across doorway headers (`80"..96"`) | Run BFS connected-face island extraction strictly across faces with vertices `< 72"` (`6.0 ft`), stopping at header height |
+| Furniture cannot be dragged through open doorways | Exporting wall group's full bounding box spans across doorway headers (`80"..96"`) | Split piers below `z = 72"` (`6.0 ft`), stopping BFS or pier boxes before doorway headers |
 | Countertop appliance snaps up onto upper cabinets (`54"`) or pantry shelves (`56"`) | `findSurfaceHit` / `sampleSingleSurfaceY` accepted any upward face regardless of elevation | Cap surface raycast acceptance strictly at `0 <= point.y <= 3.6 ft` (`43.2"`) with `worldNrm.y > 0.75` |
 | Countertop appliance stops horizontally against island base or perimeter cabinet base | `resolveWallMove` tested appliance footprint against low built-in obstacles (`maxY <= 3.6 ft`) | Pass `ignoreLowBuiltins = isCountertopItem(item)` to skip obstacles whose `maxY <= 4.2 ft` horizontally |
 | Furniture near a counter or corner teleports backward while sliding | Naive per-axis collision clamped against an axis the item didn't actually enter on that step | Use substepped (`<= 0.12 ft`) swept movement with directional entry check (`enteringX` / `enteringZ`) + iterative MTV |
