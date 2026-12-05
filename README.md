@@ -15,6 +15,7 @@ This repository turns an architectural floor-plan PDF into a calibrated 3D home 
 - **Move & Rotate Furniture (`M`):** Click and drag existing furniture across rooms with automatic wall collision and magnetic wall snapping, plus `-90°`/`+90°` rotation, duplicate, undo (`Cmd/Ctrl + Z`), and JSON Save/Open (`home_layout.json`).
 - **Drag & Drop Appliances & Furniture (`+ Add Item` / `A`):** Search common items (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, sofas, chairs, tables, plants), drag-and-drop them directly onto kitchen/pantry countertops (`Elev: +36"`), islands, tables, or floors, and move them freely afterward.
 - **Room Navigation & Full-Canvas Controls:** Switch seamlessly between **Orbit**, **First-Person Walkthrough (`V` / `WASD`)**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls Panel (`Hide ▸` / `P`)**.
+- **Export as STL for 3D Printing (`Export STL`):** Export your customized model and furniture layout directly as a flat-bottomed (`Z = 0`) binary `.stl` file ready for 3D printing at selectable scales (`1:100`, `1:150`, `1:50`, `1:1 Inches`, or `1:1 mm`).
 
 ### Isometric & Full-Canvas Views
 | Default View (Controls Open) | Full-Canvas View (`Hide ▸` / `P` Key) |
