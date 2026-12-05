@@ -60,6 +60,9 @@ Test in a real headless or desktop browser (e.g., Playwright Chromium) against b
   - [ ] Clicking any projected 3D `.room-label` jumps to that room's camera view; toggling `Room Labels` hides/restores labels.
 - [ ] **Collapsible Controls Panel:**
   - [ ] Clicking `Hide ▸` collapses `.sidebar` and reveals floating `◂ Controls` button; pressing `P` toggles it back open; state persists in `localStorage` across page reload.
+- [ ] **Day-to-Night Sun Position & Recessed Lights:**
+  - [ ] At default `62`, `#sun-label` displays `10:08 AM`, sky/ground are daytime bright, and `Recessed_Lights` is hidden.
+  - [ ] Scrubbing `#sun-slider` to `178` (`· Dusk`) and `215` (`· Night`) darkens sky/fog/ground, turns on `Recessed_Lights` (`PointLight`s + subtle downlight cones), and keeps `Recessed_Lights` excluded from binary STL export.
 - [ ] **Persistence (`Blob` Download) & Undo / Reset:**
   - [ ] Clicking `Save` (or `Cmd/Ctrl+S`) downloads `home3d_layout.json` via `Blob` + `<a download>` (no `showSaveFilePicker` exceptions) with `"format": "home3d-layout-v1"`.
   - [ ] Opening a saved JSON restores built-in positions, duplicated/catalog clones, tag visibility, and display settings.

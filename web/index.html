@@ -870,8 +870,8 @@
         <input type="checkbox" id="opt-shadows" checked />
       </label>
       <div class="slider-wrap" style="margin-top:8px;">
-        <div class="slider-header"><span>Sun Position</span><span id="sun-label">11:30 AM</span></div>
-        <input type="range" id="sun-slider" min="15" max="165" value="62" />
+        <div class="slider-header"><span>Sun Position</span><span id="sun-label">10:08 AM</span></div>
+        <input type="range" id="sun-slider" min="15" max="225" value="62" />
       </div>
     </div>
   </aside>
@@ -990,22 +990,6 @@
       const CENTER = new THREE.Vector3(31.6, 3.0, -19.0);
       sun.target.position.copy(CENTER);
 
-      function updateSun(deg) {
-        const rad = THREE.MathUtils.degToRad(deg);
-        const radius = 85;
-        const elev = Math.sin(rad) * 65 + 14;
-        const x = CENTER.x + Math.cos(rad) * radius;
-        const z = CENTER.z + Math.sin(rad) * 42 + 12;
-        sun.position.set(x, elev, z);
-        const hour = 6 + (deg / 180) * 12;
-        const hh = Math.floor(hour);
-        const mm = Math.round((hour - hh) * 60);
-        const ampm = hh >= 12 ? 'PM' : 'AM';
-        const h12 = ((hh + 11) % 12) + 1;
-        document.getElementById('sun-label').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
-      }
-      updateSun(62);
-
       // Ground plane + grid at y = -0.5 ft (flush with slab bottom)
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(400, 400),
@@ -1028,6 +1012,167 @@
       const layerGroups = {};
       const allEdgeLines = [];
       const edgeMat = new THREE.LineBasicMaterial({ color: 0x262c34, transparent: true, opacity: 0.55 });
+
+      // Interior Recessed Ceiling Lights (warm 2800K, fade on at dusk/night)
+      const recessedLightsGroup = new THREE.Group();
+      recessedLightsGroup.name = 'Recessed_Lights';
+      recessedLightsGroup.visible = false;
+      scene.add(recessedLightsGroup);
+
+      const recessedTrimMat = new THREE.MeshStandardMaterial({
+        color: 0xd8dee6,
+        roughness: 0.55,
+        metalness: 0.15
+      });
+      const recessedGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xfff1d6,
+        emissive: 0xffcf86,
+        emissiveIntensity: 0,
+        roughness: 0.25
+      });
+      const recessedTrimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16);
+      const recessedBulbGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16);
+
+      // Fixture positions in architectural inches [xIn, yIn, zFt, hasPointLight, intensity, distance]
+      const RECESSED_LIGHT_DEFS = [
+        [330, 85,  7.92, true,  1.45, 28], // Living Room
+        [270, 115, 7.92, false, 0,    0],  // Living Room West
+        [392, 395, 7.92, true,  1.50, 24], // Kitchen
+        [365, 345, 7.92, false, 0,    0],  // Kitchen Island
+        [363, 250, 7.92, true,  1.35, 22], // Dining
+        [660, 380, 7.92, true,  1.45, 26], // Master Suite
+        [704, 236, 7.92, false, 0,    0],  // Master W.I.C.
+        [60,  235, 7.92, true,  1.35, 24], // Bedroom #1
+        [82,  85,  7.92, true,  1.35, 24], // Bedroom #2
+        [192, 270, 7.92, false, 0,    0],  // Bath #1
+        [164, 378, 7.92, true,  1.30, 22], // 4-Season Room
+        [508, 382, 7.92, false, 0,    0],  // Pantry
+        [685, 112, 7.92, true,  1.35, 24], // Office
+        [534, 155, 7.92, true,  1.35, 24], // Foyer / Hall / Bath #2
+        [548, 256, 7.92, false, 0,    0],  // Bath #2
+        [476, 112, 7.92, false, 0,    0],  // Powder Rm
+        [538, 33,  7.75, true,  1.25, 18]  // Covered Porch
+      ];
+
+      const recessedPointLights = [];
+      const beamCanvas = document.createElement('canvas');
+      beamCanvas.width = 1;
+      beamCanvas.height = 64;
+      const beamCtx = beamCanvas.getContext('2d');
+      const beamGrad = beamCtx.createLinearGradient(0, 0, 0, 64);
+      beamGrad.addColorStop(0.0, 'rgba(255,255,255,0.55)');
+      beamGrad.addColorStop(0.35, 'rgba(255,255,255,0.14)');
+      beamGrad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+      beamCtx.fillStyle = beamGrad;
+      beamCtx.fillRect(0, 0, 1, 64);
+      const beamAlphaTex = new THREE.CanvasTexture(beamCanvas);
+
+      const recessedBeamGeo = new THREE.CylinderGeometry(0.20, 0.72, 1.5, 16, 1, true);
+      const recessedBeamMat = new THREE.MeshBasicMaterial({
+        color: 0xffdf9e,
+        alphaMap: beamAlphaTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+
+      RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance]) => {
+        const wx = xIn / 12;
+        const wz = -yIn / 12;
+
+        const trim = new THREE.Mesh(recessedTrimGeo, recessedTrimMat);
+        trim.position.set(wx, zFt, wz);
+        recessedLightsGroup.add(trim);
+
+        const bulb = new THREE.Mesh(recessedBulbGeo, recessedGlowMat);
+        bulb.position.set(wx, zFt - 0.01, wz);
+        recessedLightsGroup.add(bulb);
+
+        const beam = new THREE.Mesh(recessedBeamGeo, recessedBeamMat);
+        beam.position.set(wx, zFt - 0.76, wz);
+        recessedLightsGroup.add(beam);
+
+        if (hasLight) {
+          const pt = new THREE.PointLight(0xffd28a, 0, distance, 1.7);
+          pt.position.set(wx, zFt - 0.55, wz);
+          pt.castShadow = false;
+          recessedLightsGroup.add(pt);
+          recessedPointLights.push({ light: pt, baseIntensity });
+        }
+      });
+
+      const DAY_SKY = new THREE.Color(0xd9e1ea);
+      const SUNSET_SKY = new THREE.Color(0xc98463);
+      const NIGHT_SKY = new THREE.Color(0x0b1120);
+      const DAY_GROUND = new THREE.Color(0xcbd5c6);
+      const SUNSET_GROUND = new THREE.Color(0x7c7468);
+      const NIGHT_GROUND = new THREE.Color(0x141b24);
+      const DAY_SUN = new THREE.Color(0xfff6e8);
+      const SUNSET_SUN = new THREE.Color(0xff9b54);
+      const NIGHT_MOON = new THREE.Color(0x7da4e0);
+      const DAY_HEMI_SKY = new THREE.Color(0xf6f9ff);
+      const NIGHT_HEMI_SKY = new THREE.Color(0x28385c);
+      const DAY_HEMI_GND = new THREE.Color(0x9fa8a0);
+      const NIGHT_HEMI_GND = new THREE.Color(0x0d1219);
+      const DAY_EDGE = new THREE.Color(0x262c34);
+      const NIGHT_EDGE = new THREE.Color(0x0e1420);
+      const tmpSkyColor = new THREE.Color();
+
+      function updateSun(deg) {
+        const rad = THREE.MathUtils.degToRad(deg);
+        const radius = 85;
+        const sunsetFactor = THREE.MathUtils.smoothstep(deg, 148, 182);
+        const nightFactor = THREE.MathUtils.smoothstep(deg, 174, 206);
+        const recessFactor = THREE.MathUtils.smoothstep(deg, 162, 196);
+
+        const dayElev = Math.max(4, Math.sin(Math.min(rad, Math.PI)) * 65 + 14);
+        const elev = THREE.MathUtils.lerp(dayElev, 58, nightFactor);
+        const x = CENTER.x + Math.cos(rad) * radius;
+        const z = CENTER.z + Math.sin(rad) * 42 + 12;
+        sun.position.set(x, elev, z);
+
+        // Sky, fog & body background
+        tmpSkyColor.copy(DAY_SKY).lerp(SUNSET_SKY, sunsetFactor).lerp(NIGHT_SKY, nightFactor);
+        scene.background.copy(tmpSkyColor);
+        scene.fog.color.copy(tmpSkyColor);
+        document.body.style.background = '#' + tmpSkyColor.getHexString();
+
+        // Ground, grid & structural edges
+        ground.material.color.copy(DAY_GROUND).lerp(SUNSET_GROUND, sunsetFactor).lerp(NIGHT_GROUND, nightFactor);
+        grid.material.opacity = THREE.MathUtils.lerp(0.45, 0.14, nightFactor);
+        edgeMat.color.copy(DAY_EDGE).lerp(NIGHT_EDGE, nightFactor);
+        edgeMat.opacity = THREE.MathUtils.lerp(0.55, 0.34, nightFactor);
+
+        // Directional sun -> sunset -> cool moonlight, plus ambient fill
+        sun.color.copy(DAY_SUN).lerp(SUNSET_SUN, sunsetFactor).lerp(NIGHT_MOON, nightFactor);
+        const daySunInt = THREE.MathUtils.lerp(0.92, 0.56, sunsetFactor);
+        sun.intensity = THREE.MathUtils.lerp(daySunInt, 0.14, nightFactor);
+        hemi.color.copy(DAY_HEMI_SKY).lerp(NIGHT_HEMI_SKY, nightFactor);
+        hemi.groundColor.copy(DAY_HEMI_GND).lerp(NIGHT_HEMI_GND, nightFactor);
+        hemi.intensity = THREE.MathUtils.lerp(0.72, 0.15, nightFactor);
+        fill.intensity = THREE.MathUtils.lerp(0.28, 0.05, nightFactor);
+
+        // Interior recessed lights
+        recessedLightsGroup.visible = recessFactor > 0.01;
+        recessedGlowMat.emissiveIntensity = 1.2 * recessFactor;
+        recessedBeamMat.opacity = 0.018 * recessFactor;
+        for (let i = 0; i < recessedPointLights.length; i++) {
+          const item = recessedPointLights[i];
+          item.light.intensity = item.baseIntensity * recessFactor;
+        }
+
+        const hour = 6 + (deg / 180) * 12;
+        let hh = Math.floor(hour);
+        let mm = Math.round((hour - hh) * 60);
+        if (mm === 60) { mm = 0; hh += 1; }
+        const ampm = hh >= 12 ? 'PM' : 'AM';
+        const h12 = ((hh + 11) % 12) + 1;
+        const phase = nightFactor > 0.7 ? ' · Night' : (recessFactor > 0.15 ? ' · Dusk' : '');
+        document.getElementById('sun-label').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}${phase}`;
+      }
+      updateSun(62);
       const structWallEdgeMat = edgeMat.clone();
       structWallEdgeMat.clippingPlanes = [backClipPlane];
       let showEdges = true;

@@ -18,6 +18,11 @@ This repository turns an architectural floor-plan PDF into a calibrated 3D home 
 - **Drag & Drop Appliances & Furniture (`+ Add Item` / `A`):** Search common items (`Instant Pot`, `Coffee Maker`, `Microwave`, `Air Fryer`, `Stand Mixer`, sofas, chairs, tables, plants), drag-and-drop them directly onto kitchen/pantry countertops (`Elev: +36"`), islands, tables, or floors, and move them freely afterward.
 - **Room Navigation & Collapsible Controls (`Hide ▸` / `P`):** Switch seamlessly between **Orbit**, all **18 room camera views** (`◀` / `▶` & dropdown), and a **Collapsible Controls (`Hide ▸` / `P`)** panel for a full-canvas view.
 - **Export as STL for 3D Printing (`Export STL`):** Export your customized model and furniture layout directly as a flat-bottomed (`Z = 0`) binary `.stl` file ready for 3D printing at selectable scales (`1:100`, `1:150`, `1:50`, `1:1 Inches`, or `1:1 mm`).
+- **Day-to-Night Lighting & Recessed Downlights:** Scrubbing **Sun Position** past afternoon smoothly transitions sky, ground, and moonlight from golden hour (`· Dusk`) to night (`· Night`), automatically turning on warm `2800K` recessed ceiling lights across every room.
+
+### Day-to-Night Lighting & Recessed Downlights
+
+![Day-to-Night Lighting Demo](docs/demo_day_night.gif)
 
 ### Isometric & Full-Canvas Views
 | Default View (Controls Open) | Full-Canvas View (`Hide ▸` / `P` Key) |
@@ -73,5 +78,5 @@ The agent produces a self-contained project containing:
 - [`index.html`](./index.html) & [`.nojekyll`](./.nojekyll) — Root GitHub Pages redirect and static hosting configuration.
 - [`home_model.stl`](./home_model.stl) — Grounded Z-up binary 3D model (`Z >= 0`) for GitHub 3D preview and 3D printing.
 - [`house_model_plan.pdf`](./house_model_plan.pdf) — Anonymized architectural floor-plan reference sheet.
-- [`docs/`](./docs/) — Gallery preview screenshots and interactive demo GIF (`demo_interactive.gif`).
+- [`docs/`](./docs/) — Gallery preview screenshots and interactive demo GIFs (`demo_interactive.gif`, `demo_day_night.gif`).
 - [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/floorplan-pdf-to-3d-web-viewer/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE instructions and technical specifications (`data_schema.md`, `web_viewer_spec.md`, `verification_checklist.md`).
