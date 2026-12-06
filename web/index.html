@@ -3824,40 +3824,68 @@
         return true;
       }
 
+      const STL_EXCLUDED_FURNITURE_IDS = new Set([
+        'cat_rotating_fan',
+        'cat_ac_unit',
+        'cat_bookshelf',
+        'cat_floor_lamp'
+      ]);
+      const STL_EXCLUDED_FURNITURE_NAMES = new Set([
+        'Entry Wall Mirror',
+        'Master FP TV',
+        'Kitchen Sink Faucet',
+        'WIC PAX North',
+        'WIC PAX East',
+        'WIC PAX South'
+      ]);
+
+      function isStructuralWallOrMasonryColor(col) {
+        if (!col) return false;
+        const r = Math.round(col.r * 255);
+        const g = Math.round(col.g * 255);
+        const b = Math.round(col.b * 255);
+        // Existing walls [238,234,224], Proposed walls [205,220,232], Window mullions [75,80,88], Masonry [128,124,118], Floor slabs
+        return (
+          (r === 238 && g === 234 && b === 224) ||
+          (r === 205 && g === 220 && b === 232) ||
+          (r === 75 && g === 80 && b === 88) ||
+          (r === 128 && g === 124 && b === 118) ||
+          (r === 196 && g === 174 && b === 142) ||
+          (r === 210 && g === 195 && b === 170)
+        );
+      }
+
+      function shouldDropStlTriangle(isStruct, isWallOrMasonry, wxA, wyA, wzA, wxB, wyB, wzB, wxC, wyC, wzC) {
+        const maxY = Math.max(wyA, wyB, wyC);
+        const minY = Math.min(wyA, wyB, wyC);
+        const cx = (wxA + wxB + wxC) / 3;
+        const cz = (wzA + wzB + wzC) / 3;
+
+        if (isStruct) {
+          if (isWallOrMasonry) return false;
+          // Keep solid floor-standing Refrigerator (x=[26.4..29.6], z=[-37.3..-34.6])
+          const isFridge = cx >= 26.35 && cx <= 29.65 && cz >= -37.35 && cz <= -34.55;
+          if (isFridge) return false;
+          // Drop Pantry West & South open shelf racks (thin 90-degree overhangs)
+          if (cx >= 40.32 && cx <= 41.48 && cz >= -37.30 && cz <= -28.35 && maxY > 0.20) return true;
+          if (cx >= 41.75 && cx <= 45.48 && cz >= -26.90 && cz <= -25.70 && maxY > 0.20) return true;
+          // Drop upper cabinets, range hood, Pantry upper shelves & closet rods/shelves above counter height (3.15 ft)
+          if (maxY > 3.15) return true;
+          return false;
+        }
+
+        // Furniture: drop elevated/wall-mounted upper parts (e.g. Living TV Wall screen at y=3.0..5.83 ft)
+        if (minY > 2.80 && maxY > 3.15) return true;
+        return false;
+      }
+
       function generateBinarySTL(scaleFactor) {
         scene.updateMatrixWorld(true);
         const exportRoots = [
-          layerGroups['Home_Existing'],
-          layerGroups['Home_Proposed'],
-          layerGroups['Home_Furniture']
-        ].filter(Boolean);
-
-        const meshes = [];
-        let totalTris = 0;
-
-        exportRoots.forEach((root) => {
-          if (!root.visible) return;
-          root.traverse((obj) => {
-            if (!obj.isMesh || !isEffectiveVisible(obj)) return;
-            if (obj.material && obj.material.transparent && obj.material.opacity < 0.9) return;
-            const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
-            if (!pos || pos.count < 3) return;
-            const idx = obj.geometry.index;
-            const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
-            if (triCount > 0) {
-              meshes.push({ mesh: obj, pos, idx, triCount });
-              totalTris += triCount;
-            }
-          });
-        });
-
-        const buffer = new ArrayBuffer(84 + totalTris * 50);
-        const view = new DataView(buffer);
-        const header = '3D Home Architectural Model - Binary STL (Z-up)';
-        for (let i = 0; i < 80; i++) {
-          view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
-        }
-        view.setUint32(80, totalTris, true);
+          { root: layerGroups['Home_Existing'], isStruct: true },
+          { root: layerGroups['Home_Proposed'], isStruct: true },
+          { root: layerGroups['Home_Furniture'], isStruct: false }
+        ].filter((e) => Boolean(e.root));
 
         const vA = new THREE.Vector3();
         const vB = new THREE.Vector3();
@@ -3865,55 +3893,92 @@
         const e1 = new THREE.Vector3();
         const e2 = new THREE.Vector3();
         const nrm = new THREE.Vector3();
+        const tris = []; // flat array of [ax,ay,az, bx,by,bz, cx,cy,cz] in STL Z-up coords
 
-        function toStlCoords(v, matWorld) {
-          v.applyMatrix4(matWorld);
-          const sx = v.x * scaleFactor;
-          const sy = -v.z * scaleFactor;
-          const sz = (v.y + 0.5) * scaleFactor; // slab bottom (y = -0.5 ft) sits flat at Z = 0
-          v.set(sx, sy, sz);
+        exportRoots.forEach(({ root, isStruct }) => {
+          if (!root.visible) return;
+          root.traverse((obj) => {
+            if (!obj.isMesh || !isEffectiveVisible(obj)) return;
+            if (obj.material && obj.material.transparent && obj.material.opacity < 0.9) return;
+            if (!isStruct) {
+              const fRoot = obj.userData && obj.userData.furnitureRoot;
+              if (fRoot && fRoot.userData) {
+                const srcId = fRoot.userData.sourceId || '';
+                const nm = fRoot.userData.name || '';
+                if (STL_EXCLUDED_FURNITURE_IDS.has(srcId) || STL_EXCLUDED_FURNITURE_NAMES.has(nm) || /Rug$/i.test(nm)) {
+                  return;
+                }
+              }
+            }
+            const pos = obj.geometry && obj.geometry.attributes && obj.geometry.attributes.position;
+            if (!pos || pos.count < 3) return;
+            const idx = obj.geometry.index;
+            const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+            if (triCount <= 0) return;
+
+            const isWallOrMasonry = isStruct && isStructuralWallOrMasonryColor(obj.material && obj.material.color);
+            const mw = obj.matrixWorld;
+            for (let t = 0; t < triCount; t++) {
+              const i0 = idx ? idx.getX(t * 3) : t * 3;
+              const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+              const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+              vA.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+              vB.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+              vC.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+
+              if (shouldDropStlTriangle(isStruct, isWallOrMasonry, vA.x, vA.y, vA.z, vB.x, vB.y, vB.z, vC.x, vC.y, vC.z)) {
+                continue;
+              }
+
+              tris.push(
+                vA.x * scaleFactor, -vA.z * scaleFactor, (vA.y + 0.5) * scaleFactor,
+                vB.x * scaleFactor, -vB.z * scaleFactor, (vB.y + 0.5) * scaleFactor,
+                vC.x * scaleFactor, -vC.z * scaleFactor, (vC.y + 0.5) * scaleFactor
+              );
+            }
+          });
+        });
+
+        const totalTris = Math.floor(tris.length / 9);
+        const buffer = new ArrayBuffer(84 + totalTris * 50);
+        const view = new DataView(buffer);
+        const header = '3D Home Architectural Model - Binary STL (Z-up, Print-Ready)';
+        for (let i = 0; i < 80; i++) {
+          view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
         }
+        view.setUint32(80, totalTris, true);
 
         let offset = 84;
-        meshes.forEach(({ mesh, pos, idx, triCount }) => {
-          const mw = mesh.matrixWorld;
-          for (let t = 0; t < triCount; t++) {
-            const i0 = idx ? idx.getX(t * 3) : t * 3;
-            const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
-            const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        for (let t = 0; t < totalTris; t++) {
+          const base = t * 9;
+          vA.set(tris[base],     tris[base + 1], tris[base + 2]);
+          vB.set(tris[base + 3], tris[base + 4], tris[base + 5]);
+          vC.set(tris[base + 6], tris[base + 7], tris[base + 8]);
 
-            vA.fromBufferAttribute(pos, i0);
-            vB.fromBufferAttribute(pos, i1);
-            vC.fromBufferAttribute(pos, i2);
+          e1.subVectors(vB, vA);
+          e2.subVectors(vC, vA);
+          nrm.crossVectors(e1, e2).normalize();
 
-            toStlCoords(vA, mw);
-            toStlCoords(vB, mw);
-            toStlCoords(vC, mw);
+          view.setFloat32(offset,      nrm.x, true);
+          view.setFloat32(offset + 4,  nrm.y, true);
+          view.setFloat32(offset + 8,  nrm.z, true);
 
-            e1.subVectors(vB, vA);
-            e2.subVectors(vC, vA);
-            nrm.crossVectors(e1, e2).normalize();
+          view.setFloat32(offset + 12, vA.x, true);
+          view.setFloat32(offset + 16, vA.y, true);
+          view.setFloat32(offset + 20, vA.z, true);
 
-            view.setFloat32(offset,      nrm.x, true);
-            view.setFloat32(offset + 4,  nrm.y, true);
-            view.setFloat32(offset + 8,  nrm.z, true);
+          view.setFloat32(offset + 24, vB.x, true);
+          view.setFloat32(offset + 28, vB.y, true);
+          view.setFloat32(offset + 32, vB.z, true);
 
-            view.setFloat32(offset + 12, vA.x, true);
-            view.setFloat32(offset + 16, vA.y, true);
-            view.setFloat32(offset + 20, vA.z, true);
+          view.setFloat32(offset + 36, vC.x, true);
+          view.setFloat32(offset + 40, vC.y, true);
+          view.setFloat32(offset + 44, vC.z, true);
 
-            view.setFloat32(offset + 24, vB.x, true);
-            view.setFloat32(offset + 28, vB.y, true);
-            view.setFloat32(offset + 32, vB.z, true);
-
-            view.setFloat32(offset + 36, vC.x, true);
-            view.setFloat32(offset + 40, vC.y, true);
-            view.setFloat32(offset + 44, vC.z, true);
-
-            view.setUint16(offset + 48, 0, true);
-            offset += 50;
-          }
-        });
+          view.setUint16(offset + 48, 0, true);
+          offset += 50;
+        }
 
         return { buffer, triCount: totalTris };
       }
