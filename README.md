@@ -46,7 +46,7 @@ Follow these steps to turn a **different architectural floor-plan PDF** into its
 3. **Run the skill with your AI agent:** Open the folder in your IDE and send this prompt (replacing `my-floorplan.pdf` with your filename):
    > `Follow @.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md and @AGENTS.md to measure @my-floorplan.pdf, generate the 3D architecture/millwork/furniture (Home_Existing, Home_Proposed, Home_Furniture) into web/model_data.js using Python ModelExporter, and build the standalone offline interactive Three.js viewer & editor in web/index.html. Verify all controls, countertop placement, wall collision, STL export, and privacy hygiene.`
 4. **Run a separate full-house QA audit when you are done building (optional, not needed on every small edit):** Once your 3D home viewer and interactive fixtures are built, invoke the standalone per-room QA auditor skill to dynamically discover every room and verify furniture placement, door swing clearances, single/double/sliding cabinets, appliances, lights, walkability, and dimensions:
-   > `Follow @.agent/skills/3d-home-room-qa-auditor/SKILL.md to dynamically discover all rooms in web/index.html and web/model_data.js, launch one QA agent per room against http://127.0.0.1:8765/, and produce a prioritized PASS/FAIL defect report.`
+   > `Follow @.agent/skills/3d-home-room-qa-auditor/SKILL.md to dynamically discover all rooms in web/index.html and web/model_data.js, launch one QA agent per room against http://127.0.0.1:8765/, and directly fix any issues found.`
 
 ### What Will Be Generated (Output)
 The agent produces a self-contained project containing:

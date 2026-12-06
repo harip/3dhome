@@ -3,15 +3,15 @@ name: 3d-home-room-qa-auditor
 description: >
   Plan-agnostic QA orchestrator for any Three.js 3D home viewer (`web/index.html` +
   `web/model_data.js`). Dynamically discovers every room, footprint, furniture item,
-  doorway, cabinet/drawer, appliance, and light from the project files, then spawns
-  one dedicated QA agent per discovered room to audit placement, realism, door swing
-  clearances, handle-matched cabinet logic, operational fixtures, lighting,
-  walkability, dimensions/cost accuracy, and visual artifacts.
+  doorway, cabinet/drawer, appliance, and light from the project files, spawns one
+  dedicated QA agent per discovered room to find placement, realism, door swing,
+  cabinet, fixture, lighting, walkability, and dimension issues, and fixes all
+  issues directly in code—no defect reports or new documentation files.
 ---
 
 # 3D Home Per-Room QA Auditor Skill
 
-Use this skill on **any** 3D floor-plan viewer project to dynamically discover every room and its contents, launch **one independent QA agent per room**, and produce a prioritized PASS/FAIL defect report.
+Use this skill on **any** 3D floor-plan viewer project to dynamically discover every room and its contents, launch **one independent QA agent per room**, and **fix every issue directly in code** (do not generate defect reports or new documentation files).
 
 ---
 
@@ -94,28 +94,9 @@ Each room agent audits every category applicable to its discovered manifest:
 
 ---
 
-## Phase 3: Standardized Report & Fix Loop
+## Phase 3: Direct Fix & Re-Verify Loop (No Reports or New Docs)
 
-Each room agent returns:
-
-```markdown
-## Room Audit: <Discovered Room Name> — [PASS | FAIL]
-- **Camera Preset:** PASS / FAIL
-- **Dimensions & Cost `sq ft`:** `<W> × <D>` (`~<sq ft> sq ft`) — PASS / FAIL
-- **Furniture Placement & Realism:** PASS / FAIL
-- **Doors & Swing Clearances:** PASS / FAIL / N/A
-- **Cabinets & Drawers (Single/Double/Sliding):** PASS / FAIL / N/A
-- **Appliances & Bath Fixtures:** PASS / FAIL / N/A
-- **Recessed Lights (Click + Night):** PASS / FAIL / N/A
-- **Walkability & X-Ray:** PASS / FAIL
-- **Console / Visual Artifacts:** PASS / FAIL
-
-### Defects Found
-| Severity | Category | Element | Expected | Actual | Coords (ft) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| P0 / P1 / P2 | Cabinet / Door / Furniture / ... | `<name>` | `<expected>` | `<actual>` | `(x, y, z)` |
-```
-
-1. Aggregate all `FAIL` reports across every discovered room into one prioritized defect backlog (`P0` → `P1` → `P2`).
-2. Fix all `P0` and `P1` defects in `web/index.html` (or `web/model_data.js` if structural).
-3. Re-run only the failed room agents until every discovered room reports **PASS** with `0` console errors.
+- **Do NOT write defect reports, markdown tables, or new documentation files.**
+- Each room agent returns only a minimal list of concrete issues found (element name, what's wrong, exact coordinates/fix needed) — or `OK` if clean.
+- Immediately fix every issue directly in `web/index.html` (or `web/model_data.js` if structural).
+- Re-verify only the rooms that had fixes until every discovered room passes cleanly with `0` console errors, then summarize the fixes in 2–4 bullets.
