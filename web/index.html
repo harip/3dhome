@@ -78,6 +78,12 @@
     }
 
     /* Mode Switcher */
+    .mode-bar-wrap {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     .mode-bar {
       pointer-events: auto;
       display: flex;
@@ -89,6 +95,30 @@
       border-radius: 12px;
       padding: 6px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    }
+    .mode-bar.collapsed {
+      display: none;
+    }
+    .nav-toggle-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-toggle-btn:hover {
+      border-color: var(--accent);
     }
     .btn {
       border: 1px solid transparent;
@@ -939,6 +969,51 @@
       .cost-table th, .cost-table td { padding: 5px 4px; }
       .toast { top: 186px; bottom: auto; }
     }
+    .compass-hud {
+      position: fixed;
+      top: 72px;
+      left: 16px;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+    @media (max-width: 760px) {
+      .compass-hud { top: 112px; left: 10px; }
+    }
+    .compass-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .compass-dial {
+      width: 58px;
+      height: 58px;
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .compass-readout {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -946,17 +1021,36 @@
   <div id="labels-layer"></div>
   <div id="dims-layer" style="position:fixed;inset:0;pointer-events:none;z-index:11;display:none;"></div>
 
+  <div class="compass-hud" id="compass-hud" aria-label="Compass direction">
+    <div class="compass-ring">
+      <svg class="compass-dial" id="compass-dial" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="1" />
+        <polygon points="32,12 36,32 32,29 28,32" fill="#f87171" />
+        <polygon points="32,52 36,32 32,35 28,32" fill="#94a3b8" />
+        <circle cx="32" cy="32" r="2.6" fill="#f8fafc" />
+        <text x="32" y="10" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">N</text>
+        <text x="32" y="61" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="600" font-family="system-ui,sans-serif">S</text>
+        <text x="58" y="35" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="600" font-family="system-ui,sans-serif">E</text>
+        <text x="6" y="35" text-anchor="middle" fill="#cbd5e1" font-size="8.5" font-weight="600" font-family="system-ui,sans-serif">W</text>
+      </svg>
+    </div>
+    <div class="compass-readout" id="compass-readout">Facing N</div>
+  </div>
+
   <div class="topbar">
     <div class="brand">
       <h1>3D Home Floor Plan</h1>
       <p>Interactive 3D Architectural Viewer &amp; Layout Editor</p>
     </div>
-    <div class="mode-bar">
-      <button id="mode-orbit" class="btn active" title="Orbit / Pan / Zoom">Orbit</button>
-      <button id="mode-walk" class="btn" title="Play Mode: Walk the house (Arrows / WASD / Joystick) (V)">Play</button>
-      <button id="mode-edit" class="btn" title="Click &amp; Drag Furniture (M)">Move Furniture</button>
-      <button id="btn-add-item" class="btn" title="Search &amp; Add Appliances or Furniture (A)">+ Add Item</button>
-      <button id="mode-cost" class="btn" title="Select New Construction &amp; Estimate Cost ($)">Estimate</button>
+    <div class="mode-bar-wrap">
+      <div class="mode-bar collapsed" id="mode-bar">
+        <button id="mode-orbit" class="btn active" title="Orbit / Pan / Zoom">Orbit</button>
+        <button id="mode-walk" class="btn" title="Play Mode: Walk the house (Arrows / WASD / Joystick) (V)">Play</button>
+        <button id="mode-edit" class="btn" title="Click &amp; Drag Furniture (M)">Move Furniture</button>
+        <button id="btn-add-item" class="btn" title="Search &amp; Add Appliances or Furniture (A)">+ Add Item</button>
+        <button id="mode-cost" class="btn" title="Select New Construction &amp; Estimate Cost ($)">Estimate</button>
+      </div>
+      <button id="btn-toggle-nav" class="nav-toggle-btn" title="Show or hide mode navigation bar" aria-expanded="false">&#x2630; Menu</button>
     </div>
   </div>
 
@@ -988,6 +1082,7 @@
       <button class="cat-pill" data-cat="Appliances">Appliances</button>
       <button class="cat-pill" data-cat="Seating">Seating</button>
       <button class="cat-pill" data-cat="Tables">Tables</button>
+      <button class="cat-pill" data-cat="Bedroom">Bedroom</button>
       <button class="cat-pill" data-cat="Decor">Decor</button>
     </div>
     <div class="catalog-list" id="catalog-list"></div>
@@ -1340,8 +1435,8 @@
         [363, 250, 7.92, true,  1.35, 22, 'Dining'],
         [660, 380, 7.92, true,  1.45, 26, 'Master Suite'],
         [704, 236, 7.92, true,  0.95, 16, 'Master W.I.C.'],
-        [60,  235, 7.92, true,  1.35, 24, 'Bedroom #1'],
-        [82,  85,  7.92, true,  1.35, 24, 'Bedroom #2'],
+        [60,  235, 7.92, true,  1.35, 24, 'Bedroom #1', true],
+        [82,  85,  7.92, true,  1.35, 24, 'Bedroom #2', true],
         [192, 270, 7.92, true,  0.95, 16, 'Bath #1'],
         [164, 378, 7.92, true,  1.30, 22, '4-Season Room'],
         [508, 382, 7.92, true,  0.95, 16, 'Pantry'],
@@ -1378,7 +1473,10 @@
         if (item.light) item.light.intensity = item.baseIntensity * eff;
       }
 
-      RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance, label]) => {
+      const ceilingFanMetalMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.35, metalness: 0.45 });
+      const ceilingFanBladeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide });
+
+      RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance, label, isCeilingFan = false]) => {
         const wx = xIn / 12;
         const wz = -yIn / 12;
 
@@ -1398,23 +1496,73 @@
           side: THREE.DoubleSide
         });
 
-        const trim = new THREE.Mesh(recessedTrimGeo, recessedTrimMat);
-        trim.position.set(wx, zFt, wz);
-        recessedLightsGroup.add(trim);
+        const hitParts = [];
+        let beamY = zFt - 0.76;
+        let lightY = zFt - 0.55;
 
-        const bulb = new THREE.Mesh(recessedBulbGeo, glowMat);
-        bulb.position.set(wx, zFt - 0.01, wz);
-        recessedLightsGroup.add(bulb);
+        if (isCeilingFan) {
+          const fanRoot = new THREE.Group();
+          fanRoot.position.set(wx, zFt + 0.06, wz);
+          recessedLightsGroup.add(fanRoot);
+
+          const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.14, 16), ceilingFanMetalMat);
+          canopy.position.set(0, -0.07, 0);
+          const downrod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 12), ceilingFanMetalMat);
+          downrod.position.set(0, -0.40, 0);
+          const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.24, 18), ceilingFanMetalMat);
+          motor.position.set(0, -0.76, 0);
+          const bulbDome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.26, 16, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+            glowMat
+          );
+          bulbDome.position.set(0, -0.84, 0);
+          fanRoot.add(canopy, downrod, motor, bulbDome);
+          hitParts.push(canopy, motor, bulbDome);
+
+          const bladePivot = new THREE.Group();
+          bladePivot.position.set(0, -0.76, 0);
+          for (let b = 0; b < 5; b++) {
+            const arm = new THREE.Group();
+            arm.rotation.y = (b * Math.PI * 2) / 5;
+            const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.32), ceilingFanMetalMat);
+            bracket.position.set(0, 0, 0.38);
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 1.50), ceilingFanBladeMat);
+            blade.position.set(0, 0.01, 1.18);
+            blade.rotation.z = 0.12;
+            arm.add(bracket, blade);
+            bladePivot.add(arm);
+            hitParts.push(blade);
+          }
+          fanRoot.add(bladePivot);
+
+          animatedFixtures.push({
+            update(dt) {
+              bladePivot.rotation.y -= dt * 4.8;
+            }
+          });
+
+          beamY = zFt - 1.56;
+          lightY = zFt - 1.12;
+        } else {
+          const trim = new THREE.Mesh(recessedTrimGeo, recessedTrimMat);
+          trim.position.set(wx, zFt, wz);
+          recessedLightsGroup.add(trim);
+
+          const bulb = new THREE.Mesh(recessedBulbGeo, glowMat);
+          bulb.position.set(wx, zFt - 0.01, wz);
+          recessedLightsGroup.add(bulb);
+          hitParts.push(trim, bulb);
+        }
 
         const beam = new THREE.Mesh(recessedBeamGeo, beamMat);
-        beam.position.set(wx, zFt - 0.76, wz);
+        beam.position.set(wx, beamY, wz);
         beam.visible = false;
         recessedLightsGroup.add(beam);
 
         let pt = null;
         if (hasLight) {
           pt = new THREE.PointLight(0xffd28a, 0, distance, 1.7);
-          pt.position.set(wx, zFt - 0.55, wz);
+          pt.position.set(wx, lightY, wz);
           pt.castShadow = false;
           recessedLightsGroup.add(pt);
         }
@@ -1426,11 +1574,12 @@
           const curOn = item.manualState === true || (item.manualState === null && lastRecessFactor > 0.25);
           item.manualState = !curOn;
           syncRecessedItem(item);
-          showToast(`${label} Light: ${item.manualState ? 'ON' : 'OFF'}`);
+          showToast(`${label} ${isCeilingFan ? 'Fan Light' : 'Light'}: ${item.manualState ? 'ON' : 'OFF'}`);
         };
-        trim.userData.onInteractiveClick = toggleLight;
-        bulb.userData.onInteractiveClick = toggleLight;
-        interactiveHitMeshes.push(trim, bulb);
+        hitParts.forEach((m) => {
+          m.userData.onInteractiveClick = toggleLight;
+          interactiveHitMeshes.push(m);
+        });
       });
 
       const DAY_SKY = new THREE.Color(0xd9e1ea);
@@ -1691,6 +1840,7 @@
         addHingedDoor('Bath #2 Door',        50.56, -21.17, 50.56, -18.50, 1, false);
         addHingedDoor('Bath #1 Door',        13.17, -17.27, 15.67, -17.27, 1, false);
         addHingedDoor('Bedroom #1 Door',     10.50, -13.81, 13.33, -13.81, 1, false);
+        addHingedDoor('Pantry Door',         40.19, -28.25, 40.19, -25.75, 1, true);
 
         // Bedroom #2 Bypass Closet Doors
         addBypassClosetDoors('Bedroom #2 North Closet', 13.69, -4.50, -1.50);
@@ -2261,16 +2411,16 @@
             (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })
           );
           const obRoot = new THREE.Group();
-          obRoot.position.set(51.77, 0, -8.79); // east face of Office built-in (length 7.08 ft along Z)
+          obRoot.position.set(51.77, 0, -8.10); // shortened east face of Office built-in (z=[-10.85..-5.35], clear of Office Door)
           interactiveGroup.add(obRoot);
 
-          const spanZ = 6.90;
+          const spanZ = 5.50;
           const back = new THREE.Mesh(new THREE.BoxGeometry(0.03, 6.75, spanZ), recessBackMat);
           back.position.set(0.01, 3.45, 0);
           obRoot.add(back);
 
           // Vertical frame stiles
-          [-3.42, -1.14, 1.14, 3.42].forEach((zv) => {
+          [-2.72, -0.90, 0.90, 2.72].forEach((zv) => {
             const stile = new THREE.Mesh(new THREE.BoxGeometry(0.14, 6.85, 0.12), woodShelfMat);
             stile.position.set(0.06, 3.45, zv);
             obRoot.add(stile);
@@ -2285,7 +2435,7 @@
               for (let b = 0; b < 5; b++) {
                 const bh = 0.55 + ((sIdx * 3 + b) % 4) * 0.10;
                 const book = new THREE.Mesh(new THREE.BoxGeometry(0.12, bh, 0.16), bookColors[(sIdx + b) % bookColors.length]);
-                book.position.set(0.07, sy + 0.04 + bh * 0.5, -2.9 + b * 0.35 + (sIdx % 2) * 2.2);
+                book.position.set(0.07, sy + 0.04 + bh * 0.5, -2.25 + b * 0.30 + (sIdx % 2) * 1.85);
                 obRoot.add(book);
               }
             }
@@ -2375,6 +2525,236 @@
         addRealisticToilet('Bath #2 Toilet', 48.67, -18.70, Math.PI);
         addRealisticVanitySink(48.58, -24.33, 0, 3.50, 1.83);
         addRealisticShowerTub(42.33, -20.08, 4.90, 2.90, Math.PI * 0.5, false);
+
+        // ==================== Pantry Realism (Stocked Butler's Pantry, Backsplash & Under-Shelf LED) ====================
+        (() => {
+          const pGrp = new THREE.Group();
+          pGrp.name = 'Pantry_Realism';
+          interactiveGroup.add(pGrp);
+
+          const mGlass = new THREE.MeshStandardMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.15 });
+          const mBamboo = new THREE.MeshStandardMaterial({ color: 0xc99c62, roughness: 0.58 });
+          const mWicker = new THREE.MeshStandardMaterial({ color: 0xb68b58, roughness: 0.88 });
+          const mWickerDark = new THREE.MeshStandardMaterial({ color: 0x8a643b, roughness: 0.90 });
+          const mCanvas = new THREE.MeshStandardMaterial({ color: 0xebe4d6, roughness: 0.85 });
+          const mLeather = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.65 });
+          const mSteel = new THREE.MeshStandardMaterial({ color: 0xd0d6de, roughness: 0.24, metalness: 0.82 });
+          const mMatteBlk = new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 0.45, metalness: 0.25 });
+          const mCeramic = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.22, metalness: 0.05 });
+          const mCrimson = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.28, metalness: 0.22 });
+          const mCobalt = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.25, metalness: 0.18 });
+          const mSage = new THREE.MeshStandardMaterial({ color: 0x6b8e78, roughness: 0.45 });
+          const mWalnut = new THREE.MeshStandardMaterial({ color: 0x6e4a2e, roughness: 0.52 });
+          const mAmberGlass = new THREE.MeshStandardMaterial({ color: 0xb45309, transparent: true, opacity: 0.72, roughness: 0.12 });
+          const mGold = new THREE.MeshStandardMaterial({ color: 0xd4a954, roughness: 0.28, metalness: 0.85 });
+
+          const addBox = (w, h, d, mat, x, y, z, ry = 0) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.rotation.y = ry;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            pGrp.add(m);
+            return m;
+          };
+          const addCyl = (rt, rb, h, mat, x, y, z, segs = 14) => {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segs), mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            pGrp.add(m);
+            return m;
+          };
+
+          // Helper: clear glass canister with inner dry goods + bamboo lid
+          const addGlassCanister = (x, yBase, z, r, h, fillHex) => {
+            const fillH = h * 0.72;
+            addCyl(r * 0.84, r * 0.84, fillH, new THREE.MeshStandardMaterial({ color: fillHex, roughness: 0.82 }), x, yBase + fillH * 0.5 + 0.02, z, 12);
+            addCyl(r, r, h, mGlass, x, yBase + h * 0.5, z, 14);
+            addCyl(r * 1.03, r * 1.03, 0.06, mBamboo, x, yBase + h + 0.03, z, 14);
+          };
+
+          // Helper: woven storage basket with front label / leather pull
+          const addWovenBasket = (x, yBase, z, dx, dy, dz, faceXSign, useCanvas = false) => {
+            const bodyMat = useCanvas ? mCanvas : mWicker;
+            addBox(dx, dy, dz, bodyMat, x, yBase + dy * 0.5, z);
+            addBox(dx + 0.02, 0.05, dz + 0.02, useCanvas ? mWicker : mWickerDark, x, yBase + dy - 0.025, z);
+            const fx = x + faceXSign * (dx * 0.5 + 0.015);
+            addBox(0.02, 0.14, Math.min(0.45, dz * 0.45), useCanvas ? mLeather : mCeramic, fx, yBase + dy * 0.62, z);
+          };
+
+          // Helper: cast-iron Dutch oven with side handles & brass lid knob
+          const addDutchOven = (x, yBase, z, r, h, mat) => {
+            addCyl(r, r * 0.92, h, mat, x, yBase + h * 0.5, z, 16);
+            addCyl(r * 1.02, r * 1.04, 0.07, mat, x, yBase + h + 0.03, z, 16);
+            addCyl(0.05, 0.04, 0.06, mGold, x, yBase + h + 0.09, z, 10);
+          };
+
+          // 1. Subway-Tile Backsplash + Duplex Outlets + Warm Under-Shelf LED Strip (East Wall x=45.39)
+          const tileCanvas = document.createElement('canvas');
+          tileCanvas.width = 256;
+          tileCanvas.height = 128;
+          const tctx = tileCanvas.getContext('2d');
+          tctx.fillStyle = '#f3f2ee';
+          tctx.fillRect(0, 0, 256, 128);
+          tctx.strokeStyle = '#d4d1c7';
+          tctx.lineWidth = 3;
+          for (let row = 0; row < 4; row++) {
+            const y = row * 32;
+            tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(256, y); tctx.stroke();
+            const off = (row % 2) * 32;
+            for (let col = 0; col <= 4; col++) {
+              const x = col * 64 + off;
+              tctx.beginPath(); tctx.moveTo(x, y); tctx.lineTo(x, y + 32); tctx.stroke();
+            }
+          }
+          const tileTex = new THREE.CanvasTexture(tileCanvas);
+          tileTex.wrapS = THREE.RepeatWrapping;
+          tileTex.wrapT = THREE.RepeatWrapping;
+          tileTex.repeat.set(6, 2.2);
+          const backsplashMat = new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.22, metalness: 0.06 });
+          const bs = new THREE.Mesh(new THREE.PlaneGeometry(8.86, 1.66), backsplashMat);
+          bs.position.set(45.39, 3.83, -32.79);
+          bs.rotation.y = -Math.PI * 0.5;
+          pGrp.add(bs);
+
+          // Duplex wall outlets on backsplash
+          [-30.2, -33.2, -35.8].forEach((oz) => {
+            addBox(0.03, 0.36, 0.24, mCeramic, 45.37, 3.55, oz);
+            addBox(0.04, 0.08, 0.09, mMatteBlk, 45.35, 3.62, oz);
+            addBox(0.04, 0.08, 0.09, mMatteBlk, 45.35, 3.48, oz);
+          });
+
+          // Warm under-shelf LED task bar (under East shelf 1 at y=4.65)
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0xffe9be });
+          addBox(0.06, 0.03, 8.2, ledMat, 44.75, 4.65, -32.79);
+          const taskLight = new THREE.PointLight(0xffdca0, 0.65, 9, 1.8);
+          taskLight.position.set(44.40, 4.45, -32.8);
+          taskLight.castShadow = false;
+          pGrp.add(taskLight);
+
+          // 2. East Butcher-Block Countertop Appliances & Staging (y = 3.00, x ≈ 44.45)
+          // 2a. Espresso / Coffee Station (z = -29.6)
+          addBox(0.95, 1.12, 0.85, mSteel, 44.62, 3.56, -29.60);
+          addBox(0.24, 0.68, 0.76, mMatteBlk, 44.14, 3.40, -29.60);
+          addCyl(0.10, 0.10, 0.14, mSteel, 44.14, 3.74, -29.60, 12); // group head
+          addBox(0.32, 0.05, 0.05, mMatteBlk, 43.92, 3.68, -29.60); // portafilter handle
+          addCyl(0.14, 0.12, 0.26, mCeramic, 44.12, 3.16, -29.60, 12); // mug under spout
+          addCyl(0.14, 0.12, 0.26, mSage, 44.22, 3.13, -30.22, 12); // second mug
+          addGlassCanister(44.75, 3.00, -30.32, 0.18, 0.56, 0x3b2314); // coffee beans
+
+          // 2b. Crimson Stand Mixer (z = -31.55)
+          addBox(0.98, 0.12, 0.62, mCrimson, 44.48, 3.06, -31.55);
+          addBox(0.36, 0.86, 0.44, mCrimson, 44.78, 3.52, -31.55);
+          addBox(0.92, 0.34, 0.48, mCrimson, 44.48, 3.92, -31.55);
+          addCyl(0.28, 0.22, 0.48, mSteel, 44.26, 3.36, -31.55, 16); // mixing bowl
+
+          // 2c. Stainless Toaster Oven (z = -33.45)
+          addBox(1.05, 0.82, 1.38, mSteel, 44.58, 3.41, -33.45);
+          addBox(0.05, 0.58, 0.94, mMatteBlk, 44.04, 3.43, -33.60); // glass door
+          addBox(0.07, 0.05, 0.84, mSteel, 44.00, 3.68, -33.60); // door handle
+          [3.62, 3.42, 3.22].forEach((ky) => addCyl(0.05, 0.05, 0.05, mMatteBlk, 44.04, ky, -32.92, 10));
+
+          // 2d. Walnut Cutting Board, Olive Oil Cruets & Ceramic Utensil Crock (z = -35.15)
+          const board = addBox(0.08, 0.92, 1.25, mWalnut, 45.22, 3.46, -35.10);
+          board.rotation.z = 0.14;
+          addCyl(0.11, 0.12, 0.72, mAmberGlass, 44.55, 3.36, -34.78, 12); // olive oil
+          addCyl(0.03, 0.04, 0.16, mGold, 44.55, 3.78, -34.78, 8);
+          addCyl(0.10, 0.11, 0.58, mGlass, 44.58, 3.29, -35.06, 12); // vinegar
+          addCyl(0.18, 0.16, 0.52, mCeramic, 44.52, 3.26, -35.48, 14); // utensil crock
+          [-0.06, 0.0, 0.06].forEach((dz, i) => {
+            const sp = addBox(0.04, 0.72, 0.05, mBamboo, 44.52 + (i - 1) * 0.03, 3.64, -35.48 + dz);
+            sp.rotation.x = (i - 1) * 0.18;
+          });
+
+          // 2e. Wooden Fruit Bowl with Colorful Produce (z = -36.45)
+          addCyl(0.42, 0.24, 0.24, mWalnut, 44.45, 3.12, -36.45, 16);
+          const fruitColors = [0xdc2626, 0xf59e0b, 0x84cc16, 0xea580c, 0xfacc15];
+          fruitColors.forEach((fc, idx) => {
+            const ang = (idx * Math.PI * 2) / fruitColors.length;
+            const fr = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: fc, roughness: 0.4 }));
+            fr.position.set(44.45 + Math.cos(ang) * 0.16, 3.26 + (idx % 2) * 0.06, -36.45 + Math.sin(ang) * 0.16);
+            pGrp.add(fr);
+          });
+
+          // 3. East Upper Shelves (x = 44.82, bays E1=-35.78, E2=-32.85, E3=-29.88)
+          // Shelf 1 (y = 4.79): Dry-goods glass canisters + stacked porcelain dinnerware
+          const eastGrains = [0xe8d5b5, 0xd4a359, 0x7c4a2d, 0xf5f0e6, 0xc27d38, 0x9ca362];
+          [-36.55, -35.95, -35.35, -33.55, -32.95, -32.35].forEach((gz, idx) => {
+            addGlassCanister(44.82, 4.79, gz, 0.18, 0.52 + (idx % 2) * 0.18, eastGrains[idx]);
+          });
+          // Stacked white plates & bowls in Bay E3 (-29.88)
+          for (let p = 0; p < 5; p++) addCyl(0.38, 0.34, 0.05, mCeramic, 44.82, 4.82 + p * 0.055, -30.45, 16);
+          for (let p = 0; p < 4; p++) addCyl(0.24, 0.18, 0.11, mCeramic, 44.82, 4.85 + p * 0.09, -29.45, 14);
+
+          // Shelf 2 (y = 5.96): Woven seagrass baskets + Cobalt Dutch oven + glass pitcher
+          addWovenBasket(44.82, 5.96, -35.78, 0.90, 0.62, 1.55, -1, false);
+          addDutchOven(44.82, 5.96, -33.25, 0.36, 0.42, mCobalt);
+          addCyl(0.22, 0.26, 0.68, mGlass, 44.82, 6.30, -32.25, 14);
+          addWovenBasket(44.82, 5.96, -29.88, 0.90, 0.62, 1.55, -1, false);
+
+          // 4. West Full-Height Shelving (x = 40.88, bays W1=-35.80, W2=-32.94, W3=-30.02)
+          // Floor (y = 0.00): 3 large wicker bulk bins
+          [-35.80, -32.94, -30.02].forEach((bz) => {
+            addWovenBasket(40.88, 0.00, bz, 0.88, 0.88, 1.75, 1, false);
+          });
+
+          // Shelf 1 (y = 1.29): Cast-iron cookware & stockpots
+          addDutchOven(40.88, 1.29, -36.20, 0.35, 0.40, mCrimson);
+          addDutchOven(40.88, 1.29, -35.20, 0.32, 0.36, mCeramic);
+          addCyl(0.36, 0.34, 0.56, mSteel, 40.88, 1.57, -33.35, 16);
+          addCyl(0.28, 0.26, 0.42, mSteel, 40.88, 1.50, -32.45, 16);
+          addWovenBasket(40.88, 1.29, -30.02, 0.84, 0.64, 1.65, 1, true);
+
+          // Shelf 2 (y = 2.46): Canned goods & glass sauce jars
+          const canPalette = [0xdc2626, 0x16a34a, 0xeab308, 0x2563eb, 0xd97706, 0x9333ea];
+          for (let c = 0; c < 6; c++) {
+            const cz = -36.75 + c * 0.38;
+            addCyl(0.13, 0.13, 0.36, new THREE.MeshStandardMaterial({ color: canPalette[c], roughness: 0.48 }), 40.88, 2.64, cz, 12);
+            addCyl(0.132, 0.132, 0.03, mSteel, 40.88, 2.83, cz, 12);
+          }
+          // Marinara & jam glass jars in Bay W2
+          const jarFills = [0xb91c1c, 0xd97706, 0x65a30d, 0x991b1b, 0xf59e0b];
+          jarFills.forEach((jf, idx) => {
+            const jz = -33.90 + idx * 0.46;
+            addCyl(0.13, 0.13, 0.44, new THREE.MeshStandardMaterial({ color: jf, roughness: 0.2 }), 40.88, 2.68, jz, 12);
+            addCyl(0.11, 0.11, 0.06, mGold, 40.88, 2.93, jz, 12);
+          });
+          // Olive oil & sparkling water bottles in Bay W3
+          [-30.85, -30.40, -29.95, -29.50, -29.05].forEach((bz, idx) => {
+            addCyl(0.10, 0.12, 0.68, idx % 2 === 0 ? mAmberGlass : mSage, 40.88, 2.80, bz, 10);
+          });
+
+          // Shelf 3 (y = 3.62): Cereal boxes, pasta cartons & snack boxes
+          const boxColors = [0xd97706, 0x1e3a8a, 0xb91c1c, 0x15803d, 0xc29b61, 0x475569, 0xbe123c, 0x0f766e];
+          const boxZs = [-36.65, -36.15, -35.60, -35.05, -33.75, -33.20, -32.65, -32.10, -30.75, -30.20, -29.65, -29.10];
+          boxZs.forEach((bz, idx) => {
+            const bh = 0.68 + (idx % 3) * 0.14;
+            const bd = 0.24 + (idx % 2) * 0.08;
+            addBox(0.62, bh, bd, new THREE.MeshStandardMaterial({ color: boxColors[idx % boxColors.length], roughness: 0.62 }), 40.88, 3.62 + bh * 0.5, bz);
+          });
+
+          // Shelf 4 (y = 4.79): Glass dry-goods canisters & spice rack row
+          const westGrains = [0xf5f5dc, 0xd9a05b, 0x8d5524, 0xeedc82, 0x6b4423, 0xd2b48c, 0xc87d4b, 0xfaf0e6];
+          [-36.55, -35.95, -35.35, -33.65, -33.05, -32.45, -30.55, -29.95].forEach((gz, idx) => {
+            addGlassCanister(40.88, 4.79, gz, 0.17, 0.50 + (idx % 3) * 0.14, westGrains[idx]);
+          });
+
+          // Shelf 5 (y = 5.96): Labeled canvas bins + paper towel rolls
+          addWovenBasket(40.88, 5.96, -35.80, 0.84, 0.64, 1.75, 1, true);
+          addWovenBasket(40.88, 5.96, -32.94, 0.84, 0.64, 1.75, 1, true);
+          [-30.55, -29.95, -29.35].forEach((pz) => addCyl(0.22, 0.22, 0.72, mCeramic, 40.88, 6.32, pz, 14));
+
+          // Shelf 6 (y = 7.12): Top-shelf seasonal baskets
+          [-35.80, -32.94, -30.02].forEach((bz) => {
+            addWovenBasket(40.88, 7.12, bz, 0.84, 0.56, 1.65, 1, false);
+          });
+
+          // 5. Woven Pantry Floor Runner Rug (clear center walkway x=42.45)
+          addBox(1.80, 0.022, 7.40, mCanvas, 42.45, 0.011, -32.80);
+          addBox(1.82, 0.024, 0.14, mWickerDark, 42.45, 0.012, -36.25);
+          addBox(1.82, 0.024, 0.14, mWickerDark, 42.45, 0.012, -29.35);
+        })();
       })();
       const structWallEdgeMat = edgeMat.clone();
       structWallEdgeMat.clippingPlanes = [backClipPlane];
@@ -2415,9 +2795,29 @@
         return out;
       }
 
+      function trimOfficeBookcasePositions(positions) {
+        let modified = false;
+        const out = positions.slice();
+        for (let i = 0; i < out.length; i += 9) {
+          const x0 = out[i], x1 = out[i + 3], x2 = out[i + 6];
+          const z0 = out[i + 2], z1 = out[i + 5], z2 = out[i + 8];
+          const minX = Math.min(x0, x1, x2), maxX = Math.max(x0, x1, x2);
+          const minZ = Math.min(z0, z1, z2), maxZ = Math.max(z0, z1, z2);
+          if (minX >= 50.73 && maxX <= 51.78 && minZ >= -12.36 && maxZ <= -5.23) {
+            if (z0 < -10.90) { out[i + 2] = -10.90; modified = true; }
+            if (z1 < -10.90) { out[i + 5] = -10.90; modified = true; }
+            if (z2 < -10.90) { out[i + 8] = -10.90; modified = true; }
+          }
+        }
+        return modified ? out : positions;
+      }
+
       function addMeshAndEdges(parent, m, furnitureRoot = null, trackWallClip = false) {
         const isWhitePlaceholder = trackWallClip && m.color && m.color[0] === 248 && m.color[1] === 250 && m.color[2] === 252;
-        const posArr = isWhitePlaceholder ? filterToiletPlaceholderTris(m.positions) : m.positions;
+        let posArr = isWhitePlaceholder ? filterToiletPlaceholderTris(m.positions) : m.positions;
+        if (trackWallClip && posArr && posArr.length > 0) {
+          posArr = trimOfficeBookcasePositions(posArr);
+        }
         if (!posArr || posArr.length === 0) return;
 
         const geom = new THREE.BufferGeometry();
@@ -2544,6 +2944,131 @@
               pull.position.set(dx, dy + 0.05, 0.745);
               itemGrp.add(drw, pull);
             });
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_rotating_fan') {
+          const fanMetalMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.35, metalness: 0.72 });
+          const fanBladeMat = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.48, metalness: 0.08, side: THREE.DoubleSide });
+          const fanLightMat = new THREE.MeshStandardMaterial({
+            color: 0xfff1d6,
+            emissive: 0xffcf86,
+            emissiveIntensity: 1.15,
+            roughness: 0.2
+          });
+
+          const ceilingRoot = new THREE.Group();
+          ceilingRoot.position.set(0, 96 / 12, 0); // flush at 8'-0" ceiling
+          itemGrp.add(ceilingRoot);
+
+          const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.14, 16), fanMetalMat);
+          canopy.position.set(0, -0.07, 0);
+          const downrod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.72, 12), fanMetalMat);
+          downrod.position.set(0, -0.46, 0);
+          const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.24, 18), fanMetalMat);
+          motor.position.set(0, -0.88, 0);
+          const lightDome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), fanLightMat);
+          lightDome.position.set(0, -0.98, 0);
+          const fanPt = new THREE.PointLight(0xffd28a, 1.25, 22, 1.7);
+          fanPt.position.set(0, -1.25, 0);
+          fanPt.castShadow = false;
+          ceilingRoot.add(canopy, downrod, motor, lightDome, fanPt);
+
+          let lightOn = true;
+          const toggleCatalogFanLight = () => {
+            lightOn = !lightOn;
+            fanPt.intensity = lightOn ? 1.25 : 0;
+            fanLightMat.emissiveIntensity = lightOn ? 1.15 : 0;
+            fanLightMat.color.setHex(lightOn ? 0xfff1d6 : 0xb8c0cc);
+            showToast(`Ceiling Fan Light: ${lightOn ? 'ON' : 'OFF'}`);
+          };
+
+          // 5 horizontal spinning ceiling fan blades
+          const bladePivot = new THREE.Group();
+          bladePivot.position.set(0, -0.88, 0);
+          for (let b = 0; b < 5; b++) {
+            const arm = new THREE.Group();
+            arm.rotation.y = (b * Math.PI * 2) / 5;
+            const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.34), fanMetalMat);
+            bracket.position.set(0, 0, 0.40);
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 1.55), fanBladeMat);
+            blade.position.set(0, 0.01, 1.22);
+            blade.rotation.z = 0.14;
+            arm.add(bracket, blade);
+            bladePivot.add(arm);
+          }
+          ceilingRoot.add(bladePivot);
+
+          ceilingRoot.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleCatalogFanLight;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible) return;
+              bladePivot.rotation.y -= dt * 5.2;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_ac_unit') {
+          const acLedMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+          const acLouverMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.35 });
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.03), acLedMat);
+          led.position.set(0.55, 39.2 / 12, 9.15 / 12);
+          led.userData.furnitureRoot = itemGrp;
+          itemGrp.add(led);
+
+          // Oscillating front window-AC airflow louver
+          const louverPivot = new THREE.Group();
+          louverPivot.position.set(-0.22, 37.5 / 12, 9.05 / 12);
+          const louver = new THREE.Mesh(new THREE.BoxGeometry(13.5 / 12, 0.14, 0.04), acLouverMat);
+          louver.userData.furnitureRoot = itemGrp;
+          louverPivot.add(louver);
+          itemGrp.add(louverPivot);
+
+          // Animated cool wind ribbons blowing into the room (+Z) from the window AC
+          const windGroup = new THREE.Group();
+          windGroup.position.set(-0.22, 37.5 / 12, 9.25 / 12);
+          itemGrp.add(windGroup);
+          const windStreams = [];
+          const streamCount = 8;
+          for (let i = 0; i < streamCount; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+              color: i % 2 === 0 ? 0x7dd3fc : 0xbae6fd,
+              transparent: true,
+              opacity: 0.55,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            });
+            const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.90), mat);
+            windGroup.add(ribbon);
+            windStreams.push({
+              mesh: ribbon,
+              mat,
+              baseX: ((i % 4) - 1.5) * 0.28,
+              baseY: (i < 4 ? 0.10 : -0.10),
+              offset: (i / streamCount),
+              speed: 0.58 + (i % 3) * 0.10
+            });
+          }
+
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible) return;
+              louverPivot.rotation.x = -0.22 + Math.sin(elapsed * 1.4) * 0.22;
+              for (let i = 0; i < windStreams.length; i++) {
+                const s = windStreams[i];
+                const t = (elapsed * s.speed + s.offset) % 1.0;
+                const dist = 0.22 + t * 3.6;
+                s.mesh.position.set(
+                  s.baseX * (1 + t * 0.6) + Math.sin(elapsed * 4.5 + i) * 0.06 * t,
+                  s.baseY - t * 0.42 + Math.sin(elapsed * 5.2 + i * 1.3) * 0.08,
+                  dist
+                );
+                s.mesh.scale.set(1 + t * 0.5, 1, 0.65 + t * 0.9);
+                s.mat.opacity = Math.sin(t * Math.PI) * 0.68;
+              }
+            }
           });
         }
       }
@@ -2972,6 +3497,43 @@
           [-8.0, 0.0, -4.5, 8.0, 1.0, 4.5, C_DARK],
           [-2.0, 1.0, -1.0, 2.0, 5.0, 1.0, C_DARK],
           [-24.0, 4.0, -1.5, 24.0, 31.0, 0.5, C_DARK]
+        ]),
+        buildCatalogDef('queen_bed', 'Queen Bed', 'Bedroom', 'queen bed mattress bedroom sleep', '60" × 80"', false, [
+          [-30.5, 0.0, -40.5, -27.5, 6.0, -37.5, C_WALNUT],
+          [27.5, 0.0, -40.5, 30.5, 6.0, -37.5, C_WALNUT],
+          [-30.5, 0.0, 37.5, -27.5, 6.0, 40.5, C_WALNUT],
+          [27.5, 0.0, 37.5, 30.5, 6.0, 40.5, C_WALNUT],
+          [-31.0, 6.0, -41.0, 31.0, 12.0, 41.0, C_WALNUT],
+          [-31.0, 6.0, -41.0, 31.0, 46.0, -37.5, C_WALNUT],
+          [-30.0, 12.0, -37.5, 30.0, 21.0, 39.5, C_WHITE],
+          [-30.5, 13.0, -12.0, 30.5, 22.4, 40.0, C_SAGE],
+          [-25.0, 21.0, -35.5, -3.0, 25.5, -19.5, C_WHITE],
+          [3.0, 21.0, -35.5, 25.0, 25.5, -19.5, C_WHITE]
+        ]),
+        buildCatalogDef('king_bed', 'King Bed', 'Bedroom', 'king bed master mattress bedroom sleep', '76" × 80"', false, [
+          [-38.5, 0.0, -40.5, -35.5, 6.0, -37.5, C_WALNUT],
+          [35.5, 0.0, -40.5, 38.5, 6.0, -37.5, C_WALNUT],
+          [-38.5, 0.0, 37.5, -35.5, 6.0, 40.5, C_WALNUT],
+          [35.5, 0.0, 37.5, 38.5, 6.0, 40.5, C_WALNUT],
+          [-39.0, 6.0, -41.0, 39.0, 12.0, 41.0, C_WALNUT],
+          [-39.0, 6.0, -41.0, 39.0, 48.0, -37.5, C_WALNUT],
+          [-38.0, 12.0, -37.5, 38.0, 21.0, 39.5, C_WHITE],
+          [-38.5, 13.0, -12.0, 38.5, 22.4, 40.0, C_SOFA],
+          [-38.5, 21.5, 24.0, 38.5, 23.0, 38.5, C_TAN],
+          [-33.0, 21.0, -35.5, -13.0, 25.5, -19.5, C_WHITE],
+          [-10.0, 21.0, -35.5, 10.0, 25.5, -19.5, C_WHITE],
+          [13.0, 21.0, -35.5, 33.0, 25.5, -19.5, C_WHITE]
+        ]),
+        buildCatalogDef('rotating_fan', 'Rotating Ceiling Fan', 'Appliances', 'ceiling fan rotating light air cooling overhead', '48" × 48"', false, [
+          [-3.0, 94.0, -3.0, 3.0, 96.0, 3.0, C_DARK]
+        ]),
+        buildCatalogDef('ac_unit', 'Window AC Unit', 'Appliances', 'window ac air conditioner wind cooling hvac', '24" × 18"', false, [
+          [-12.0, 28.0, -9.0, 12.0, 42.0, 9.0, C_WHITE],
+          [-17.5, 28.5, -1.0, -12.0, 41.5, 1.0, C_DARK],
+          [12.0, 28.5, -1.0, 17.5, 41.5, 1.0, C_DARK],
+          [-10.5, 34.5, 8.7, 4.5, 40.5, 9.1, C_DARK],
+          [5.5, 34.5, 8.7, 10.5, 40.5, 9.1, C_STEEL],
+          [-10.5, 29.0, -9.2, 10.5, 41.0, -8.8, C_DARK]
         ])
       ];
 
@@ -4616,7 +5178,29 @@
       document.getElementById('insp-undo').onclick = undo;
       document.getElementById('insp-done').onclick = () => selectFurniture(null);
 
-      // Collapsible Right Control Panel
+      // Collapsible Top Mode Navigation Bar (collapsed by default)
+      const NAV_KEY = 'home3d_nav_collapsed';
+      const modeBarEl = document.getElementById('mode-bar');
+      const toggleNavBtn = document.getElementById('btn-toggle-nav');
+      function setNavCollapsed(collapsed, persist = true) {
+        if (!modeBarEl || !toggleNavBtn) return;
+        modeBarEl.classList.toggle('collapsed', collapsed);
+        toggleNavBtn.setAttribute('aria-expanded', String(!collapsed));
+        toggleNavBtn.innerHTML = collapsed ? '&#x2630; Menu' : '&#x2715;';
+        if (persist) {
+          try { localStorage.setItem(NAV_KEY, collapsed ? '1' : '0'); } catch (_) {}
+        }
+      }
+      if (toggleNavBtn) {
+        toggleNavBtn.onclick = () => setNavCollapsed(!modeBarEl.classList.contains('collapsed'));
+      }
+      try {
+        setNavCollapsed(localStorage.getItem(NAV_KEY) !== '0', false);
+      } catch (_) {
+        setNavCollapsed(true, false);
+      }
+
+      // Collapsible Right Control Panel (collapsed by default)
       const sidebarEl = document.getElementById('sidebar');
       const collapseSidebarBtn = document.getElementById('btn-collapse-sidebar');
       const expandSidebarBtn = document.getElementById('btn-expand-sidebar');
@@ -4632,9 +5216,9 @@
       collapseSidebarBtn.onclick = () => setSidebarCollapsed(true);
       expandSidebarBtn.onclick = () => setSidebarCollapsed(false);
       try {
-        setSidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) === '1', false);
+        setSidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) !== '0', false);
       } catch (_) {
-        setSidebarCollapsed(false, false);
+        setSidebarCollapsed(true, false);
       }
 
       // Keyboard Shortcuts
@@ -5845,6 +6429,32 @@
       const desiredCamPos = new THREE.Vector3();
       const desiredCamTarget = new THREE.Vector3();
       const lookTargetVec = new THREE.Vector3();
+      const compassDirVec = new THREE.Vector3();
+      const compassUpVec = new THREE.Vector3();
+      const compassDialEl = document.getElementById('compass-dial');
+      const compassReadoutEl = document.getElementById('compass-readout');
+      const COMPASS_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      let lastCompassDeg = null;
+
+      function updateCompassHUD() {
+        if (!compassDialEl || !compassReadoutEl) return;
+        camera.getWorldDirection(compassDirVec);
+        let hx = compassDirVec.x;
+        let hz = compassDirVec.z;
+        if (Math.hypot(hx, hz) < 0.08) {
+          compassUpVec.set(0, 1, 0).applyQuaternion(camera.quaternion);
+          hx = compassUpVec.x;
+          hz = compassUpVec.z;
+        }
+        const headingDeg = ((Math.atan2(hx, -hz) * 180) / Math.PI + 360) % 360;
+        const rounded = Math.round(headingDeg);
+        if (rounded !== lastCompassDeg) {
+          lastCompassDeg = rounded;
+          compassDialEl.style.transform = `rotate(${-headingDeg.toFixed(1)}deg)`;
+          const dirLabel = COMPASS_DIRS[Math.round(headingDeg / 45) % 8];
+          compassReadoutEl.textContent = `Facing ${dirLabel}`;
+        }
+      }
 
       function applyFirstPersonLook(posVec, fwdX, fwdZ, pitch) {
         camera.position.copy(posVec);
@@ -6051,6 +6661,7 @@
           });
         }
 
+        updateCompassHUD();
         renderer.render(scene, camera);
       }
       animate();

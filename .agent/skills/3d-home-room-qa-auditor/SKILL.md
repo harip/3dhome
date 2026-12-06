@@ -56,7 +56,7 @@ Each room agent audits every category applicable to its discovered manifest:
 
 ### B. Doors, Swing Arcs & Clearance Collisions
 - [ ] **Swing Direction:** Exterior front entry door opens **outward** onto porch/landing (unless plan specifies otherwise); interior doors open cleanly without blocking narrow corridors.
-- [ ] **Full-Sweep Collision Check (`0° → 86°`):** Verify the door leaf does **NOT** collide with any furniture, toilet, vanity, cabinet, wall, or adjacent door anywhere along its swing arc.
+- [ ] **Door Completeness & Full-Tip Sweep Check (`0° → 90°`, `r = 0.25 → 1.00`):** Verify every enclosed room doorway gap (including **Pantry** and utility rooms) has an interactive door, and sample the door leaf all the way to its **outer tip (`r = 1.00`)** so it does **NOT** graze or collide with any furniture, built-in shelving/bookcases, toilet, vanity, cabinet, wall, or adjacent door anywhere along its swing arc.
 - [ ] **Floor Swing Arc Match:** The floor swing clearance arc aligns with the hinge jamb, door width, and actual open rotation direction.
 - [ ] **Sliding Glass Doors (Sunrooms / Patios / Decks):** Twin glass panels sit on a floor track; clicking slides the active panel smoothly without clipping walls or furniture.
 

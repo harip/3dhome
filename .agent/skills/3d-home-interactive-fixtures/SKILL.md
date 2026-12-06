@@ -28,10 +28,10 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
 ## 2. Hinged Doors + Swing Arcs & Sliding Glass Doors
 
 1. **Hinged Doors (`addHingedDoor(label, x0, z0, x1, z1, swingSign, hingeAtEnd)`):**
-   - Detect doorway spans from collinear `WALL_BOXES` gaps (`2.2–4.0 ft`).
+   - Detect **every** interior doorway span from collinear `WALL_BOXES` gaps (`2.2–4.0 ft`), including **Pantry** and utility rooms so no enclosed room is left without a door.
    - Build a jamb-pivoted 3D door leaf (`height = 6.75 ft`, inset panel, lever handle) that smoothly rotates `0° ↔ ~86°` (`swingSign * Math.PI * 0.48`) when clicked.
    - **Exterior Front Entry Door:** Set `swingSign` so the **Front Entry Door swings OUTWARD** onto the Covered Porch (matching its floor swing arc).
-   - **Static Door-Sweep Clearance Gate:** Verify every hinged door's `0° → 86°` arc against `wallBoxes`, non-rug furniture (`height > 0.2 ft`), and bath fixtures. In tight rooms (powder rooms, small baths, offices with built-in shelving), flip the hinge jamb (`hingeAtEnd = true`) or swing outward into an adjacent foyer/hall vestibule rather than colliding with toilets or bookcases.
+   - **Static Door-Sweep Clearance Gate (Full Leaf Tip `r = 0.25 → 1.00`):** Verify every hinged door's `0° → 90°` arc all the way to its **outer tip (`r = 1.00`)** against `wallBoxes`, built-in shelving, non-rug furniture (`height > 0.2 ft`), and bath fixtures. In tight rooms (powder rooms, small baths, walk-in pantries with interior wall shelving near the jamb, offices with built-in bookcases), flip the hinge jamb (`hingeAtEnd = true`), swing outward flat against an adjacent wall/vestibule, or trim encroaching built-in shelves back to leave `>= 6"` clearance.
    - Draw a crisp **floor swing clearance arc** (`THREE.Line` quarter-circle + radial open-edge line at `y = 0.04 ft`) so users can visually judge door swing clearance in every room.
 2. **Sliding Glass Doors (`addSlidingDoor(label, x0, z0, x1, z1)`):**
    - Default for **4-Season Room** openings and **Rear Deck** patio openings (`5–6 ft` spans).
@@ -46,6 +46,7 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
 - Keep `recessedLightsGroup.visible = true` at all times so ceiling trims are visible and clickable even in daytime.
 - Give each recessed fixture its own `glowMat`, `beamMat`, `PointLight` (`castShadow = false`), and `manualState` (`null` = follow Sun Position `recessFactor`, `true` = forced ON, `false` = forced OFF).
 - Clicking any recessed trim/bulb toggles `manualState` and calls `syncRecessedItem(item)` immediately.
+- **Bedroom Rotating Ceiling Fans with Lights:** In bedrooms, replace flat recessed cans with a 5-blade **rotating ceiling fan with an integrated frosted light dome** plugged into the same `recessedLightItems` / `syncRecessedItem` day/night + click-toggle pipeline so clicking the fan toggles its light ON/OFF while the blades spin continuously.
 
 ---
 
