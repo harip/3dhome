@@ -45,6 +45,8 @@ Follow these steps to turn a **different architectural floor-plan PDF** into its
 2. **Add your floor-plan PDF:** Place your PDF inside that project folder (avoid pointing automated scripts at `~/Downloads` on macOS due to TCC permissions, and keep private PDFs listed in `.gitignore`).
 3. **Run the skill with your AI agent:** Open the folder in your IDE and send this prompt (replacing `my-floorplan.pdf` with your filename):
    > `Follow @.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md and @AGENTS.md to measure @my-floorplan.pdf, generate the 3D architecture/millwork/furniture (Home_Existing, Home_Proposed, Home_Furniture) into web/model_data.js using Python ModelExporter, and build the standalone offline interactive Three.js viewer & editor in web/index.html. Verify all controls, countertop placement, wall collision, STL export, and privacy hygiene.`
+4. **Run a separate full-house QA audit when you are done building (optional, not needed on every small edit):** Once your 3D home viewer and interactive fixtures are built, invoke the standalone per-room QA auditor skill to dynamically discover every room and verify furniture placement, door swing clearances, single/double/sliding cabinets, appliances, lights, walkability, and dimensions:
+   > `Follow @.agent/skills/3d-home-room-qa-auditor/SKILL.md to dynamically discover all rooms in web/index.html and web/model_data.js, launch one QA agent per room against http://127.0.0.1:8765/, and produce a prioritized PASS/FAIL defect report.`
 
 ### What Will Be Generated (Output)
 The agent produces a self-contained project containing:
@@ -79,4 +81,8 @@ The agent produces a self-contained project containing:
 - [`home_model.stl`](./home_model.stl) — Grounded Z-up binary 3D model (`Z >= 0`) for GitHub 3D preview and 3D printing.
 - [`house_model_plan.pdf`](./house_model_plan.pdf) — Anonymized architectural floor-plan reference sheet.
 - [`docs/`](./docs/) — Gallery preview screenshots and interactive demo GIFs (`demo_interactive.gif`, `demo_day_night.gif`).
-- [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/floorplan-pdf-to-3d-web-viewer/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE instructions and technical specifications (`data_schema.md`, `web_viewer_spec.md`, `verification_checklist.md`).
+- [`AGENTS.md`](./AGENTS.md) & [`.agent/skills/`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Reusable cross-IDE skills:
+  - [`floorplan-pdf-to-3d-web-viewer`](./.agent/skills/floorplan-pdf-to-3d-web-viewer/SKILL.md) — Core PDF-to-3D viewer, Play mode, mobile UI, Day-to-Night lighting, Room Tour, and STL specs (`data_schema.md`, `web_viewer_spec.md`, `verification_checklist.md`).
+  - [`3d-home-cost-estimator`](./.agent/skills/3d-home-cost-estimator/SKILL.md) — ZIP-indexed end-to-end construction cost estimator (`EstimationPro.ai` + offline fallback).
+  - [`3d-home-interactive-fixtures`](./.agent/skills/3d-home-interactive-fixtures/SKILL.md) — Clickable doors/swing arcs, sliding doors, recessed lights, stocked fridge/freezer, handle-matched cabinets/drawers, oven/stove, and realistic bath fixtures.
+  - [`3d-home-room-qa-auditor`](./.agent/skills/3d-home-room-qa-auditor/SKILL.md) — Standalone post-build per-room QA auditor (run separately once finished building).
