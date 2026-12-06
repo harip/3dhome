@@ -1630,8 +1630,8 @@
           });
         }
 
-        // Hinged Doors + Floor Swing Arcs
-        addHingedDoor('Front Entry Door',    43.17, -5.00, 46.17, -5.00,  1, false);
+        // Hinged Doors + Floor Swing Arcs (Front Entry opens outward onto Covered Porch)
+        addHingedDoor('Front Entry Door',    43.17, -5.00, 46.17, -5.00, -1, false);
         addHingedDoor('Powder Room Door',    41.31, -12.83, 41.31, -9.83, -1, false);
         addHingedDoor('Office Door',         51.00, -13.81, 54.00, -13.81, -1, false);
         addHingedDoor('Master Suite Door',   50.75, -25.50, 54.25, -25.50,  1, false);
@@ -1644,53 +1644,389 @@
         addSlidingDoor('4-Season Sliding Door',  18.92, -34.50, 18.92, -28.50);
         addSlidingDoor('Rear Deck Sliding Door', 20.58, -37.50, 25.92, -37.50);
 
-        // Kitchen French-Door Fridge (x=[26.50, 29.50], z=-34.73, facing +Z)
+        // Kitchen French-Door Fridge + Pull-Out Freezer Drawer w/ Shelves & Groceries (x=[26.50, 29.50], z=-34.73, facing +Z)
         (() => {
           const ssMat = new THREE.MeshStandardMaterial({ color: 0xc9d1da, roughness: 0.28, metalness: 0.78 });
           const innerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0xbae6fd, emissiveIntensity: 0 });
+          const shelfGlassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.65, roughness: 0.1 });
           const fridgeRoot = new THREE.Group();
           fridgeRoot.position.set(28.0, 0, -34.73);
           interactiveGroup.add(fridgeRoot);
 
-          const backGlow = new THREE.Mesh(new THREE.BoxGeometry(2.7, 3.6, 0.08), innerMat);
-          backGlow.position.set(0, 3.9, 0.01);
+          // Upper Fridge Interior + Groceries
+          const backGlow = new THREE.Mesh(new THREE.BoxGeometry(2.72, 3.72, 0.08), innerMat);
+          backGlow.position.set(0, 3.98, 0.01);
           fridgeRoot.add(backGlow);
 
+          const fridgeContents = new THREE.Group();
+          fridgeContents.visible = false;
+          fridgeRoot.add(fridgeContents);
+
+          const mMilk = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+          const mBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 });
+          const mOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+          const mGreen = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.45 });
+          const mRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+          const mYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 });
+
+          // 3 Glass Shelves + Crisper Bins
+          [2.78, 3.68, 4.58].forEach((sy) => {
+            const sh = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.05, 0.42), shelfGlassMat);
+            sh.position.set(0, sy, 0.14);
+            fridgeContents.add(sh);
+          });
+          [-0.64, 0.64].forEach((bx, idx) => {
+            const bin = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.48, 0.42), shelfGlassMat);
+            bin.position.set(bx, 2.38, 0.14);
+            fridgeContents.add(bin);
+            // Produce inside crisper
+            for (let k = 0; k < 3; k++) {
+              const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), idx === 0 ? mRed : mGreen);
+              fruit.position.set(bx - 0.3 + k * 0.3, 2.36, 0.18);
+              fridgeContents.add(fruit);
+            }
+          });
+          // Shelf groceries (milk, OJ, egg carton, yogurt, bottles)
+          const milk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.24), mMilk);
+          milk.position.set(-0.92, 3.12, 0.16);
+          const milkCap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), mBlue);
+          milkCap.position.set(-0.92, 3.46, 0.16);
+          const oj = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.58, 0.24), mOrange);
+          oj.position.set(-0.56, 3.10, 0.16);
+          const eggs = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.28), mYellow);
+          eggs.position.set(0.12, 2.90, 0.16);
+          const soda1 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.48, 10), mGreen);
+          soda1.position.set(0.75, 3.04, 0.16);
+          const soda2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.48, 10), mRed);
+          soda2.position.set(0.98, 3.04, 0.16);
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.20, 12), mBlue);
+          bowl.position.set(-0.55, 3.81, 0.16);
+          const box1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.34, 0.26), mRed);
+          box1.position.set(0.25, 3.88, 0.16);
+          const jar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 10), mOrange);
+          jar1.position.set(0.86, 3.88, 0.16);
+          const topTub = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.28), mMilk);
+          topTub.position.set(-0.35, 4.74, 0.16);
+          const topGreen = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.26), mGreen);
+          topGreen.position.set(0.50, 4.77, 0.16);
+          fridgeContents.add(milk, milkCap, oj, eggs, soda1, soda2, bowl, box1, jar1, topTub, topGreen);
+
+          // Left & Right French Doors (with interior door bins!)
           const leftPivot = new THREE.Group();
           leftPivot.position.set(-1.46, 0, 0.08);
-          const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.85, 0.12), ssMat);
-          leftDoor.position.set(0.72, 3.95, 0);
+          const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.80, 0.12), ssMat);
+          leftDoor.position.set(0.72, 4.02, 0);
           const leftHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
-          leftHdl.position.set(1.28, 3.9, 0.12);
-          leftPivot.add(leftDoor, leftHdl);
+          leftHdl.position.set(1.28, 3.98, 0.12);
+          const leftBin = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.20), shelfGlassMat);
+          leftBin.position.set(0.72, 3.35, -0.14);
+          const leftCondiment = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.36, 8), mYellow);
+          leftCondiment.position.set(0.55, 3.55, -0.14);
+          leftPivot.add(leftDoor, leftHdl, leftBin, leftCondiment);
           fridgeRoot.add(leftPivot);
 
           const rightPivot = new THREE.Group();
           rightPivot.position.set(1.46, 0, 0.08);
-          const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.85, 0.12), ssMat);
-          rightDoor.position.set(-0.72, 3.95, 0);
+          const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.80, 0.12), ssMat);
+          rightDoor.position.set(-0.72, 4.02, 0);
           const rightHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
-          rightHdl.position.set(-1.28, 3.9, 0.12);
-          rightPivot.add(rightDoor, rightHdl);
+          rightHdl.position.set(-1.28, 3.98, 0.12);
+          const rightBin = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.20), shelfGlassMat);
+          rightBin.position.set(-0.72, 3.35, -0.14);
+          const rightCondiment = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.38, 8), mRed);
+          rightCondiment.position.set(-0.55, 3.56, -0.14);
+          rightPivot.add(rightDoor, rightHdl, rightBin, rightCondiment);
           fridgeRoot.add(rightPivot);
 
           const state = { open: false, cur: 0, target: 0 };
           const toggle = () => {
             state.open = !state.open;
             state.target = state.open ? 1.42 : 0;
-            innerMat.emissiveIntensity = state.open ? 0.85 : 0;
-            showToast(`Refrigerator: ${state.open ? 'Open' : 'Closed'}`);
+            innerMat.emissiveIntensity = state.open ? 0.9 : 0;
+            showToast(`Refrigerator: ${state.open ? 'Open (Groceries)' : 'Closed'}`);
           };
           [leftDoor, leftHdl, rightDoor, rightHdl, backGlow].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
           });
+
+          // Bottom Pull-Out Freezer Drawer (y=[0.12, 1.98]) w/ Frozen Groceries & Ice Bin
+          const freezerGroup = new THREE.Group();
+          freezerGroup.position.set(0, 0, 0.08);
+          fridgeRoot.add(freezerGroup);
+
+          const freezerFace = new THREE.Mesh(new THREE.BoxGeometry(2.90, 1.84, 0.12), ssMat);
+          freezerFace.position.set(0, 1.05, 0);
+          const freezerHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
+          freezerHdl.rotation.z = Math.PI * 0.5;
+          freezerHdl.position.set(0, 1.72, 0.12);
+          freezerGroup.add(freezerFace, freezerHdl);
+
+          const freezerContents = new THREE.Group();
+          freezerContents.visible = false;
+          freezerGroup.add(freezerContents);
+
+          const frostMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 0.35, roughness: 0.4 });
+          const freezerBasket = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.95, 1.45), frostMat);
+          freezerBasket.position.set(0, 0.95, -0.78);
+          const iceBin = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.45, 0.85), shelfGlassMat);
+          iceBin.position.set(-0.85, 1.52, -0.68);
+          const iceCream = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.36, 12), mBlue);
+          iceCream.position.set(0.05, 1.55, -0.58);
+          const frozenBox1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.52), mOrange);
+          frozenBox1.position.set(0.82, 1.52, -0.55);
+          const frozenBox2 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.48), mGreen);
+          frozenBox2.position.set(0.75, 1.52, -1.12);
+          freezerContents.add(freezerBasket, iceBin, iceCream, frozenBox1, frozenBox2);
+
+          const fState = { open: false, cur: 0, target: 0 };
+          const toggleFreezer = () => {
+            fState.open = !fState.open;
+            fState.target = fState.open ? 1.45 : 0;
+            showToast(`Freezer Drawer: ${fState.open ? 'Open' : 'Closed'}`);
+          };
+          [freezerFace, freezerHdl, freezerBasket].forEach((m) => {
+            m.userData.onInteractiveClick = toggleFreezer;
+            interactiveHitMeshes.push(m);
+          });
+
           animatedFixtures.push({
             update(dt) {
               state.cur += (state.target - state.cur) * (1 - Math.exp(-9 * dt));
               leftPivot.rotation.y = -state.cur;
               rightPivot.rotation.y = state.cur;
+              fridgeContents.visible = state.cur > 0.45;
+
+              fState.cur += (fState.target - fState.cur) * (1 - Math.exp(-9 * dt));
+              freezerGroup.position.z = 0.08 + fState.cur;
+              freezerContents.visible = fState.cur > 0.20;
             }
+          });
+        })();
+
+        // Clickable Kitchen & Pantry Single/Double Cabinets + Sliding Drawers (exact handle-matched layout)
+        (() => {
+          const cabDoorMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f2, roughness: 0.55 });
+          const cabInsetMat = new THREE.MeshStandardMaterial({ color: 0xe7e5df, roughness: 0.65 });
+          const cabInnerMat = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.7 });
+          const dishMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+          const cRed = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+          const cBlue = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.45 });
+          const cAmber = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+          const cGreen = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 });
+
+          function populateShelfContents(contents, w, h, modeType) {
+            const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, h - 0.12, 0.03), cabInnerMat);
+            back.position.set(0, 0, 0.02);
+            const midShelf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.05, 0.22), cabInnerMat);
+            midShelf.position.set(0, -0.05, 0.13);
+            contents.add(back, midShelf);
+
+            if (modeType === 'dishes') {
+              for (let s = 0; s < 3; s++) {
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.24, w * 0.18), Math.min(0.22, w * 0.16), 0.04, 14), dishMat);
+                plate.position.set(-w * 0.18, 0.01 + s * 0.05, 0.13);
+                contents.add(plate);
+              }
+              [cBlue, cRed].forEach((m, i) => {
+                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.20, 10), m);
+                mug.position.set(w * 0.16 + i * 0.20, 0.08, 0.13);
+                contents.add(mug);
+              });
+            } else {
+              const cereal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.26, w * 0.20), Math.min(0.50, h * 0.32), 0.12), cAmber);
+              cereal.position.set(-w * 0.20, 0.22, 0.12);
+              const pasta = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.22, w * 0.18), Math.min(0.42, h * 0.26), 0.12), cRed);
+              pasta.position.set(0.04, 0.18, 0.12);
+              const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, Math.min(0.34, h * 0.20), 10), cGreen);
+              jar.position.set(w * 0.22, 0.14, 0.12);
+              const can = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), cBlue);
+              can.position.set(-w * 0.12, -h * 0.26, 0.12);
+              contents.add(cereal, pasta, jar, can);
+            }
+            return back;
+          }
+
+          function addSingleCabinet(label, cx, cy, cz, w, h, yaw = 0, hingeSide = -1, modeType = 'groceries') {
+            const root = new THREE.Group();
+            root.position.set(cx, cy, cz);
+            root.rotation.y = yaw;
+            interactiveGroup.add(root);
+
+            const contents = new THREE.Group();
+            contents.visible = false;
+            root.add(contents);
+            const back = populateShelfContents(contents, w, h, modeType);
+
+            const cabHit = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), new THREE.MeshBasicMaterial({ visible: false }));
+            cabHit.position.set(0, 0, 0.04);
+            root.add(cabHit);
+
+            const piv = new THREE.Group();
+            piv.position.set(hingeSide * w * 0.5, 0, 0.04);
+            piv.visible = false;
+            const door = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), cabDoorMat);
+            door.position.set(-hingeSide * w * 0.5, 0, 0);
+            const inset = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, h * 0.78, 0.09), cabInsetMat);
+            inset.position.copy(door.position);
+            const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), chromeMat);
+            knob.position.set(-hingeSide * (w - 0.16), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.07);
+            piv.add(door, inset, knob);
+            root.add(piv);
+
+            const st = { open: false, cur: 0, target: 0 };
+            const toggle = () => {
+              st.open = !st.open;
+              st.target = st.open ? 1.42 : 0;
+              showToast(`${label}: ${st.open ? 'Open' : 'Closed'}`);
+            };
+            [cabHit, door, inset, knob, back].forEach((m) => {
+              m.userData.onInteractiveClick = toggle;
+              interactiveHitMeshes.push(m);
+            });
+            animatedFixtures.push({
+              update(dt) {
+                st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
+                piv.rotation.y = hingeSide * st.cur;
+                piv.visible = st.cur > 0.04;
+                contents.visible = st.cur > 0.20;
+              }
+            });
+          }
+
+          function addDoubleCabinet(label, cx, cy, cz, w, h, yaw = 0, modeType = 'dishes') {
+            const root = new THREE.Group();
+            root.position.set(cx, cy, cz);
+            root.rotation.y = yaw;
+            interactiveGroup.add(root);
+
+            const contents = new THREE.Group();
+            contents.visible = false;
+            root.add(contents);
+            const back = populateShelfContents(contents, w, h, modeType);
+
+            const cabHit = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), new THREE.MeshBasicMaterial({ visible: false }));
+            cabHit.position.set(0, 0, 0.04);
+            root.add(cabHit);
+
+            const dw = w * 0.49;
+            const makeDoor = (sideSign) => {
+              const piv = new THREE.Group();
+              piv.position.set(sideSign * w * 0.5, 0, 0.04);
+              piv.visible = false;
+              const door = new THREE.Mesh(new THREE.BoxGeometry(dw, h, 0.07), cabDoorMat);
+              door.position.set(-sideSign * dw * 0.5, 0, 0);
+              const inset = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.74, h * 0.78, 0.09), cabInsetMat);
+              inset.position.copy(door.position);
+              const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), chromeMat);
+              knob.position.set(-sideSign * (dw - 0.14), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.07);
+              piv.add(door, inset, knob);
+              root.add(piv);
+              return { piv, door, inset, knob };
+            };
+            const lD = makeDoor(-1), rD = makeDoor(1);
+            const st = { open: false, cur: 0, target: 0 };
+            const toggle = () => {
+              st.open = !st.open;
+              st.target = st.open ? 1.42 : 0;
+              showToast(`${label}: ${st.open ? 'Open' : 'Closed'}`);
+            };
+            [cabHit, lD.door, lD.inset, lD.knob, rD.door, rD.inset, rD.knob, back].forEach((m) => {
+              m.userData.onInteractiveClick = toggle;
+              interactiveHitMeshes.push(m);
+            });
+            animatedFixtures.push({
+              update(dt) {
+                st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
+                lD.piv.rotation.y = -st.cur;
+                rD.piv.rotation.y = st.cur;
+                const showOpen = st.cur > 0.04;
+                lD.piv.visible = showOpen;
+                rD.piv.visible = showOpen;
+                contents.visible = st.cur > 0.20;
+              }
+            });
+          }
+
+          function addSlidingDrawer(label, cx, cy, cz, w, h, yaw = 0) {
+            const root = new THREE.Group();
+            root.position.set(cx, cy, cz);
+            root.rotation.y = yaw;
+            interactiveGroup.add(root);
+
+            const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), new THREE.MeshBasicMaterial({ visible: false }));
+            hit.position.set(0, 0, 0.04);
+            root.add(hit);
+
+            const drawerGroup = new THREE.Group();
+            drawerGroup.visible = false;
+            root.add(drawerGroup);
+
+            const face = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), cabDoorMat);
+            const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.07), chromeMat);
+            hdl.position.set(0, 0, 0.06);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, h * 0.72, 1.05), cabInnerMat);
+            box.position.set(0, -h * 0.08, -0.56);
+            // Utensils / spice jars inside drawer
+            const item1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.65), cAmber);
+            item1.position.set(-w * 0.22, 0.04, -0.48);
+            const item2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.65), cBlue);
+            item2.position.set(0.05, 0.04, -0.48);
+            const item3 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.55), cRed);
+            item3.position.set(w * 0.25, 0.04, -0.48);
+            drawerGroup.add(face, hdl, box, item1, item2, item3);
+
+            const st = { open: false, cur: 0, target: 0 };
+            const toggle = () => {
+              st.open = !st.open;
+              st.target = st.open ? 1.05 : 0;
+              showToast(`${label}: ${st.open ? 'Pulled Open' : 'Closed'}`);
+            };
+            [hit, face, hdl, box].forEach((m) => {
+              m.userData.onInteractiveClick = toggle;
+              interactiveHitMeshes.push(m);
+            });
+            animatedFixtures.push({
+              update(dt) {
+                st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
+                drawerGroup.position.z = st.cur;
+                drawerGroup.visible = st.cur > 0.04;
+              }
+            });
+          }
+
+          // Kitchen North Wall (z=-35.18, facing +Z, yaw=0)
+          addSlidingDrawer('North Drawer L',       30.62, 2.46, -35.18, 1.85, 0.62, 0);
+          addSingleCabinet('North Base Cabinet L', 30.62, 1.16, -35.18, 1.85, 1.56, 0,  1, 'groceries');
+          addSingleCabinet('Sink Base Cabinet L',  32.50, 1.16, -35.18, 1.50, 1.56, 0,  1, 'groceries');
+          addSingleCabinet('Sink Base Cabinet R',  34.10, 1.16, -35.18, 1.50, 1.56, 0,  1, 'groceries');
+          addSlidingDrawer('North Drawer R1',      35.73, 2.46, -35.18, 1.35, 0.62, 0);
+          addSingleCabinet('North Base Cabinet R1',35.73, 1.16, -35.18, 1.35, 1.56, 0,  1, 'dishes');
+          addSlidingDrawer('North Drawer R2',      37.23, 2.46, -35.18, 1.30, 0.62, 0);
+          addSingleCabinet('North Base Cabinet R2',37.23, 1.16, -35.18, 1.30, 1.56, 0,  1, 'groceries');
+          addSingleCabinet('North Upper Cabinet',  37.23, 5.95, -36.18, 1.45, 2.75, 0, -1, 'dishes');
+
+          // Kitchen East Wall around Range (x=37.94, facing -X, yaw=-Math.PI/2)
+          addSlidingDrawer('East Drawer S',        37.94, 2.46, -28.81, 1.15, 0.62, -Math.PI * 0.5);
+          addSingleCabinet('East Base Cabinet S',  37.94, 1.16, -28.81, 1.15, 1.56, -Math.PI * 0.5, -1, 'groceries');
+          addSlidingDrawer('East Drawer N1',       37.94, 2.46, -32.87, 1.20, 0.62, -Math.PI * 0.5);
+          addSingleCabinet('East Base Cabinet N1', 37.94, 1.16, -32.87, 1.20, 1.56, -Math.PI * 0.5, -1, 'dishes');
+          addSlidingDrawer('East Drawer N2',       37.94, 2.46, -34.41, 1.20, 0.62, -Math.PI * 0.5);
+          addSingleCabinet('East Base Cabinet N2', 37.94, 1.16, -34.41, 1.20, 1.56, -Math.PI * 0.5, -1, 'groceries');
+          addDoubleCabinet('East Upper Cabinet',   38.94, 5.95, -34.90, 2.50, 2.75, -Math.PI * 0.5, 'dishes');
+
+          // Kitchen Island (z=-31.70, facing -Z, yaw=Math.PI)
+          addSlidingDrawer('Island Drawer W',      28.25, 2.46, -31.70, 2.05, 0.62, Math.PI);
+          addSingleCabinet('Island Cabinet W',     28.25, 1.16, -31.70, 2.05, 1.56, Math.PI,  1, 'dishes');
+          addSlidingDrawer('Island Drawer Mid',    30.50, 2.46, -31.70, 2.05, 0.62, Math.PI);
+          addSingleCabinet('Island Cabinet Mid',   30.50, 1.16, -31.70, 2.05, 1.56, Math.PI,  1, 'groceries');
+          addSlidingDrawer('Island Drawer E',      32.75, 2.46, -31.70, 2.05, 0.62, Math.PI);
+          addSingleCabinet('Island Cabinet E',     32.75, 1.16, -31.70, 2.05, 1.56, Math.PI,  1, 'dishes');
+
+          // Pantry Drawers & Base Doors (x=43.60, facing -X, yaw=-Math.PI/2)
+          [-29.48, -31.69, -33.90, -36.11].forEach((pz, idx) => {
+            addSlidingDrawer(`Pantry Drawer #${idx + 1}`, 43.60, 2.46, pz, 2.00, 0.62, -Math.PI * 0.5);
+            addSingleCabinet(`Pantry Cabinet #${idx + 1}`, 43.60, 1.16, pz, 2.00, 1.56, -Math.PI * 0.5, -1, 'groceries');
           });
         })();
 
@@ -1699,24 +2035,30 @@
           const ovenInnerMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, emissive: 0xff9233, emissiveIntensity: 0 });
           const ovenFrameMat = new THREE.MeshStandardMaterial({ color: 0x383e47, roughness: 0.35, metalness: 0.65 });
           const ovenRoot = new THREE.Group();
-          ovenRoot.position.set(37.80, 0, -32.05);
+          ovenRoot.position.set(37.80, 0, -30.75);
           interactiveGroup.add(ovenRoot);
 
-          const cavity = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.65, 2.2), ovenInnerMat);
-          cavity.position.set(0.02, 1.4, 0);
+          const cavity = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.48, 2.05), ovenInnerMat);
+          cavity.position.set(0.02, 1.24, 0);
           ovenRoot.add(cavity);
 
           const ovenPivot = new THREE.Group();
-          ovenPivot.position.set(-0.04, 0.52, 0);
-          const ovenDoor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.75, 2.35), ovenFrameMat);
-          ovenDoor.position.set(0, 0.875, 0);
-          const ovenGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 1.65), glassMat);
-          ovenGlass.position.set(0, 0.92, 0);
-          const ovenHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 10), chromeMat);
+          ovenPivot.position.set(-0.04, 0.48, 0);
+          const ovenDoor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.54, 2.16), ovenFrameMat);
+          ovenDoor.position.set(0, 0.77, 0);
+          const ovenGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.90, 1.55), glassMat);
+          ovenGlass.position.set(0, 0.80, 0);
+          const ovenHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.8, 10), chromeMat);
           ovenHdl.rotation.x = Math.PI * 0.5;
-          ovenHdl.position.set(-0.1, 1.62, 0);
+          ovenHdl.position.set(-0.1, 1.44, 0);
           ovenPivot.add(ovenDoor, ovenGlass, ovenHdl);
           ovenRoot.add(ovenPivot);
+
+          const ovenHit = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.58, 2.20), new THREE.MeshBasicMaterial({ visible: false }));
+          ovenHit.position.set(-0.02, 1.24, 0);
+          ovenRoot.add(ovenHit);
+          cavity.visible = false;
+          ovenPivot.visible = false;
 
           const ovenState = { open: false, cur: 0, target: 0 };
           const toggleOven = () => {
@@ -1725,7 +2067,7 @@
             ovenInnerMat.emissiveIntensity = ovenState.open ? 0.9 : 0;
             showToast(`Oven Door: ${ovenState.open ? 'Open' : 'Closed'}`);
           };
-          [ovenDoor, ovenGlass, ovenHdl, cavity].forEach((m) => {
+          [ovenHit, ovenDoor, ovenGlass, ovenHdl, cavity].forEach((m) => {
             m.userData.onInteractiveClick = toggleOven;
             interactiveHitMeshes.push(m);
           });
@@ -1733,6 +2075,8 @@
             update(dt) {
               ovenState.cur += (ovenState.target - ovenState.cur) * (1 - Math.exp(-9 * dt));
               ovenPivot.rotation.z = ovenState.cur;
+              ovenPivot.visible = ovenState.cur > 0.04;
+              cavity.visible = ovenState.cur > 0.08;
             }
           });
 
@@ -1788,9 +2132,10 @@
           });
         })();
 
-        // Realistic Bathroom Fixtures (Toilets w/ clickable lid, Vanity Sinks, Shower/Tubs)
+        // Realistic Bathroom Fixtures (Porcelain Toilets w/ Torus Potty Seat + Lid, Vanity Sinks, Shower/Tubs)
         const porcMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.06 });
-        const basinDarkMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.15, metalness: 0.1 });
+        const bowlShadowMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4 });
+        const basinDarkMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.12, metalness: 0.15 });
 
         function addRealisticToilet(label, cx, cz, yaw = 0) {
           const g = new THREE.Group();
@@ -1798,28 +2143,41 @@
           g.rotation.y = yaw;
           interactiveGroup.add(g);
 
-          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.85, 16), porcMat);
-          base.position.set(0, 0.425, 0.14);
-          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.40, 0.55, 18), porcMat);
-          bowl.scale.set(0.86, 1, 1.12);
-          bowl.position.set(0, 1.05, 0.18);
-          const water = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.05, 14), basinDarkMat);
-          water.scale.set(0.84, 1, 1.08);
-          water.position.set(0, 1.25, 0.18);
-          const tank = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.25, 0.55), porcMat);
-          tank.position.set(0, 1.72, -0.52);
-          const tankLid = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.60), porcMat);
-          tankLid.position.set(0, 2.38, -0.52);
-          const flush = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), chromeMat);
-          flush.position.set(-0.46, 2.15, -0.22);
+          // Pedestal + sculpted oval bowl rim (sits cleanly above any 1.33ft placeholder block)
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 1.05, 18), porcMat);
+          base.position.set(0, 0.525, 0.18);
+          const bowlOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.40, 0.44, 20), porcMat);
+          bowlOuter.scale.set(0.86, 1, 1.14);
+          bowlOuter.position.set(0, 1.22, 0.22);
+          const bowlWell = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.28, 0.12, 18), bowlShadowMat);
+          bowlWell.scale.set(0.82, 1, 1.08);
+          bowlWell.position.set(0, 1.40, 0.24);
+          const water = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.05, 16), basinDarkMat);
+          water.scale.set(0.80, 1, 1.04);
+          water.position.set(0, 1.44, 0.24);
 
+          // Separate open-ring oval potty seat (Torus)
+          const seat = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.075, 12, 24), porcMat);
+          seat.rotation.x = Math.PI * 0.5;
+          seat.scale.set(0.84, 1.12, 0.65);
+          seat.position.set(0, 1.48, 0.22);
+
+          // Rear porcelain tank + beveled lid + chrome flush lever
+          const tank = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.28, 0.56), porcMat);
+          tank.position.set(0, 1.98, -0.46);
+          const tankLid = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.09, 0.62), porcMat);
+          tankLid.position.set(0, 2.66, -0.46);
+          const flush = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.06), chromeMat);
+          flush.position.set(-0.48, 2.42, -0.16);
+
+          // Clickable hinged toilet lid (lifts up to reveal oval potty seat & water)
           const lidPivot = new THREE.Group();
-          lidPivot.position.set(0, 1.35, -0.26);
-          const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.07, 18), porcMat);
-          lid.scale.set(0.86, 1, 1.12);
-          lid.position.set(0, 0.035, 0.44);
+          lidPivot.position.set(0, 1.54, -0.22);
+          const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 20), porcMat);
+          lid.scale.set(0.86, 1, 1.14);
+          lid.position.set(0, 0.03, 0.44);
           lidPivot.add(lid);
-          g.add(base, bowl, water, tank, tankLid, flush, lidPivot);
+          g.add(base, bowlOuter, bowlWell, water, seat, tank, tankLid, flush, lidPivot);
 
           const st = { open: false, cur: 0, target: 0 };
           const toggle = () => {
@@ -1827,7 +2185,7 @@
             st.target = st.open ? -1.48 : 0;
             showToast(`${label} Lid: ${st.open ? 'Open' : 'Closed'}`);
           };
-          [lid, bowl, tank].forEach((m) => {
+          [lid, seat, bowlOuter, tank].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
           });
@@ -1838,6 +2196,45 @@
             }
           });
         }
+
+        // Office Built-In Bookcase / Closet Detailing (replaces plain block at x=[50.75, 51.75], z=[-12.33, -5.25])
+        (() => {
+          const woodShelfMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.65 });
+          const recessBackMat = new THREE.MeshStandardMaterial({ color: 0xc8bfae, roughness: 0.78 });
+          const bookColors = [0x3b82f6, 0xef4444, 0x10b981, 0xf59e0b, 0x6366f1, 0xec4899].map(
+            (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })
+          );
+          const obRoot = new THREE.Group();
+          obRoot.position.set(51.77, 0, -8.79); // east face of Office built-in (length 7.08 ft along Z)
+          interactiveGroup.add(obRoot);
+
+          const spanZ = 6.90;
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.03, 6.75, spanZ), recessBackMat);
+          back.position.set(0.01, 3.45, 0);
+          obRoot.add(back);
+
+          // Vertical frame stiles
+          [-3.42, -1.14, 1.14, 3.42].forEach((zv) => {
+            const stile = new THREE.Mesh(new THREE.BoxGeometry(0.14, 6.85, 0.12), woodShelfMat);
+            stile.position.set(0.06, 3.45, zv);
+            obRoot.add(stile);
+          });
+
+          // 5 Shelf tiers + books + storage baskets
+          [0.20, 1.55, 2.85, 4.15, 5.45, 6.75].forEach((sy, sIdx) => {
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, spanZ), woodShelfMat);
+            shelf.position.set(0.06, sy, 0);
+            obRoot.add(shelf);
+            if (sIdx < 5 && sIdx > 0) {
+              for (let b = 0; b < 5; b++) {
+                const bh = 0.55 + ((sIdx * 3 + b) % 4) * 0.10;
+                const book = new THREE.Mesh(new THREE.BoxGeometry(0.12, bh, 0.16), bookColors[(sIdx + b) % bookColors.length]);
+                book.position.set(0.07, sy + 0.04 + bh * 0.5, -2.9 + b * 0.35 + (sIdx % 2) * 2.2);
+                obRoot.add(book);
+              }
+            }
+          });
+        })();
 
         function addRealisticVanitySink(cx, cz, yaw = 0) {
           const g = new THREE.Group();

@@ -30,6 +30,7 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
 1. **Hinged Doors (`addHingedDoor(label, x0, z0, x1, z1, swingSign, hingeAtEnd)`):**
    - Detect doorway spans from collinear `WALL_BOXES` gaps (`2.2–4.0 ft`).
    - Build a jamb-pivoted 3D door leaf (`height = 6.75 ft`, inset panel, lever handle) that smoothly rotates `0° ↔ ~86°` (`swingSign * Math.PI * 0.48`) when clicked.
+   - **Exterior Front Entry Door:** Set `swingSign` so the **Front Entry Door swings OUTWARD** onto the Covered Porch (matching its floor swing arc).
    - Draw a crisp **floor swing clearance arc** (`THREE.Line` quarter-circle + radial open-edge line at `y = 0.04 ft`) so users can visually judge door swing clearance in every room.
 2. **Sliding Glass Doors (`addSlidingDoor(label, x0, z0, x1, z1)`):**
    - Default for **4-Season Room** openings and **Rear Deck** patio openings (`5–6 ft` spans).
@@ -47,15 +48,19 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
 
 ## 4. Interactive Kitchen Appliances & Operational Stove
 
-1. **French-Door Refrigerator:** Mount left/right hinged stainless doors (`±1.42 rad`) + handles + cool-white interior glow panel over the built-in fridge front face; clicking toggles both doors open/closed.
-2. **Oven Door:** Mount a bottom-hinged stainless + glass oven door (`1.38 rad`) + warm amber interior cavity glow over the range front; clicking swings the oven door open/closed.
-3. **Operational Stove Burners:** Place 4 dark cast-iron burner grates on the cooktop (`y = 3.04 ft`) with concentric blue (`0x38bdf8`) + amber (`0xfbbf24`) flame cones; clicking toggles burners ON/OFF and animates subtle flame flicker in `animate()`.
+1. **French-Door Refrigerator & Pull-Out Freezer Drawer:** Mount left/right hinged stainless doors (`±1.42 rad`) + interior door bins + 3 glass shelves + 2 crisper bins stocked with colorful 3D groceries revealed **only once `state.cur > 0.45`** (so groceries never clip through the doors right before closing); add a full-width bottom freezer drawer (`+1.45 ft` slide, `freezerContents.visible = fState.cur > 0.20`) revealing an ice bin, ice cream, and frozen food boxes.
+2. **Handle-Matched Single/Double Cabinets & Sliding Drawers (Zero Duplicate Doors):**
+   - **Always inspect handle/pull clusters in `model_data.js`** (`[188, 194, 202]`) before placing cabinet doors: separate horizontal **top sliding drawers** (`y ~ 2.46 ft`) from vertical **bottom single doors** (`y ~ 1.16 ft`, hinge placed on the side *opposite* the handle), and only use double doors when two opposing handles share a single cabinet span.
+   - **Never render duplicate closed doors over static `Home_Proposed` cabinets:** keep an invisible click hitbox (`visible: false`) when closed (`piv.visible = cur > 0.04`), and place the open interior backing at `z = +0.02 ft` in front of the static face (`contents.visible = cur > 0.20`) so shelves/groceries never z-fight or float behind the static cabinet.
+3. **Oven Door (Aligned Directly Under Cooktop):** Position `ovenRoot` at the exact `x`/`z` of `Kitchen_Range_Cooktop` (not adjacent cabinets), using an invisible hitbox when closed (`ovenPivot.visible = cur > 0.04`) and swinging down with a warm cavity glow when opened.
+4. **Operational Stove Burners:** Place 4 dark cast-iron burner grates on the cooktop (`y = 3.04 ft`) with concentric blue (`0x38bdf8`) + amber (`0xfbbf24`) flame cones; clicking toggles burners ON/OFF and animates subtle flame flicker in `animate()`.
 
 ---
 
-## 5. Realistic Bathroom Fixtures
+## 5. Realistic Bathroom & Built-In Closet Fixtures
 
-Replace or overlay coarse white box placeholders in every bathroom and powder room (`Bath #1`, `Bath #2`, `Powder Rm`) with realistic procedural geometry:
-- **Porcelain Toilet (`addRealisticToilet`):** Sculpted pedestal base, tapered oval bowl with water basin, rear tank + lid + chrome flush lever, and a **clickable hinged seat/lid** (`0° ↔ -85°`).
+Replace or overlay coarse white box placeholders in every bathroom, powder room, and built-in closet/bookcase with realistic procedural geometry:
+- **Porcelain Toilet (`addRealisticToilet`):** Sculpted pedestal base, tapered oval bowl positioned cleanly above any `1.33 ft` placeholder block with a recessed dark bowl well & visible blue water, **separate torus-ring oval potty seat**, rear tank + beveled lid + chrome flush lever, and a **clickable hinged lid** (`0° ↔ -85°`).
 - **Vanity Sink (`addRealisticVanitySink`):** Undermount porcelain rim + basin, chrome gooseneck faucet, and wall-mounted mirror.
 - **Shower / Tub (`addRealisticShowerTub`):** Recessed basin, chrome drain, vertical shower riser + showerhead cone, and frameless tempered glass screen.
+- **Built-In Office Bookcase / Closets:** Overlay any solid `WALL_BOXES` built-in shelf block (e.g., Office `BLK-IN BOOKSHELVES`) with recessed backing, vertical stiles, multi-tier shelves, and books/bins so no built-in reads as a blank block.
