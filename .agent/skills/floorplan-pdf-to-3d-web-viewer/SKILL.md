@@ -107,7 +107,7 @@ Establish a single canonical architectural coordinate system in **inches** befor
   - Interior partitions: `INT_T = 4.5"`.
   - Floor / porch / deck slabs: `z = -6.0"..0.0"` (`6"` slab thickness flush at `Z = 0` interior finished floor).
 - **Opening Extraction Rules:**
-  - **Doors & Walkthrough Cased Openings:** Model as open walkthrough spans `sill_z = 0"`, `head_z = 80.0"` (`6'-8"`, or `84.0"` for cased beams/arches) with solid wall headers overhead (`head_z..CEILING_H`) and `is_window = false`. Leaving doors open ensures unobstructed first-person walkthrough navigation and clean collision extraction.
+  - **Doors & Walkthrough Cased Openings:** Model as open walkthrough spans `sill_z = 0"`, `head_z = 80.0"` (`6'-8"`, or `84.0"` for cased beams/arches) with solid wall headers overhead (`head_z..CEILING_H`) and `is_window = false`. Leaving structural openings clear ensures unobstructed first-person walkthrough navigation and clean collision extraction; if the plan includes a **4-Season Room** (or deck patio opening), add a **sliding glass door** by default.
   - **Windows:** Record `[span_start, span_end, sill_z, head_z, is_window = true]`. Typical sill heights: `24"`–`30"` living/bedrooms, `36"` baths/closets, `42"` above kitchen counters; typical head height `82"`. Render recessed translucent glass (`alpha ~ 0.32`) plus a `1.5"` dark mullion perimeter frame.
 
 ---

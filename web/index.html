@@ -1314,45 +1314,46 @@
       // Interior Recessed Ceiling Lights (warm 2800K, fade on at dusk/night)
       const recessedLightsGroup = new THREE.Group();
       recessedLightsGroup.name = 'Recessed_Lights';
-      recessedLightsGroup.visible = false;
+      recessedLightsGroup.visible = true;
       scene.add(recessedLightsGroup);
+
+      const interactiveGroup = new THREE.Group();
+      interactiveGroup.name = 'Interactive_Fixtures';
+      scene.add(interactiveGroup);
+      const interactiveHitMeshes = [];
+      const animatedFixtures = []; // { update(dt, elapsed) }
 
       const recessedTrimMat = new THREE.MeshStandardMaterial({
         color: 0xd8dee6,
         roughness: 0.55,
         metalness: 0.15
       });
-      const recessedGlowMat = new THREE.MeshStandardMaterial({
-        color: 0xfff1d6,
-        emissive: 0xffcf86,
-        emissiveIntensity: 0,
-        roughness: 0.25
-      });
-      const recessedTrimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16);
-      const recessedBulbGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16);
+      const recessedTrimGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16);
+      const recessedBulbGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16);
 
-      // Fixture positions in architectural inches [xIn, yIn, zFt, hasPointLight, intensity, distance]
+      // Fixture positions in architectural inches [xIn, yIn, zFt, hasPointLight, intensity, distance, label]
       const RECESSED_LIGHT_DEFS = [
-        [330, 85,  7.92, true,  1.45, 28], // Living Room
-        [270, 115, 7.92, false, 0,    0],  // Living Room West
-        [392, 395, 7.92, true,  1.50, 24], // Kitchen
-        [365, 345, 7.92, false, 0,    0],  // Kitchen Island
-        [363, 250, 7.92, true,  1.35, 22], // Dining
-        [660, 380, 7.92, true,  1.45, 26], // Master Suite
-        [704, 236, 7.92, false, 0,    0],  // Master W.I.C.
-        [60,  235, 7.92, true,  1.35, 24], // Bedroom #1
-        [82,  85,  7.92, true,  1.35, 24], // Bedroom #2
-        [192, 270, 7.92, false, 0,    0],  // Bath #1
-        [164, 378, 7.92, true,  1.30, 22], // 4-Season Room
-        [508, 382, 7.92, false, 0,    0],  // Pantry
-        [685, 112, 7.92, true,  1.35, 24], // Office
-        [534, 155, 7.92, true,  1.35, 24], // Foyer / Hall / Bath #2
-        [548, 256, 7.92, false, 0,    0],  // Bath #2
-        [476, 112, 7.92, false, 0,    0],  // Powder Rm
-        [538, 33,  7.75, true,  1.25, 18]  // Covered Porch
+        [330, 85,  7.92, true,  1.45, 28, 'Living Room'],
+        [270, 115, 7.92, true,  0.95, 18, 'Living Room West'],
+        [392, 395, 7.92, true,  1.50, 24, 'Kitchen'],
+        [365, 345, 7.92, true,  0.95, 18, 'Kitchen Island'],
+        [363, 250, 7.92, true,  1.35, 22, 'Dining'],
+        [660, 380, 7.92, true,  1.45, 26, 'Master Suite'],
+        [704, 236, 7.92, true,  0.95, 16, 'Master W.I.C.'],
+        [60,  235, 7.92, true,  1.35, 24, 'Bedroom #1'],
+        [82,  85,  7.92, true,  1.35, 24, 'Bedroom #2'],
+        [192, 270, 7.92, true,  0.95, 16, 'Bath #1'],
+        [164, 378, 7.92, true,  1.30, 22, '4-Season Room'],
+        [508, 382, 7.92, true,  0.95, 16, 'Pantry'],
+        [685, 112, 7.92, true,  1.35, 24, 'Office'],
+        [534, 155, 7.92, true,  1.35, 24, 'Foyer / Hall'],
+        [548, 256, 7.92, true,  0.95, 16, 'Bath #2'],
+        [476, 112, 7.92, true,  0.90, 14, 'Powder Rm'],
+        [538, 33,  7.75, true,  1.25, 18, 'Covered Porch']
       ];
 
-      const recessedPointLights = [];
+      const recessedLightItems = [];
+      let lastRecessFactor = 0;
       const beamCanvas = document.createElement('canvas');
       beamCanvas.width = 1;
       beamCanvas.height = 64;
@@ -1366,39 +1367,69 @@
       const beamAlphaTex = new THREE.CanvasTexture(beamCanvas);
 
       const recessedBeamGeo = new THREE.CylinderGeometry(0.20, 0.72, 1.5, 16, 1, true);
-      const recessedBeamMat = new THREE.MeshBasicMaterial({
-        color: 0xffdf9e,
-        alphaMap: beamAlphaTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide
-      });
 
-      RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance]) => {
+      function syncRecessedItem(item) {
+        const eff = item.manualState === true ? 1.0 : (item.manualState === false ? 0.0 : lastRecessFactor);
+        item.glowMat.emissiveIntensity = 1.25 * eff;
+        item.glowMat.color.setHex(eff > 0.05 ? 0xfff1d6 : 0xb8c0cc);
+        item.beamMat.opacity = 0.02 * eff;
+        item.beam.visible = eff > 0.01;
+        if (item.light) item.light.intensity = item.baseIntensity * eff;
+      }
+
+      RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance, label]) => {
         const wx = xIn / 12;
         const wz = -yIn / 12;
+
+        const glowMat = new THREE.MeshStandardMaterial({
+          color: 0xb8c0cc,
+          emissive: 0xffcf86,
+          emissiveIntensity: 0,
+          roughness: 0.25
+        });
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: 0xffdf9e,
+          alphaMap: beamAlphaTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide
+        });
 
         const trim = new THREE.Mesh(recessedTrimGeo, recessedTrimMat);
         trim.position.set(wx, zFt, wz);
         recessedLightsGroup.add(trim);
 
-        const bulb = new THREE.Mesh(recessedBulbGeo, recessedGlowMat);
+        const bulb = new THREE.Mesh(recessedBulbGeo, glowMat);
         bulb.position.set(wx, zFt - 0.01, wz);
         recessedLightsGroup.add(bulb);
 
-        const beam = new THREE.Mesh(recessedBeamGeo, recessedBeamMat);
+        const beam = new THREE.Mesh(recessedBeamGeo, beamMat);
         beam.position.set(wx, zFt - 0.76, wz);
+        beam.visible = false;
         recessedLightsGroup.add(beam);
 
+        let pt = null;
         if (hasLight) {
-          const pt = new THREE.PointLight(0xffd28a, 0, distance, 1.7);
+          pt = new THREE.PointLight(0xffd28a, 0, distance, 1.7);
           pt.position.set(wx, zFt - 0.55, wz);
           pt.castShadow = false;
           recessedLightsGroup.add(pt);
-          recessedPointLights.push({ light: pt, baseIntensity });
         }
+
+        const item = { light: pt, baseIntensity, glowMat, beamMat, beam, manualState: null, label };
+        recessedLightItems.push(item);
+
+        const toggleLight = () => {
+          const curOn = item.manualState === true || (item.manualState === null && lastRecessFactor > 0.25);
+          item.manualState = !curOn;
+          syncRecessedItem(item);
+          showToast(`${label} Light: ${item.manualState ? 'ON' : 'OFF'}`);
+        };
+        trim.userData.onInteractiveClick = toggleLight;
+        bulb.userData.onInteractiveClick = toggleLight;
+        interactiveHitMeshes.push(trim, bulb);
       });
 
       const DAY_SKY = new THREE.Color(0xd9e1ea);
@@ -1452,13 +1483,10 @@
         hemi.intensity = THREE.MathUtils.lerp(0.72, 0.15, nightFactor);
         fill.intensity = THREE.MathUtils.lerp(0.28, 0.05, nightFactor);
 
-        // Interior recessed lights
-        recessedLightsGroup.visible = recessFactor > 0.01;
-        recessedGlowMat.emissiveIntensity = 1.2 * recessFactor;
-        recessedBeamMat.opacity = 0.018 * recessFactor;
-        for (let i = 0; i < recessedPointLights.length; i++) {
-          const item = recessedPointLights[i];
-          item.light.intensity = item.baseIntensity * recessFactor;
+        // Interior recessed lights (respects individual manual clicks)
+        lastRecessFactor = recessFactor;
+        for (let i = 0; i < recessedLightItems.length; i++) {
+          syncRecessedItem(recessedLightItems[i]);
         }
 
         const hour = 6 + (deg / 180) * 12;
@@ -1471,6 +1499,401 @@
         document.getElementById('sun-label').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}${phase}`;
       }
       updateSun(62);
+
+      // ==================== Interactive Doors, Appliances & Realistic Bath Fixtures ====================
+      (() => {
+        const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.55, metalness: 0.05 });
+        const doorPanelMat = new THREE.MeshStandardMaterial({ color: 0xe4dfd4, roughness: 0.65 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xc8a96e, roughness: 0.28, metalness: 0.85 });
+        const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd4dae0, roughness: 0.2, metalness: 0.88 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ed4f0, transparent: true, opacity: 0.34, roughness: 0.1, metalness: 0.1 });
+        const frameDarkMat = new THREE.MeshStandardMaterial({ color: 0x3a404a, roughness: 0.45, metalness: 0.5 });
+        const swingArcMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.72 });
+
+        function addHingedDoor(label, x0, z0, x1, z1, swingSign = 1, hingeAtEnd = false) {
+          const dx = x1 - x0, dz = z1 - z0;
+          const width = Math.hypot(dx, dz);
+          const baseAngle = Math.atan2(-dz, dx);
+          const hx = hingeAtEnd ? x1 : x0;
+          const hz = hingeAtEnd ? z1 : z0;
+          const dirSign = hingeAtEnd ? -1 : 1;
+
+          const pivot = new THREE.Group();
+          pivot.position.set(hx, 0, hz);
+          pivot.rotation.y = baseAngle;
+          interactiveGroup.add(pivot);
+
+          const h = 6.75;
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, h, 0.14), doorLeafMat);
+          leaf.position.set(dirSign * width * 0.5, h * 0.5, 0);
+          leaf.castShadow = true;
+          leaf.receiveShadow = true;
+          pivot.add(leaf);
+
+          const inset = new THREE.Mesh(new THREE.BoxGeometry(width * 0.76, h * 0.78, 0.17), doorPanelMat);
+          inset.position.copy(leaf.position);
+          pivot.add(inset);
+
+          const knob = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.28), handleMat);
+          knob.position.set(dirSign * (width - 0.26), 3.15, 0);
+          pivot.add(knob);
+
+          // Floor 90-degree swing clearance arc
+          const arcPts = [];
+          const segs = 22;
+          const closedAng = hingeAtEnd ? baseAngle + Math.PI : baseAngle;
+          const openAng = closedAng + swingSign * (Math.PI * 0.48);
+          for (let i = 0; i <= segs; i++) {
+            const a = closedAng + (openAng - closedAng) * (i / segs);
+            arcPts.push(hx + Math.cos(a) * width, 0.04, hz - Math.sin(a) * width);
+          }
+          arcPts.push(hx + Math.cos(openAng) * width, 0.04, hz - Math.sin(openAng) * width, hx, 0.04, hz);
+          const arcGeo = new THREE.BufferGeometry();
+          arcGeo.setAttribute('position', new THREE.Float32BufferAttribute(arcPts, 3));
+          interactiveGroup.add(new THREE.Line(arcGeo, swingArcMat));
+
+          const state = { open: false, cur: 0, target: 0 };
+          const toggle = () => {
+            state.open = !state.open;
+            state.target = state.open ? swingSign * (Math.PI * 0.48) : 0;
+            showToast(`${label}: ${state.open ? 'Open' : 'Closed'}`);
+          };
+          leaf.userData.onInteractiveClick = toggle;
+          inset.userData.onInteractiveClick = toggle;
+          knob.userData.onInteractiveClick = toggle;
+          interactiveHitMeshes.push(leaf, inset, knob);
+
+          animatedFixtures.push({
+            update(dt) {
+              state.cur += (state.target - state.cur) * (1 - Math.exp(-10 * dt));
+              pivot.rotation.y = baseAngle + state.cur;
+            }
+          });
+        }
+
+        function addSlidingDoor(label, x0, z0, x1, z1) {
+          const dx = x1 - x0, dz = z1 - z0;
+          const width = Math.hypot(dx, dz);
+          const baseAngle = Math.atan2(-dz, dx);
+          const root = new THREE.Group();
+          root.position.set(x0, 0, z0);
+          root.rotation.y = baseAngle;
+          interactiveGroup.add(root);
+
+          const h = 6.75;
+          const panelW = width * 0.52;
+          const track = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, 0.28), frameDarkMat);
+          track.position.set(width * 0.5, 0.03, 0);
+          root.add(track);
+
+          const makePanel = (cx, cz) => {
+            const g = new THREE.Group();
+            g.position.set(cx, 0, cz);
+            const pane = new THREE.Mesh(new THREE.BoxGeometry(panelW - 0.16, h - 0.24, 0.05), glassMat);
+            pane.position.y = h * 0.5;
+            g.add(pane);
+            const topR = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.14, 0.1), frameDarkMat);
+            topR.position.y = h - 0.07;
+            const botR = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.14, 0.1), frameDarkMat);
+            botR.position.y = 0.07;
+            const lStile = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.1), frameDarkMat);
+            lStile.position.set(-panelW * 0.5 + 0.06, h * 0.5, 0);
+            const rStile = new THREE.Mesh(new THREE.BoxGeometry(0.12, h, 0.1), frameDarkMat);
+            rStile.position.set(panelW * 0.5 - 0.06, h * 0.5, 0);
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.16), chromeMat);
+            bar.position.set(panelW * 0.5 - 0.22, 3.2, 0);
+            g.add(topR, botR, lStile, rStile, bar);
+            root.add(g);
+            return { g, pane, lStile, rStile, bar };
+          };
+
+          const fixed = makePanel(panelW * 0.5, -0.06);
+          const slider = makePanel(width - panelW * 0.5, 0.06);
+
+          const state = { open: false, cur: 0, target: 0 };
+          const slideDist = width * 0.44;
+          const toggle = () => {
+            state.open = !state.open;
+            state.target = state.open ? -slideDist : 0;
+            showToast(`${label}: ${state.open ? 'Slid Open' : 'Closed'}`);
+          };
+          [fixed.pane, fixed.lStile, fixed.rStile, slider.pane, slider.lStile, slider.rStile, slider.bar].forEach((m) => {
+            m.userData.onInteractiveClick = toggle;
+            interactiveHitMeshes.push(m);
+          });
+
+          animatedFixtures.push({
+            update(dt) {
+              state.cur += (state.target - state.cur) * (1 - Math.exp(-9 * dt));
+              slider.g.position.x = (width - panelW * 0.5) + state.cur;
+            }
+          });
+        }
+
+        // Hinged Doors + Floor Swing Arcs
+        addHingedDoor('Front Entry Door',    43.17, -5.00, 46.17, -5.00,  1, false);
+        addHingedDoor('Powder Room Door',    41.31, -12.83, 41.31, -9.83, -1, false);
+        addHingedDoor('Office Door',         51.00, -13.81, 54.00, -13.81, -1, false);
+        addHingedDoor('Master Suite Door',   50.75, -25.50, 54.25, -25.50,  1, false);
+        addHingedDoor('Master W.I.C. Door',  54.44, -22.67, 54.44, -19.67,  1, false);
+        addHingedDoor('Bath #2 Door',        50.56, -21.17, 50.56, -18.50, -1, false);
+        addHingedDoor('Bath #1 Door',        13.17, -17.27, 15.67, -17.27,  1, false);
+        addHingedDoor('Bedroom #1 Door',     10.50, -13.81, 13.33, -13.81,  1, false);
+
+        // 4-Season Room & Rear Deck Sliding Glass Doors
+        addSlidingDoor('4-Season Sliding Door',  18.92, -34.50, 18.92, -28.50);
+        addSlidingDoor('Rear Deck Sliding Door', 20.58, -37.50, 25.92, -37.50);
+
+        // Kitchen French-Door Fridge (x=[26.50, 29.50], z=-34.73, facing +Z)
+        (() => {
+          const ssMat = new THREE.MeshStandardMaterial({ color: 0xc9d1da, roughness: 0.28, metalness: 0.78 });
+          const innerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0xbae6fd, emissiveIntensity: 0 });
+          const fridgeRoot = new THREE.Group();
+          fridgeRoot.position.set(28.0, 0, -34.73);
+          interactiveGroup.add(fridgeRoot);
+
+          const backGlow = new THREE.Mesh(new THREE.BoxGeometry(2.7, 3.6, 0.08), innerMat);
+          backGlow.position.set(0, 3.9, 0.01);
+          fridgeRoot.add(backGlow);
+
+          const leftPivot = new THREE.Group();
+          leftPivot.position.set(-1.46, 0, 0.08);
+          const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.85, 0.12), ssMat);
+          leftDoor.position.set(0.72, 3.95, 0);
+          const leftHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
+          leftHdl.position.set(1.28, 3.9, 0.12);
+          leftPivot.add(leftDoor, leftHdl);
+          fridgeRoot.add(leftPivot);
+
+          const rightPivot = new THREE.Group();
+          rightPivot.position.set(1.46, 0, 0.08);
+          const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.85, 0.12), ssMat);
+          rightDoor.position.set(-0.72, 3.95, 0);
+          const rightHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
+          rightHdl.position.set(-1.28, 3.9, 0.12);
+          rightPivot.add(rightDoor, rightHdl);
+          fridgeRoot.add(rightPivot);
+
+          const state = { open: false, cur: 0, target: 0 };
+          const toggle = () => {
+            state.open = !state.open;
+            state.target = state.open ? 1.42 : 0;
+            innerMat.emissiveIntensity = state.open ? 0.85 : 0;
+            showToast(`Refrigerator: ${state.open ? 'Open' : 'Closed'}`);
+          };
+          [leftDoor, leftHdl, rightDoor, rightHdl, backGlow].forEach((m) => {
+            m.userData.onInteractiveClick = toggle;
+            interactiveHitMeshes.push(m);
+          });
+          animatedFixtures.push({
+            update(dt) {
+              state.cur += (state.target - state.cur) * (1 - Math.exp(-9 * dt));
+              leftPivot.rotation.y = -state.cur;
+              rightPivot.rotation.y = state.cur;
+            }
+          });
+        })();
+
+        // Kitchen Range: Openable Oven Door + Operational Stove Burners w/ Flame
+        (() => {
+          const ovenInnerMat = new THREE.MeshStandardMaterial({ color: 0x2a2420, emissive: 0xff9233, emissiveIntensity: 0 });
+          const ovenFrameMat = new THREE.MeshStandardMaterial({ color: 0x383e47, roughness: 0.35, metalness: 0.65 });
+          const ovenRoot = new THREE.Group();
+          ovenRoot.position.set(37.80, 0, -32.05);
+          interactiveGroup.add(ovenRoot);
+
+          const cavity = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.65, 2.2), ovenInnerMat);
+          cavity.position.set(0.02, 1.4, 0);
+          ovenRoot.add(cavity);
+
+          const ovenPivot = new THREE.Group();
+          ovenPivot.position.set(-0.04, 0.52, 0);
+          const ovenDoor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.75, 2.35), ovenFrameMat);
+          ovenDoor.position.set(0, 0.875, 0);
+          const ovenGlass = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 1.65), glassMat);
+          ovenGlass.position.set(0, 0.92, 0);
+          const ovenHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 10), chromeMat);
+          ovenHdl.rotation.x = Math.PI * 0.5;
+          ovenHdl.position.set(-0.1, 1.62, 0);
+          ovenPivot.add(ovenDoor, ovenGlass, ovenHdl);
+          ovenRoot.add(ovenPivot);
+
+          const ovenState = { open: false, cur: 0, target: 0 };
+          const toggleOven = () => {
+            ovenState.open = !ovenState.open;
+            ovenState.target = ovenState.open ? 1.38 : 0;
+            ovenInnerMat.emissiveIntensity = ovenState.open ? 0.9 : 0;
+            showToast(`Oven Door: ${ovenState.open ? 'Open' : 'Closed'}`);
+          };
+          [ovenDoor, ovenGlass, ovenHdl, cavity].forEach((m) => {
+            m.userData.onInteractiveClick = toggleOven;
+            interactiveHitMeshes.push(m);
+          });
+          animatedFixtures.push({
+            update(dt) {
+              ovenState.cur += (ovenState.target - ovenState.cur) * (1 - Math.exp(-9 * dt));
+              ovenPivot.rotation.z = ovenState.cur;
+            }
+          });
+
+          // Operational Stove Burners + Animated Gas Flames (at Kitchen_Range_Cooktop)
+          const stoveRoot = new THREE.Group();
+          stoveRoot.position.set(38.96, 3.04, -30.75);
+          interactiveGroup.add(stoveRoot);
+
+          const grateMat = new THREE.MeshStandardMaterial({ color: 0x1f242b, roughness: 0.7, metalness: 0.4 });
+          const flameBlueMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 });
+          const flameTipMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85 });
+          const burnerHit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.16, 2.5), new THREE.MeshBasicMaterial({ visible: false }));
+          stoveRoot.add(burnerHit);
+
+          const flameMeshes = [];
+          [[-0.45, -0.55], [0.45, -0.55], [-0.45, 0.55], [0.45, 0.55]].forEach(([bx, bz]) => {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 8, 18), grateMat);
+            ring.rotation.x = Math.PI * 0.5;
+            ring.position.set(bx, 0.03, bz);
+            stoveRoot.add(ring);
+
+            const fGroup = new THREE.Group();
+            fGroup.position.set(bx, 0.04, bz);
+            fGroup.visible = false;
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2;
+              const cone = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 6), flameBlueMat);
+              cone.position.set(Math.cos(ang) * 0.16, 0.06, Math.sin(ang) * 0.16);
+              const tip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 6), flameTipMat);
+              tip.position.set(Math.cos(ang) * 0.16, 0.12, Math.sin(ang) * 0.16);
+              fGroup.add(cone, tip);
+            }
+            stoveRoot.add(fGroup);
+            flameMeshes.push(fGroup);
+          });
+
+          let stoveOn = false;
+          const toggleStove = () => {
+            stoveOn = !stoveOn;
+            flameMeshes.forEach((fg) => { fg.visible = stoveOn; });
+            showToast(`Stove Burners: ${stoveOn ? 'ON' : 'OFF'}`);
+          };
+          burnerHit.userData.onInteractiveClick = toggleStove;
+          interactiveHitMeshes.push(burnerHit);
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!stoveOn) return;
+              flameMeshes.forEach((fg, idx) => {
+                const s = 0.92 + Math.sin(elapsed * 18 + idx * 1.7) * 0.14;
+                fg.scale.set(1, s, 1);
+              });
+            }
+          });
+        })();
+
+        // Realistic Bathroom Fixtures (Toilets w/ clickable lid, Vanity Sinks, Shower/Tubs)
+        const porcMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.06 });
+        const basinDarkMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.15, metalness: 0.1 });
+
+        function addRealisticToilet(label, cx, cz, yaw = 0) {
+          const g = new THREE.Group();
+          g.position.set(cx, 0, cz);
+          g.rotation.y = yaw;
+          interactiveGroup.add(g);
+
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.85, 16), porcMat);
+          base.position.set(0, 0.425, 0.14);
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.40, 0.55, 18), porcMat);
+          bowl.scale.set(0.86, 1, 1.12);
+          bowl.position.set(0, 1.05, 0.18);
+          const water = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.05, 14), basinDarkMat);
+          water.scale.set(0.84, 1, 1.08);
+          water.position.set(0, 1.25, 0.18);
+          const tank = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.25, 0.55), porcMat);
+          tank.position.set(0, 1.72, -0.52);
+          const tankLid = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.60), porcMat);
+          tankLid.position.set(0, 2.38, -0.52);
+          const flush = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.06), chromeMat);
+          flush.position.set(-0.46, 2.15, -0.22);
+
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(0, 1.35, -0.26);
+          const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.07, 18), porcMat);
+          lid.scale.set(0.86, 1, 1.12);
+          lid.position.set(0, 0.035, 0.44);
+          lidPivot.add(lid);
+          g.add(base, bowl, water, tank, tankLid, flush, lidPivot);
+
+          const st = { open: false, cur: 0, target: 0 };
+          const toggle = () => {
+            st.open = !st.open;
+            st.target = st.open ? -1.48 : 0;
+            showToast(`${label} Lid: ${st.open ? 'Open' : 'Closed'}`);
+          };
+          [lid, bowl, tank].forEach((m) => {
+            m.userData.onInteractiveClick = toggle;
+            interactiveHitMeshes.push(m);
+          });
+          animatedFixtures.push({
+            update(dt) {
+              st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
+              lidPivot.rotation.x = st.cur;
+            }
+          });
+        }
+
+        function addRealisticVanitySink(cx, cz, yaw = 0) {
+          const g = new THREE.Group();
+          g.position.set(cx, 0, cz);
+          g.rotation.y = yaw;
+          interactiveGroup.add(g);
+
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 10, 20), porcMat);
+          rim.rotation.x = Math.PI * 0.5;
+          rim.scale.set(1.2, 0.85, 1);
+          rim.position.set(0, 2.70, 0.05);
+          const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.36, 0.08, 18), basinDarkMat);
+          basin.scale.set(1.15, 1, 0.82);
+          basin.position.set(0, 2.66, 0.05);
+          const spoutPost = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.45, 10), chromeMat);
+          spoutPost.position.set(0, 2.90, -0.38);
+          const spoutArm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10), chromeMat);
+          spoutArm.rotation.x = Math.PI * 0.42;
+          spoutArm.position.set(0, 3.08, -0.24);
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xcbe4f5, roughness: 0.08, metalness: 0.75 }));
+          mirror.position.set(0, 4.6, -0.58);
+          g.add(rim, basin, spoutPost, spoutArm, mirror);
+        }
+
+        function addRealisticShowerTub(cx, cz, len, wid, yaw = 0, isTub = true) {
+          const g = new THREE.Group();
+          g.position.set(cx, 0, cz);
+          g.rotation.y = yaw;
+          interactiveGroup.add(g);
+
+          const basin = new THREE.Mesh(new THREE.BoxGeometry(len - 0.35, 0.06, wid - 0.35), basinDarkMat);
+          basin.position.set(0, isTub ? 1.48 : 0.14, 0);
+          const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 12), chromeMat);
+          drain.position.set(-len * 0.35, isTub ? 1.49 : 0.15, 0);
+          const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 4.8, 8), chromeMat);
+          riser.position.set(-len * 0.45, 4.0, 0);
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 12), chromeMat);
+          head.rotation.z = -Math.PI * 0.25;
+          head.position.set(-len * 0.45 + 0.22, 6.2, 0);
+          const glassScreen = new THREE.Mesh(new THREE.BoxGeometry(len * 0.55, 5.2, 0.05), glassMat);
+          glassScreen.position.set(-len * 0.18, 4.1, wid * 0.48);
+          g.add(basin, drain, riser, head, glassScreen);
+        }
+
+        // Powder Rm (Toilet + Vanity)
+        addRealisticToilet('Powder Rm Toilet', 39.67, -12.46, 0);
+        addRealisticVanitySink(39.67, -6.08, Math.PI);
+        // Bath #1 (Toilet + Vanity + Tub/Shower)
+        addRealisticToilet('Bath #1 Toilet', 13.75, -24.10, 0);
+        addRealisticVanitySink(13.58, -21.90, Math.PI * 0.5);
+        addRealisticShowerTub(18.17, -22.58, 5.10, 2.45, Math.PI * 0.5, true);
+        // Bath #2 (Toilet + Vanity + Walk-in Shower)
+        addRealisticToilet('Bath #2 Toilet', 48.67, -18.70, Math.PI);
+        addRealisticVanitySink(48.58, -24.33, 0);
+        addRealisticShowerTub(42.33, -20.08, 4.90, 2.90, Math.PI * 0.5, false);
+      })();
       const structWallEdgeMat = edgeMat.clone();
       structWallEdgeMat.clippingPlanes = [backClipPlane];
       let showEdges = true;
@@ -3375,6 +3798,13 @@
         if (mode === 'edit') {
           const hover = raycastFurniture(e.clientX, e.clientY);
           renderer.domElement.style.cursor = hover ? 'grab' : 'default';
+        } else if (mode === 'orbit' && interactiveHitMeshes.length) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const ih = raycaster.intersectObjects(interactiveHitMeshes, false);
+          renderer.domElement.style.cursor = ih.length ? 'pointer' : 'default';
         }
       });
 
@@ -3419,12 +3849,21 @@
           }
         } else if (!isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0 && mode === 'cost') {
           handleCostCanvasClick(e.clientX, e.clientY);
-        } else if (!isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0 && (mode === 'edit' || mode === 'orbit')) {
-          const hit = raycastFurniture(e.clientX, e.clientY);
-          if (hit && hit.object.userData.furnitureRoot) {
-            selectFurniture(hit.object.userData.furnitureRoot);
-          } else if (mode === 'edit') {
-            selectFurniture(null);
+        } else if (!isCancel && !hadMulti && draggingCamera && !movedBeyondClick && e.button === 0 && (mode === 'edit' || mode === 'orbit' || mode === 'walk')) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, camera);
+          const iHits = raycaster.intersectObjects(interactiveHitMeshes, false);
+          if (iHits.length && iHits[0].object.userData.onInteractiveClick) {
+            iHits[0].object.userData.onInteractiveClick();
+          } else if (mode === 'edit' || mode === 'orbit') {
+            const hit = raycastFurniture(e.clientX, e.clientY);
+            if (hit && hit.object.userData.furnitureRoot) {
+              selectFurniture(hit.object.userData.furnitureRoot);
+            } else if (mode === 'edit') {
+              selectFurniture(null);
+            }
           }
         }
         draggingCamera = false;
@@ -4844,6 +5283,10 @@
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+        for (let i = 0; i < animatedFixtures.length; i++) {
+          animatedFixtures[i].update(dt, elapsed);
+        }
 
         if (mode === 'walk') {
           if (tourActive) {
