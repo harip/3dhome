@@ -31,10 +31,13 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
    - Detect doorway spans from collinear `WALL_BOXES` gaps (`2.2–4.0 ft`).
    - Build a jamb-pivoted 3D door leaf (`height = 6.75 ft`, inset panel, lever handle) that smoothly rotates `0° ↔ ~86°` (`swingSign * Math.PI * 0.48`) when clicked.
    - **Exterior Front Entry Door:** Set `swingSign` so the **Front Entry Door swings OUTWARD** onto the Covered Porch (matching its floor swing arc).
+   - **Static Door-Sweep Clearance Gate:** Verify every hinged door's `0° → 86°` arc against `wallBoxes`, non-rug furniture (`height > 0.2 ft`), and bath fixtures. In tight rooms (powder rooms, small baths, offices with built-in shelving), flip the hinge jamb (`hingeAtEnd = true`) or swing outward into an adjacent foyer/hall vestibule rather than colliding with toilets or bookcases.
    - Draw a crisp **floor swing clearance arc** (`THREE.Line` quarter-circle + radial open-edge line at `y = 0.04 ft`) so users can visually judge door swing clearance in every room.
 2. **Sliding Glass Doors (`addSlidingDoor(label, x0, z0, x1, z1)`):**
    - Default for **4-Season Room** openings and **Rear Deck** patio openings (`5–6 ft` spans).
    - Render twin aluminum-framed translucent glass panels (`1` fixed + `1` sliding) on a floor track sill; clicking slides the active panel `~44%` along the track.
+3. **Bypass Closet Doors (`addBypassClosetDoors`):**
+   - For narrow recessed bedroom closet openings (`3–4 ft` wall spans), use twin wood/shaker bypass panels sliding inside the jamb so closet doors never collide with nearby beds, nightstands, or dressers.
 
 ---
 
@@ -60,7 +63,7 @@ Use this separate skill when adding clickable, animated doors, lighting, kitchen
 ## 5. Realistic Bathroom & Built-In Closet Fixtures
 
 Replace or overlay coarse white box placeholders in every bathroom, powder room, and built-in closet/bookcase with realistic procedural geometry:
-- **Porcelain Toilet (`addRealisticToilet`):** Sculpted pedestal base, tapered oval bowl positioned cleanly above any `1.33 ft` placeholder block with a recessed dark bowl well & visible blue water, **separate torus-ring oval potty seat**, rear tank + beveled lid + chrome flush lever, and a **clickable hinged lid** (`0° ↔ -85°`).
-- **Vanity Sink (`addRealisticVanitySink`):** Undermount porcelain rim + basin, chrome gooseneck faucet, and wall-mounted mirror.
-- **Shower / Tub (`addRealisticShowerTub`):** Recessed basin, chrome drain, vertical shower riser + showerhead cone, and frameless tempered glass screen.
+- **Porcelain Toilet (`addRealisticToilet`):** Sculpted pedestal base, tapered oval bowl with a recessed dark bowl well & visible blue water, **separate torus-ring oval potty seat**, rear tank + beveled lid + chrome flush lever, and a **clickable hinged lid** (`0° ↔ -85°`). Filter/strip structural `[248, 250, 252]` toilet placeholder triangles (`y <= 1.38 ft`) inside `addMeshAndEdges` (leaving vanities and tubs intact) so coarse rectangular plinths never protrude beneath the pedestal.
+- **Vanity Sink (`addRealisticVanitySink`):** Undermount porcelain rim + basin, chrome gooseneck faucet, wall-mounted mirror, and front shaker cabinet doors, apron, and chrome pulls scaled to the vanity's width and depth.
+- **Shower / Tub (`addRealisticShowerTub`):** Raised porcelain deck/curb rim framing the recessed basin, chrome drain, vertical shower riser + showerhead cone, and frameless tempered glass screen.
 - **Built-In Office Bookcase / Closets:** Overlay any solid `WALL_BOXES` built-in shelf block (e.g., Office `BLK-IN BOOKSHELVES`) with recessed backing, vertical stiles, multi-tier shelves, and books/bins so no built-in reads as a blank block.

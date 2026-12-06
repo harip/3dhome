@@ -39,8 +39,8 @@ Before spawning any room agents, run a lightweight discovery script/inspection o
    - Its discovered room manifest (`name`, `view`, footprint `W × D`, assigned furniture, doors, cabinets/drawers, appliances, bath fixtures, and lights).
    - The local viewer URL and file paths.
 2. Each room agent executes **both**:
-   - **Static / Geometric Checks** on its manifest (AABB collisions, `y` grounding, handle-to-cabinet matching, door-sweep intersection math), AND
-   - **Live Interactive Browser Checks** (Desktop `1280×800`) navigating to the room, clicking every interactive element, toggling day/night & dimensions, and capturing before/after screenshots.
+   - **Static / Geometric Checks** on its manifest (AABB collisions, `y` grounding, handle-to-cabinet matching, door-sweep intersection math, preset sightline raycasts, room-badge footprint containment, and `node --check` on inline `<script>` blocks), AND
+   - **Live Interactive Browser Checks** (Desktop `1280×800`, clearing `localStorage` before starting so leftover cloned/dragged layout edits never cause false positives) navigating to the room, clicking every interactive element, toggling day/night & dimensions, and capturing before/after screenshots.
 
 ---
 

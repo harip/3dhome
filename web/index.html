@@ -1346,6 +1346,7 @@
         [164, 378, 7.92, true,  1.30, 22, '4-Season Room'],
         [508, 382, 7.92, true,  0.95, 16, 'Pantry'],
         [685, 112, 7.92, true,  1.35, 24, 'Office'],
+        [536, 108, 7.92, true,  1.35, 20, 'Foyer / Entry'],
         [534, 155, 7.92, true,  1.35, 24, 'Foyer / Hall'],
         [548, 256, 7.92, true,  0.95, 16, 'Bath #2'],
         [476, 112, 7.92, true,  0.90, 14, 'Powder Rm'],
@@ -1630,15 +1631,70 @@
           });
         }
 
+        function addBypassClosetDoors(label, x, z0, z1) {
+          const width = Math.abs(z1 - z0);
+          const midZ = (z0 + z1) * 0.5;
+          const root = new THREE.Group();
+          root.position.set(x, 0, midZ);
+          root.rotation.y = Math.PI * 0.5;
+          interactiveGroup.add(root);
+
+          const h = 6.75;
+          const panelW = width * 0.52;
+          const header = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.10, 0.24), doorLeafMat);
+          header.position.set(0, h + 0.03, 0);
+          root.add(header);
+
+          const makeClosetLeaf = (lx, lz) => {
+            const g = new THREE.Group();
+            g.position.set(lx, 0, lz);
+            const leaf = new THREE.Mesh(new THREE.BoxGeometry(panelW, h, 0.09), doorLeafMat);
+            leaf.position.y = h * 0.5;
+            leaf.castShadow = true;
+            leaf.receiveShadow = true;
+            const inset = new THREE.Mesh(new THREE.BoxGeometry(panelW * 0.78, h * 0.80, 0.11), doorPanelMat);
+            inset.position.y = h * 0.5;
+            const pull = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.13), handleMat);
+            pull.position.set(panelW * 0.38, 3.25, 0);
+            g.add(leaf, inset, pull);
+            root.add(g);
+            return { g, leaf, inset, pull };
+          };
+
+          const backPanel = makeClosetLeaf(-width * 0.5 + panelW * 0.5, -0.06);
+          const frontPanel = makeClosetLeaf(width * 0.5 - panelW * 0.5, 0.06);
+          const state = { open: false, cur: 0, target: 0 };
+          const slideDist = width * 0.44;
+          const toggle = () => {
+            state.open = !state.open;
+            state.target = state.open ? -slideDist : 0;
+            showToast(`${label}: ${state.open ? 'Open' : 'Closed'}`);
+          };
+          [backPanel.leaf, backPanel.inset, frontPanel.leaf, frontPanel.inset, frontPanel.pull].forEach((m) => {
+            m.userData.onInteractiveClick = toggle;
+            interactiveHitMeshes.push(m);
+          });
+          animatedFixtures.push({
+            update(dt) {
+              state.cur += (state.target - state.cur) * (1 - Math.exp(-9 * dt));
+              frontPanel.g.position.x = (width * 0.5 - panelW * 0.5) + state.cur;
+            }
+          });
+        }
+
         // Hinged Doors + Floor Swing Arcs (Front Entry opens outward onto Covered Porch)
         addHingedDoor('Front Entry Door',    43.17, -5.00, 46.17, -5.00, -1, false);
-        addHingedDoor('Powder Room Door',    41.31, -12.83, 41.31, -9.83, -1, false);
-        addHingedDoor('Office Door',         51.00, -13.81, 54.00, -13.81, -1, false);
-        addHingedDoor('Master Suite Door',   50.75, -25.50, 54.25, -25.50,  1, false);
-        addHingedDoor('Master W.I.C. Door',  54.44, -22.67, 54.44, -19.67,  1, false);
-        addHingedDoor('Bath #2 Door',        50.56, -21.17, 50.56, -18.50, -1, false);
-        addHingedDoor('Bath #1 Door',        13.17, -17.27, 15.67, -17.27,  1, false);
-        addHingedDoor('Bedroom #1 Door',     10.50, -13.81, 13.33, -13.81,  1, false);
+        addHingedDoor('Powder Room Door',    41.31, -12.83, 41.31, -9.83,  1, false);
+        addHingedDoor('Office Door',         51.00, -13.81, 54.00, -13.81, 1, true);
+        addHingedDoor('Master Suite Door',   50.75, -25.50, 54.25, -25.50, 1, false);
+        addHingedDoor('Master W.I.C. Door',  54.44, -22.67, 54.44, -19.67, 1, false);
+        addHingedDoor('Bath #2 Door',        50.56, -21.17, 50.56, -18.50, 1, false);
+        addHingedDoor('Bath #1 Door',        13.17, -17.27, 15.67, -17.27, 1, false);
+        addHingedDoor('Bedroom #1 Door',     10.50, -13.81, 13.33, -13.81, 1, false);
+
+        // Bedroom #2 Bypass Closet Doors
+        addBypassClosetDoors('Bedroom #2 North Closet', 13.69, -4.50, -1.50);
+        addBypassClosetDoors('Bedroom #2 South Closet', 13.69, -11.17, -7.17);
 
         // 4-Season Room & Rear Deck Sliding Glass Doors
         addSlidingDoor('4-Season Sliding Door',  18.92, -34.50, 18.92, -28.50);
@@ -2236,7 +2292,7 @@
           });
         })();
 
-        function addRealisticVanitySink(cx, cz, yaw = 0) {
+        function addRealisticVanitySink(cx, cz, yaw = 0, width = 2.4, depth = 1.83) {
           const g = new THREE.Group();
           g.position.set(cx, 0, cz);
           g.rotation.y = yaw;
@@ -2254,8 +2310,26 @@
           const spoutArm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10), chromeMat);
           spoutArm.rotation.x = Math.PI * 0.42;
           spoutArm.position.set(0, 3.08, -0.24);
-          const mirror = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xcbe4f5, roughness: 0.08, metalness: 0.75 }));
-          mirror.position.set(0, 4.6, -0.58);
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width * 0.82, 2.8), 2.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xcbe4f5, roughness: 0.08, metalness: 0.75 }));
+          mirror.position.set(0, 4.6, -depth * 0.5 + 0.05);
+
+          // Vanity cabinet front shaker doors, faux drawer apron & chrome pulls
+          const fz = depth * 0.5 + 0.015;
+          const doorInsetMat = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.55 });
+          const doorCols = width >= 2.2 ? 2 : 1;
+          const colW = (width - 0.24) / doorCols;
+          const apron = new THREE.Mesh(new THREE.BoxGeometry(width - 0.16, 0.44, 0.03), doorInsetMat);
+          apron.position.set(0, 2.34, fz);
+          g.add(apron);
+          for (let i = 0; i < doorCols; i++) {
+            const dx = (i - (doorCols - 1) * 0.5) * colW;
+            const door = new THREE.Mesh(new THREE.BoxGeometry(colW - 0.08, 1.66, 0.03), doorInsetMat);
+            door.position.set(dx, 1.22, fz);
+            const pull = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.05), chromeMat);
+            pull.position.set(dx + (doorCols > 1 ? (i === 0 ? colW * 0.32 : -colW * 0.32) : colW * 0.32), 1.75, fz + 0.03);
+            g.add(door, pull);
+          }
+
           g.add(rim, basin, spoutPost, spoutArm, mirror);
         }
 
@@ -2264,6 +2338,17 @@
           g.position.set(cx, 0, cz);
           g.rotation.y = yaw;
           interactiveGroup.add(g);
+
+          const rimH = isTub ? 1.52 : 0.20;
+          const deckRimMat = porcMat;
+          const fRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.18), deckRimMat);
+          fRail.position.set(0, rimH, wid * 0.5 - 0.09);
+          const bRail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.18), deckRimMat);
+          bRail.position.set(0, rimH, -wid * 0.5 + 0.09);
+          const lRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, wid), deckRimMat);
+          lRail.position.set(-len * 0.5 + 0.09, rimH, 0);
+          const rRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, wid), deckRimMat);
+          rRail.position.set(len * 0.5 - 0.09, rimH, 0);
 
           const basin = new THREE.Mesh(new THREE.BoxGeometry(len - 0.35, 0.06, wid - 0.35), basinDarkMat);
           basin.position.set(0, isTub ? 1.48 : 0.14, 0);
@@ -2276,19 +2361,19 @@
           head.position.set(-len * 0.45 + 0.22, 6.2, 0);
           const glassScreen = new THREE.Mesh(new THREE.BoxGeometry(len * 0.55, 5.2, 0.05), glassMat);
           glassScreen.position.set(-len * 0.18, 4.1, wid * 0.48);
-          g.add(basin, drain, riser, head, glassScreen);
+          g.add(fRail, bRail, lRail, rRail, basin, drain, riser, head, glassScreen);
         }
 
         // Powder Rm (Toilet + Vanity)
         addRealisticToilet('Powder Rm Toilet', 39.67, -12.46, 0);
-        addRealisticVanitySink(39.67, -6.08, Math.PI);
-        // Bath #1 (Toilet + Vanity + Tub/Shower)
-        addRealisticToilet('Bath #1 Toilet', 13.75, -24.10, 0);
-        addRealisticVanitySink(13.58, -21.90, Math.PI * 0.5);
+        addRealisticVanitySink(39.67, -6.08, Math.PI, 1.83, 1.67);
+        // Bath #1 (Toilet against west wall facing +X clear of Vanity + Tub/Shower)
+        addRealisticToilet('Bath #1 Toilet', 13.65, -24.22, Math.PI * 0.5);
+        addRealisticVanitySink(13.58, -21.90, Math.PI * 0.5, 2.67, 1.83);
         addRealisticShowerTub(18.17, -22.58, 5.10, 2.45, Math.PI * 0.5, true);
         // Bath #2 (Toilet + Vanity + Walk-in Shower)
         addRealisticToilet('Bath #2 Toilet', 48.67, -18.70, Math.PI);
-        addRealisticVanitySink(48.58, -24.33, 0);
+        addRealisticVanitySink(48.58, -24.33, 0, 3.50, 1.83);
         addRealisticShowerTub(42.33, -20.08, 4.90, 2.90, Math.PI * 0.5, false);
       })();
       const structWallEdgeMat = edgeMat.clone();
@@ -2303,9 +2388,40 @@
         );
       }
 
+      const TOILET_PLACEHOLDER_BOXES = [
+        { minX: 38.7, maxX: 40.6, minZ: -13.7, maxZ: -11.2, maxY: 1.38 },
+        { minX: 12.5, maxX: 14.9, minZ: -24.95, maxZ: -23.35, maxY: 1.38 },
+        { minX: 47.7, maxX: 49.6, minZ: -19.95, maxZ: -17.5, maxY: 1.38 }
+      ];
+
+      function filterToiletPlaceholderTris(positions) {
+        const out = [];
+        for (let i = 0; i < positions.length; i += 9) {
+          const cx = (positions[i] + positions[i + 3] + positions[i + 6]) / 3;
+          const cy = (positions[i + 1] + positions[i + 4] + positions[i + 7]) / 3;
+          const cz = (positions[i + 2] + positions[i + 5] + positions[i + 8]) / 3;
+          let drop = false;
+          for (let b = 0; b < TOILET_PLACEHOLDER_BOXES.length; b++) {
+            const box = TOILET_PLACEHOLDER_BOXES[b];
+            if (cx >= box.minX && cx <= box.maxX && cz >= box.minZ && cz <= box.maxZ && cy <= box.maxY) {
+              drop = true;
+              break;
+            }
+          }
+          if (!drop) {
+            for (let k = 0; k < 9; k++) out.push(positions[i + k]);
+          }
+        }
+        return out;
+      }
+
       function addMeshAndEdges(parent, m, furnitureRoot = null, trackWallClip = false) {
+        const isWhitePlaceholder = trackWallClip && m.color && m.color[0] === 248 && m.color[1] === 250 && m.color[2] === 252;
+        const posArr = isWhitePlaceholder ? filterToiletPlaceholderTris(m.positions) : m.positions;
+        if (!posArr || posArr.length === 0) return;
+
         const geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.Float32BufferAttribute(m.positions, 3));
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
         geom.computeVertexNormals();
 
         const isGlass = m.opacity < 0.98;
@@ -2376,6 +2492,62 @@
         return { minX, maxX, minZ, maxZ };
       }
 
+      const detailWoodDarkMat = new THREE.MeshStandardMaterial({ color: 0x563c27, roughness: 0.62 });
+      const detailWoodTrimMat = new THREE.MeshStandardMaterial({ color: 0x876242, roughness: 0.56 });
+      const detailPullBrassMat = new THREE.MeshStandardMaterial({ color: 0xd4b475, roughness: 0.26, metalness: 0.85 });
+      const detailTvBezelMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.35, metalness: 0.45 });
+      const detailTvScreenMat = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.08, metalness: 0.72 });
+      const detailMirrorMat = new THREE.MeshStandardMaterial({ color: 0xd6ebfb, roughness: 0.06, metalness: 0.88 });
+
+      function attachFurnitureDetails(displayName, itemGrp) {
+        if (displayName === 'Living TV Wall') {
+          const bezel = new THREE.Mesh(new THREE.BoxGeometry(5.12, 2.92, 0.05), detailTvBezelMat);
+          bezel.position.set(0, 4.415, -0.49);
+          const screen = new THREE.Mesh(new THREE.BoxGeometry(4.84, 2.66, 0.03), detailTvScreenMat);
+          screen.position.set(0, 4.415, -0.46);
+          itemGrp.add(bezel, screen);
+          [-2.42, -0.82, 0.82, 2.42].forEach((dx, idx) => {
+            const door = new THREE.Mesh(new THREE.BoxGeometry(1.44, 1.24, 0.03), detailWoodTrimMat);
+            door.position.set(dx, 0.84, 0.685);
+            const seam = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.28, 0.02), detailWoodDarkMat);
+            seam.position.set(dx, 0.84, 0.678);
+            const knob = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.04), detailPullBrassMat);
+            knob.position.set(dx + (idx % 2 === 0 ? 0.52 : -0.52), 1.10, 0.715);
+            itemGrp.add(seam, door, knob);
+          });
+        } else if (displayName === 'Entry Wall Mirror') {
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(0.025, 2.26, 1.78), detailMirrorMat);
+          glass.position.set(0.072, 1.335, 0);
+          itemGrp.add(glass);
+        } else if (displayName === 'Office FileCabinet') {
+          [0.72, 1.76].forEach((dy) => {
+            const drw = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.88, 0.03), detailWoodTrimMat);
+            drw.position.set(0, dy, 0.845);
+            const pull = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.045), detailPullBrassMat);
+            pull.position.set(0, dy + 0.08, 0.87);
+            itemGrp.add(drw, pull);
+          });
+        } else if (displayName === 'Bed2 Nightstand 1' || displayName === 'Bed2 Nightstand 2') {
+          [0.58, 1.38].forEach((dy) => {
+            const drw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.66, 1.42), detailWoodTrimMat);
+            drw.position.set(0.845, dy, 0);
+            const pull = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.06, 0.24), detailPullBrassMat);
+            pull.position.set(0.87, dy + 0.04, 0);
+            itemGrp.add(drw, pull);
+          });
+        } else if (displayName === 'Bed2 Dresser') {
+          [-1.04, 1.04].forEach((dx) => {
+            [0.55, 1.38, 2.21].forEach((dy) => {
+              const drw = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.68, 0.03), detailWoodTrimMat);
+              drw.position.set(dx, dy, 0.72);
+              const pull = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.045), detailPullBrassMat);
+              pull.position.set(dx, dy + 0.05, 0.745);
+              itemGrp.add(drw, pull);
+            });
+          });
+        }
+      }
+
       function buildFurnitureItem(def, instanceId, displayName, isClone = false, sourceId = null) {
         const itemGrp = new THREE.Group();
         itemGrp.name = instanceId;
@@ -2389,6 +2561,7 @@
           isClone
         };
         def.meshes.forEach((m) => addMeshAndEdges(itemGrp, m, itemGrp));
+        attachFurnitureDetails(displayName, itemGrp);
         furnitureRootGroup.add(itemGrp);
         furnitureMap.set(instanceId, itemGrp);
         return itemGrp;
@@ -3476,11 +3649,17 @@
 
       function updateRoomBadge() {
         let nextName = '';
-        if (avatar.x >= 41 && avatar.x <= 48.2 && avatar.z >= -4.8 && avatar.z <= 0.5) {
-          nextName = 'Covered Porch';
-        } else if (avatar.x >= 18 && avatar.x <= 34 && avatar.z >= -43 && avatar.z <= -37.5) {
-          nextName = 'Rear Deck';
-        } else {
+        let bestArea = Infinity;
+        for (const [rmName, fp] of Object.entries(ROOM_FOOTPRINT_OVERRIDES)) {
+          if (avatar.x >= fp.minX && avatar.x <= fp.maxX && avatar.z >= fp.minZ && avatar.z <= fp.maxZ) {
+            const area = (fp.maxX - fp.minX) * (fp.maxZ - fp.minZ);
+            if (area < bestArea) {
+              bestArea = area;
+              nextName = rmName;
+            }
+          }
+        }
+        if (!nextName) {
           let bestDistSq = Infinity;
           for (let i = 0; i < ROOMS.length; i++) {
             const rm = ROOMS[i];
@@ -3662,7 +3841,7 @@
 
       const ROOM_WAYPOINTS = {
         porch:        [538, -22,  0.00, -0.04],
-        entry:        [536,  72, -0.35, -0.08],
+        entry:        [556,  76,  0.71, -0.10],
         powder:       [488, 128,  2.65, -0.14],
         living:       [255, 142, -2.25, -0.08],
         livingDining: [275,  65, -0.45, -0.06],
@@ -3670,14 +3849,14 @@
         kitchen:      [285, 330, -1.05, -0.10],
         pantry:       [506, 318, -0.08, -0.12],
         fourSeason:   [215, 378,  1.50, -0.08],
-        rearDeck:     [245, 468, -0.95, -0.10],
-        hall:         [468, 186, -1.55, -0.06],
+        rearDeck:     [342, 492,  1.96, -0.10],
+        hall:         [472, 198, -1.57, -0.06],
         master:       [610, 326, -0.82, -0.08],
         wic:          [660, 254, -1.85, -0.08],
         office:       [626, 152, -2.30, -0.10],
         bed1:         [108, 185,  0.72, -0.10],
         bed2:         [142, 148,  2.38, -0.10],
-        bath1:        [172, 214, -0.22, -0.12],
+        bath1:        [176, 222,  0.14, -0.14],
         bath2:        [594, 238,  1.25, -0.12]
       };
 
