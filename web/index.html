@@ -4934,10 +4934,22 @@
             headBeam.intensity = lightsOn ? 2.2 : 0;
             showToast(`Car Headlights: ${lightsOn ? 'ON' : 'OFF'}`);
           };
+          itemGrp.userData.toggleCarLights = toggleCarLights;
+          const onCarInteract = () => {
+            if (mode === 'walk' && (walkStyle === 'third' || walkStyle === 'first')) {
+              if (avatar.drivingCar === itemGrp) {
+                toggleCarLights();
+              } else {
+                enterDrivingCar(itemGrp);
+              }
+            } else {
+              toggleCarLights();
+            }
+          };
           itemGrp.traverse((o) => {
             if (o.isMesh) {
               o.userData.furnitureRoot = itemGrp;
-              o.userData.onInteractiveClick = toggleCarLights;
+              o.userData.onInteractiveClick = onCarInteract;
               interactiveHitMeshes.push(o);
             }
           });
@@ -4975,6 +4987,28 @@
               o.userData.onInteractiveClick = toggleGarageDoor;
               interactiveHitMeshes.push(o);
             }
+          });
+          // Solid collision when garage door is closed (tracks live position, rotation & scale for player and car)
+          doorObstacles.push({
+            label: 'Garage Door',
+            isSliding: true,
+            get cx() { return itemGrp.position.x + Math.sin(itemGrp.rotation.y) * frontZ * (itemGrp.scale.z || 1); },
+            get cz() { return itemGrp.position.z + Math.cos(itemGrp.rotation.y) * frontZ * (itemGrp.scale.z || 1); },
+            get ox() { return itemGrp.position.x; },
+            get oz() { return itemGrp.position.z; },
+            get angle() { return itemGrp.rotation.y; },
+            get box() {
+              const cx = this.cx, cz = this.cz;
+              return [cx - doorW * 0.5, cx + doorW * 0.5, cz - 0.3, cz + 0.3];
+            },
+            getPanels: () => {
+              if (!itemGrp.parent || !itemGrp.visible || gState.cur > 0.65) return [];
+              const sx = itemGrp.scale.x || 1;
+              const sz = itemGrp.scale.z || 1;
+              return [[-doorW * 0.5 * sx, doorW * 0.5 * sx, (frontZ - 0.18) * sz, (frontZ + 0.18) * sz]];
+            },
+            isClosed: () => Boolean(itemGrp.parent && itemGrp.visible && gState.cur <= 0.65),
+            toggle: toggleGarageDoor
           });
           animatedFixtures.push({
             update(dt) {
@@ -6942,6 +6976,10 @@
       const openBoxTmp = new THREE.Box3();
       const openCtrTmp = new THREE.Vector3();
       function toggleOpenableInFrontOfAvatar() {
+        if (avatar.drivingCar && avatar.drivingCar.userData && avatar.drivingCar.userData.toggleCarLights) {
+          avatar.drivingCar.userData.toggleCarLights();
+          return;
+        }
         const fwdX = -Math.sin(avatar.yaw);
         const fwdZ = -Math.cos(avatar.yaw);
         const pitchTan = Math.tan(THREE.MathUtils.clamp(avatar.pitch, -0.95, 0.95));
@@ -7279,6 +7317,20 @@
         return false;
       }
 
+      function enterDrivingCar(carGrp) {
+        if (!carGrp) return;
+        avatar.drivingCar = carGrp;
+        avatar.carSpeed = 0;
+        avatar.isSitting = true;
+        avatar.vy = 0;
+        avatar.sitSeatName = carGrp.userData.name || 'Car';
+        avatar.x = carGrp.position.x;
+        avatar.z = carGrp.position.z;
+        avatar.y = carGrp.position.y + 1.2;
+        avatar.yaw = carGrp.rotation.y + Math.PI;
+        showToast('Driving Car — W/↑ Drive · A/D Steer · Hold R Turbo · O Lights · S/Space Exit');
+      }
+
       function exitDrivingCar() {
         const car = avatar.drivingCar;
         if (!car) return;
@@ -7301,7 +7353,7 @@
         showToast('Exited Car');
       }
 
-      function findNearestCar(maxDist = 9.5) {
+      function findNearestCar(maxDist = 14.0) {
         let best = null;
         let bestD = maxDist;
         furnitureMap.forEach((grp) => {
@@ -7411,18 +7463,9 @@
           standUpFromSeat();
           return;
         }
-        const nearCar = findNearestCar(9.5);
+        const nearCar = findNearestCar(14.0);
         if (nearCar) {
-          avatar.drivingCar = nearCar;
-          avatar.carSpeed = 0;
-          avatar.isSitting = true;
-          avatar.vy = 0;
-          avatar.sitSeatName = nearCar.userData.name || 'Car';
-          avatar.x = nearCar.position.x;
-          avatar.z = nearCar.position.z;
-          avatar.y = nearCar.position.y + 1.2;
-          avatar.yaw = nearCar.rotation.y + Math.PI;
-          showToast('Driving Car — W/Arrows Drive · A/D Steer · Hold R Turbo · O Lights · S/Space Exit');
+          enterDrivingCar(nearCar);
           return;
         }
         const seat = findNearestSeat(4.2);
@@ -9623,7 +9666,9 @@
       }
 
       function spawnCatalogItemAt(catalogItem, x, y, z) {
-        const def = furnitureTemplateMap.get(catalogItem.id);
+        const def = (catalogItem && Array.isArray(catalogItem.meshes))
+          ? catalogItem
+          : furnitureTemplateMap.get(catalogItem.id);
         if (!def) return null;
         pushUndoSnapshot();
         const instanceId = `${def.id}_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`;
@@ -10125,7 +10170,7 @@
             const carFwdZ = Math.cos(car.rotation.y);
             const nextX = THREE.MathUtils.clamp(car.position.x + carFwdX * avatar.carSpeed * dt, -420, 480);
             const nextZ = THREE.MathUtils.clamp(car.position.z + carFwdZ * avatar.carSpeed * dt, -460, 440);
-            // Block driving through house walls
+            // Block driving through house walls & closed garage/exterior doors
             let carBlocked = false;
             const carR = 3.2;
             for (let i = 0; i < AVATAR_OBS.length; i++) {
@@ -10135,6 +10180,23 @@
               const qx = Math.max(b[0], Math.min(nextX, b[1]));
               const qz = Math.max(b[2], Math.min(nextZ, b[3]));
               if (Math.hypot(nextX - qx, nextZ - qz) < carR) { carBlocked = true; break; }
+            }
+            if (!carBlocked) {
+              for (let i = 0; i < doorObstacles.length; i++) {
+                const d = doorObstacles[i];
+                if (!d.isClosed || !d.isClosed()) continue;
+                if (d.isSliding && d.getPanels) {
+                  const panels = d.getPanels();
+                  for (let p = 0; p < panels.length; p++) {
+                    const pn = panels[p];
+                    if (resolveCircleVsOBB(nextX, nextZ, carR, d.ox, d.oz, d.angle, pn[0], pn[1], pn[2], pn[3])) {
+                      carBlocked = true;
+                      break;
+                    }
+                  }
+                }
+                if (carBlocked) break;
+              }
             }
             if (!carBlocked) {
               car.position.x = nextX;
