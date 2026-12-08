@@ -508,6 +508,87 @@
       font-weight: 600;
       color: var(--text);
       line-height: 1.25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .cat-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .cat-interactive-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.85);
+      flex: 0 0 auto;
+    }
+    .cat-custom-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.85);
+      flex: 0 0 auto;
+    }
+    .custom-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 12, 18, 0.62);
+      backdrop-filter: blur(5px);
+    }
+    .custom-modal-backdrop.open { display: flex; }
+    .custom-modal-card {
+      width: min(340px, calc(100vw - 28px));
+      background: rgba(16, 22, 31, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 16px;
+      color: var(--text);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .custom-field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+    }
+    .custom-field-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+    .custom-field-head strong { color: var(--text); font-weight: 600; }
+    .custom-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .custom-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .custom-swatch:hover { transform: scale(1.1); }
+    .custom-swatch.active {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45);
+      transform: scale(1.12);
     }
     .catalog-card-meta {
       font-size: 10px;
@@ -1178,12 +1259,30 @@
       <button class="cat-pill" data-cat="Tables">Tables</button>
       <button class="cat-pill" data-cat="Bedroom">Bedroom</button>
       <button class="cat-pill" data-cat="Decor">Decor</button>
+      <button class="cat-pill" data-cat="Exterior">Exterior</button>
+      <button class="cat-pill" data-cat="Interactive"><span class="cat-interactive-dot" style="display:inline-block;margin-right:4px;vertical-align:middle;"></span>Interactive</button>
+      <button class="cat-pill" data-cat="Customizable"><span class="cat-custom-dot" style="display:inline-block;margin-right:4px;vertical-align:middle;"></span>Customizable</button>
     </div>
     <div class="catalog-list" id="catalog-list"></div>
-    <div style="margin-top:8px;font-size:10.5px;color:var(--muted);">
-      Drag onto any counter, table, or floor — or click to place.
+    <div style="margin-top:8px;font-size:10.5px;color:var(--muted);line-height:1.5;">
+      Drag onto any counter, table, or floor — or click to place.<br/>
+      <span style="display:inline-flex;align-items:center;gap:5px;margin-top:2px;"><span class="cat-interactive-dot"></span>Blue = Interactive (click / <b>O</b>)</span><br/>
+      <span style="display:inline-flex;align-items:center;gap:5px;margin-top:1px;"><span class="cat-custom-dot"></span>Orange = Customizable before adding</span>
     </div>
   </aside>
+  <div class="custom-modal-backdrop" id="custom-item-modal" role="dialog" aria-modal="true" aria-label="Customize Item">
+    <div class="custom-modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:14px;font-weight:700;" id="custom-modal-title">Customize Item</div>
+        <button type="button" class="act-btn" id="custom-modal-close" style="padding:2px 7px;font-size:11px;">✕</button>
+      </div>
+      <div id="custom-modal-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="act-btn" id="custom-modal-cancel" style="padding:6px 12px;font-size:11.5px;">Cancel</button>
+        <button type="button" class="act-btn primary" id="custom-modal-add" style="padding:6px 14px;font-size:11.5px;">Add to Room</button>
+      </div>
+    </div>
+  </div>
   <div class="drag-ghost" id="drag-ghost"></div>
   <div class="tour-minimap" id="tour-minimap" aria-label="Room Tour Minimap">
     <canvas id="tour-minimap-canvas" width="368" height="264"></canvas>
@@ -1372,21 +1471,28 @@
         <input type="checkbox" id="opt-shadows" checked />
       </label>
       <div class="slider-wrap" style="margin-top:8px;">
-        <div class="slider-header"><span>Sun Position</span><span id="sun-label">10:08 AM</span></div>
-        <input type="range" id="sun-slider" min="15" max="225" value="62" />
+        <div class="slider-header"><span>Time</span><span id="sun-label">10:08 AM</span></div>
+        <input type="range" id="sun-slider" min="-90" max="269" value="62" />
+        <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+          <button type="button" class="act-btn" id="btn-set-now-time" style="padding:3px 8px;font-size:10.5px;">Set to Current Time</button>
+        </div>
       </div>
       <div class="slider-wrap" style="margin-top:10px;">
         <div class="slider-header">
           <span>Season</span>
-          <span id="season-label">Summer (01801)</span>
+          <span id="season-label">Season</span>
         </div>
         <input type="range" id="season-slider" min="0" max="100" value="66" />
         <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);margin-top:2px;">
           <span>Winter</span><span>Spring</span><span>Summer</span><span>Fall</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+        <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+          <button type="button" class="act-btn" id="btn-set-now-date" style="padding:3px 8px;font-size:10.5px;">Set to Current Date</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;margin-top:6px;">
           <span style="font-size:11px;color:var(--muted);">ZIP Climate:</span>
-          <input type="text" id="season-zip" class="cost-zip-input" inputmode="numeric" maxlength="5" value="01801" placeholder="ZIP" style="width:74px;padding:3px 6px;font-size:11px;" />
+          <input type="text" id="season-zip" class="cost-zip-input" inputmode="numeric" maxlength="5" value="" placeholder="ZIP" style="width:62px;padding:3px 6px;font-size:11px;" />
+          <button type="button" class="act-btn" id="btn-zip-locate" title="Detect ZIP code from current location" style="padding:3px 7px;font-size:10.5px;white-space:nowrap;">&#x1F4CD; Locate</button>
         </div>
       </div>
     </div>
@@ -1410,6 +1516,14 @@
       <button class="act-btn" id="insp-y-down" title="Lower 3 inches">Y -3"</button>
       <button class="act-btn" id="insp-y-up" title="Raise 3 inches">Y +3"</button>
       <button class="act-btn primary" id="insp-dup" title="Duplicate item">Duplicate</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:5px;">
+      <button class="act-btn" id="insp-w-down" title="Decrease Width" style="padding:4px 2px;font-size:10.5px;">W-</button>
+      <button class="act-btn" id="insp-w-up" title="Increase Width" style="padding:4px 2px;font-size:10.5px;">W+</button>
+      <button class="act-btn" id="insp-l-down" title="Decrease Length" style="padding:4px 2px;font-size:10.5px;">L-</button>
+      <button class="act-btn" id="insp-l-up" title="Increase Length" style="padding:4px 2px;font-size:10.5px;">L+</button>
+      <button class="act-btn" id="insp-h-down" title="Decrease Height" style="padding:4px 2px;font-size:10.5px;">H-</button>
+      <button class="act-btn" id="insp-h-up" title="Increase Height" style="padding:4px 2px;font-size:10.5px;">H+</button>
     </div>
     <div class="insp-grid-3">
       <button class="act-btn" id="insp-reset" title="Reset item to default spot">Reset</button>
@@ -1466,7 +1580,7 @@
       // Scene & Renderer
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0xd9e1ea);
-      scene.fog = new THREE.Fog(0xd9e1ea, 140, 320);
+      scene.fog = new THREE.Fog(0xd9e1ea, 240, 620);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1477,7 +1591,7 @@
       renderer.localClippingEnabled = true;
       wrap.appendChild(renderer.domElement);
 
-      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 500);
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 900);
       scene.add(camera);
 
       // First-Person Reaching Hand (visible in 1st Person Play Mode & Guided Tour when interacting)
@@ -1552,10 +1666,10 @@
       const grassTex = new THREE.CanvasTexture(grassCanvas);
       grassTex.wrapS = THREE.RepeatWrapping;
       grassTex.wrapT = THREE.RepeatWrapping;
-      grassTex.repeat.set(40, 40);
+      grassTex.repeat.set(100, 100);
 
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(400, 400),
+        new THREE.PlaneGeometry(1000, 1000),
         new THREE.MeshStandardMaterial({ color: 0x8db87c, map: grassTex, roughness: 0.96, metalness: 0.0 })
       );
       ground.rotation.x = -Math.PI / 2;
@@ -1661,10 +1775,134 @@
       const tourActions = new Map(); // name -> { open?, close?, on?, off?, auto?, toggle }
       const animatedFixtures = []; // { update(dt, elapsed) }
 
+      // ==================== Real-Time Planar Mirror Reflector ====================
+      let _isRenderingMirror = false;
+      function createRealMirror(width, height, tintHex = 0xdbe8f2) {
+        const rt = new THREE.WebGLRenderTarget(512, 512, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat
+        });
+        if (THREE.sRGBEncoding !== undefined) rt.texture.encoding = THREE.sRGBEncoding;
+
+        const textureMatrix = new THREE.Matrix4();
+        const virtualCamera = new THREE.PerspectiveCamera();
+        const reflectorPlane = new THREE.Plane();
+        const normal = new THREE.Vector3();
+        const reflectorWorldPosition = new THREE.Vector3();
+        const cameraWorldPosition = new THREE.Vector3();
+        const rotationMatrix = new THREE.Matrix4();
+        const lookAtPosition = new THREE.Vector3(0, 0, -1);
+        const clipPlane = new THREE.Vector4();
+        const view = new THREE.Vector3();
+        const target = new THREE.Vector3();
+        const q = new THREE.Vector4();
+
+        const mat = new THREE.ShaderMaterial({
+          uniforms: {
+            color: { value: new THREE.Color(tintHex) },
+            tDiffuse: { value: rt.texture },
+            textureMatrix: { value: textureMatrix }
+          },
+          vertexShader: `
+            uniform mat4 textureMatrix;
+            varying vec4 vUv;
+            void main() {
+              vUv = textureMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 color;
+            uniform sampler2D tDiffuse;
+            varying vec4 vUv;
+            void main() {
+              vec4 base = texture2DProj(tDiffuse, vUv);
+              vec3 refl = mix(base.rgb, color, 0.10);
+              gl_FragColor = vec4(refl, 1.0);
+            }
+          `
+        });
+
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+        mesh.userData.isRealMirror = true;
+        mesh.onBeforeRender = function (rend, scn, cam) {
+          if (_isRenderingMirror) return;
+          reflectorWorldPosition.setFromMatrixPosition(mesh.matrixWorld);
+          cameraWorldPosition.setFromMatrixPosition(cam.matrixWorld);
+          if (reflectorWorldPosition.distanceToSquared(cameraWorldPosition) > 30 * 30) return;
+
+          rotationMatrix.extractRotation(mesh.matrixWorld);
+          normal.set(0, 0, 1).applyMatrix4(rotationMatrix);
+          view.subVectors(reflectorWorldPosition, cameraWorldPosition);
+          if (view.dot(normal) > 0) return;
+
+          view.reflect(normal).negate().add(reflectorWorldPosition);
+          rotationMatrix.extractRotation(cam.matrixWorld);
+          lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPosition);
+          target.subVectors(reflectorWorldPosition, lookAtPosition).reflect(normal).negate().add(reflectorWorldPosition);
+
+          virtualCamera.position.copy(view);
+          virtualCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+          virtualCamera.lookAt(target);
+          virtualCamera.far = cam.far;
+          virtualCamera.updateMatrixWorld();
+          virtualCamera.projectionMatrix.copy(cam.projectionMatrix);
+
+          textureMatrix.set(
+            0.5, 0.0, 0.0, 0.5,
+            0.0, 0.5, 0.0, 0.5,
+            0.0, 0.0, 0.5, 0.5,
+            0.0, 0.0, 0.0, 1.0
+          );
+          textureMatrix.multiply(virtualCamera.projectionMatrix);
+          textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+          textureMatrix.multiply(mesh.matrixWorld);
+
+          reflectorPlane.setFromNormalAndCoplanarPoint(normal, reflectorWorldPosition);
+          reflectorPlane.applyMatrix4(virtualCamera.matrixWorldInverse);
+          clipPlane.set(reflectorPlane.normal.x, reflectorPlane.normal.y, reflectorPlane.normal.z, reflectorPlane.constant);
+          const proj = virtualCamera.projectionMatrix.elements;
+          q.x = (Math.sign(clipPlane.x) + proj[8]) / proj[0];
+          q.y = (Math.sign(clipPlane.y) + proj[9]) / proj[5];
+          q.z = -1.0;
+          q.w = (1.0 + proj[10]) / proj[14];
+          clipPlane.multiplyScalar(2.0 / clipPlane.dot(q));
+          proj[2] = clipPlane.x;
+          proj[6] = clipPlane.y;
+          proj[10] = clipPlane.z + 1.0 - 0.003;
+          proj[14] = clipPlane.w;
+
+          const prevTarget = rend.getRenderTarget();
+          const prevShadowAuto = rend.shadowMap.autoUpdate;
+          const prevAvatarVis = (typeof avatarGroup !== 'undefined' && avatarGroup) ? avatarGroup.visible : null;
+          _isRenderingMirror = true;
+          mesh.visible = false;
+          // Show player avatar in the mirror even in 1st-person Play Mode!
+          if (prevAvatarVis !== null && mode === 'walk' && walkStyle === 'first') {
+            avatarGroup.visible = true;
+          }
+          try {
+            rend.shadowMap.autoUpdate = false;
+            rend.setRenderTarget(rt);
+            rend.state.buffers.depth.setMask(true);
+            if (rend.autoClear === false) rend.clear();
+            rend.render(scn, virtualCamera);
+          } finally {
+            if (prevAvatarVis !== null) avatarGroup.visible = prevAvatarVis;
+            mesh.visible = true;
+            rend.shadowMap.autoUpdate = prevShadowAuto;
+            rend.setRenderTarget(prevTarget);
+            _isRenderingMirror = false;
+          }
+        };
+        return mesh;
+      }
+
       const recessedTrimMat = new THREE.MeshStandardMaterial({
         color: 0xd8dee6,
-        roughness: 0.55,
-        metalness: 0.15
+        roughness: 0.95,
+        metalness: 0.0
       });
       const recessedTrimGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16);
       const recessedBulbGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16);
@@ -1708,7 +1946,9 @@
       const recessedBeamGeo = new THREE.CylinderGeometry(0.20, 0.72, 1.5, 16, 1, true);
 
       function syncRecessedItem(item) {
-        const eff = item.manualState === true ? 1.0 : (item.manualState === false ? 0.0 : lastRecessFactor);
+        const eff = (item.group && !item.group.visible)
+          ? 0.0
+          : (item.manualState === true ? 1.0 : (item.manualState === false ? 0.0 : lastRecessFactor));
         item.glowMat.emissiveIntensity = 1.25 * eff;
         item.glowMat.color.setHex(eff > 0.05 ? 0xfff1d6 : 0xb8c0cc);
         item.beamMat.opacity = 0.02 * eff;
@@ -1722,6 +1962,8 @@
       RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance, label, isCeilingFan = false]) => {
         const wx = xIn / 12;
         const wz = -yIn / 12;
+        const fixtureGroup = new THREE.Group();
+        recessedLightsGroup.add(fixtureGroup);
 
         const glowMat = new THREE.MeshStandardMaterial({
           color: 0xb8c0cc,
@@ -1740,13 +1982,13 @@
         });
 
         const hitParts = [];
-        let beamY = zFt - 0.76;
-        let lightY = zFt - 0.55;
+        let beamY = zFt - 0.80;
+        let lightY = zFt - 0.90;
 
         if (isCeilingFan) {
           const fanRoot = new THREE.Group();
           fanRoot.position.set(wx, zFt + 0.06, wz);
-          recessedLightsGroup.add(fanRoot);
+          fixtureGroup.add(fanRoot);
 
           const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.14, 16), ceilingFanMetalMat);
           canopy.position.set(0, -0.07, 0);
@@ -1780,6 +2022,7 @@
 
           animatedFixtures.push({
             update(dt) {
+              if (!fixtureGroup.visible) return;
               bladePivot.rotation.y -= dt * 4.8;
             }
           });
@@ -1788,29 +2031,29 @@
           lightY = zFt - 1.12;
         } else {
           const trim = new THREE.Mesh(recessedTrimGeo, recessedTrimMat);
-          trim.position.set(wx, zFt, wz);
-          recessedLightsGroup.add(trim);
+          trim.position.set(wx, zFt + 0.06, wz);
+          fixtureGroup.add(trim);
 
           const bulb = new THREE.Mesh(recessedBulbGeo, glowMat);
-          bulb.position.set(wx, zFt - 0.01, wz);
-          recessedLightsGroup.add(bulb);
+          bulb.position.set(wx, zFt + 0.04, wz);
+          fixtureGroup.add(bulb);
           hitParts.push(trim, bulb);
         }
 
         const beam = new THREE.Mesh(recessedBeamGeo, beamMat);
         beam.position.set(wx, beamY, wz);
         beam.visible = false;
-        recessedLightsGroup.add(beam);
+        fixtureGroup.add(beam);
 
         let pt = null;
         if (hasLight) {
           pt = new THREE.PointLight(0xffd28a, 0, distance, 1.7);
           pt.position.set(wx, lightY, wz);
           pt.castShadow = false;
-          recessedLightsGroup.add(pt);
+          fixtureGroup.add(pt);
         }
 
-        const item = { light: pt, baseIntensity, glowMat, beamMat, beam, manualState: null, label };
+        const item = { group: fixtureGroup, wx, wz, light: pt, baseIntensity, glowMat, beamMat, beam, manualState: null, label };
         recessedLightItems.push(item);
 
         const toggleLight = () => {
@@ -1847,7 +2090,8 @@
       const roofFlatTopMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, roughness: 0.85, metalness: 0.04 });
 
       (() => {
-        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.92, side: THREE.DoubleSide });
+        // Pure matte MeshLambertMaterial (FrontSide facing downward) eliminates grazing-angle PointLight specular flashing on the ceiling
+        const ceilingMat = new THREE.MeshLambertMaterial({ color: 0xf4f1ea, side: THREE.FrontSide });
         const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.62 });
 
         // Exact vertex-built architectural hip roof (zero valleys, snow sheds cleanly off all 4 outer eaves)
@@ -1885,7 +2129,7 @@
           return geo;
         };
 
-        // Interior flat drywall ceiling & Flat Roof slabs matching exact interior room wings
+        // Interior flat drywall ceiling (y=8.02) & non-overlapping Flat Roof slabs (y=[8.08, 8.50])
         const addInteriorCeilingAndFlat = (x0, x1, z0, z1) => {
           const w = x1 - x0;
           const d = z1 - z0;
@@ -1893,12 +2137,12 @@
           const cz = (z0 + z1) * 0.5;
           const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilingMat);
           ceil.rotation.x = Math.PI * 0.5;
-          ceil.position.set(cx, 8.01, cz);
-          ceil.receiveShadow = true;
+          ceil.position.set(cx, 8.02, cz);
+          ceil.receiveShadow = false;
           roofGroup.add(ceil);
 
-          const flatSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.42, d + 0.16), roofFlatTopMat);
-          flatSlab.position.set(cx, 8.23, cz);
+          const flatSlab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), roofFlatTopMat);
+          flatSlab.position.set(cx, 8.29, cz);
           flatSlab.castShadow = true;
           flatSlab.receiveShadow = true;
           roofFlatGroup.add(flatSlab);
@@ -1909,15 +2153,15 @@
         addInteriorCeilingAndFlat(38.17, 63.17, -25.75, -4.75);
         addInteriorCeilingAndFlat(41.20, 48.40, -5.00,  -0.75);
 
-        // Single continuous valley-free hip roof spanning full envelope (sheds snow cleanly off all 4 sides)
+        // Single continuous valley-free hip roof cleanly above interior ceiling (fascia y=[8.08, 8.48])
         const rx0 = -0.85, rx1 = 64.02, rz0 = -38.60, rz1 = 0.85;
         const fascia = new THREE.Mesh(new THREE.BoxGeometry(rx1 - rx0, 0.40, rz1 - rz0), fasciaMat);
-        fascia.position.set((rx0 + rx1) * 0.5, 8.21, (rz0 + rz1) * 0.5);
+        fascia.position.set((rx0 + rx1) * 0.5, 8.28, (rz0 + rz1) * 0.5);
         fascia.castShadow = true;
         fascia.receiveShadow = true;
         roofPitchedGroup.add(fascia);
 
-        const unifiedHip = new THREE.Mesh(buildHipRoofGeometry(rx0, rx1, rz0, rz1, 8.41, 6.8), roofShingleMat);
+        const unifiedHip = new THREE.Mesh(buildHipRoofGeometry(rx0, rx1, rz0, rz1, 8.48, 6.8), roofShingleMat);
         unifiedHip.castShadow = true;
         unifiedHip.receiveShadow = true;
         roofPitchedGroup.add(unifiedHip);
@@ -1999,9 +2243,46 @@
       const NIGHT_EDGE = new THREE.Color(0x0e1420);
       const tmpSkyColor = new THREE.Color();
 
+      // Visible 3D sun & subtle moon in the sky (kept outside layerGroups so STL export is unaffected)
+      const skySunGroup = new THREE.Group();
+      skySunGroup.name = 'Sky_Sun';
+      const skySunCoreMat = new THREE.MeshBasicMaterial({ color: 0xfff6cf, fog: false });
+      const skySunCore = new THREE.Mesh(new THREE.SphereGeometry(7.2, 24, 20), skySunCoreMat);
+      const skySunHaloMat = new THREE.MeshBasicMaterial({
+        color: 0xffd27a,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false
+      });
+      const skySunHalo = new THREE.Mesh(new THREE.SphereGeometry(13.5, 24, 20), skySunHaloMat);
+      const skySunCoronaMat = new THREE.MeshBasicMaterial({
+        color: 0xffb35c,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false
+      });
+      const skySunCorona = new THREE.Mesh(new THREE.SphereGeometry(22.0, 20, 16), skySunCoronaMat);
+      skySunGroup.add(skySunCore, skySunHalo, skySunCorona);
+      scene.add(skySunGroup);
+
+      const skyMoonMat = new THREE.MeshBasicMaterial({ color: 0xe6eeff, transparent: true, opacity: 0.9, fog: false });
+      const skyMoonMesh = new THREE.Mesh(new THREE.SphereGeometry(4.6, 20, 16), skyMoonMat);
+      skyMoonMesh.name = 'Sky_Moon';
+      skyMoonMesh.visible = false;
+      scene.add(skyMoonMesh);
+      const SKY_SUN_DAY_CORE = new THREE.Color(0xfff6cf);
+      const SKY_SUN_SET_CORE = new THREE.Color(0xff7d38);
+      const SKY_SUN_DAY_HALO = new THREE.Color(0xffd27a);
+      const SKY_SUN_SET_HALO = new THREE.Color(0xff6b2b);
+
+      const ZIP_STORAGE_KEY = 'home3d_zip_v1';
       let lastSunDeg = 62;
       let activeSeasonVal = 66;
-      let activeSeasonZip = '01801';
+      let activeSeasonZip = '';
 
       // Approximate US latitude by 5-digit ZIP prefix for astronomical sunrise/sunset calculation
       function getZipLatitude(rawZip) {
@@ -2045,8 +2326,8 @@
 
       function updateSun(deg) {
         lastSunDeg = deg;
-        const hour = 6 + (deg / 180) * 12; // 15°=7:00 AM, 90°=12:00 PM, 165°=5:00 PM, 225°=9:00 PM
-        const { sunrise, sunset, solarNoon } = computeDaylightWindow(activeSeasonZip, activeSeasonVal);
+        const hour = ((6 + (deg / 180) * 12) % 24 + 24) % 24; // -90°=12:00 AM, 0°=6:00 AM, 90°=12:00 PM, 165°=5:00 PM
+        const { sunrise, sunset } = computeDaylightWindow(activeSeasonZip, activeSeasonVal);
 
         // True astronomical sunset & night transitions driven by ZIP latitude + season
         const eveSunset = THREE.MathUtils.smoothstep(hour, sunset - 1.15, sunset + 0.15);
@@ -2061,7 +2342,8 @@
           1.0 - THREE.MathUtils.smoothstep(hour, sunrise - 0.45, sunrise + 0.55)
         );
 
-        const dayFrac = THREE.MathUtils.clamp((hour - sunrise) / Math.max(1, sunset - sunrise), 0, 1);
+        const rawDayFrac = (hour - sunrise) / Math.max(1, sunset - sunrise);
+        const dayFrac = THREE.MathUtils.clamp(rawDayFrac, 0, 1);
         const sunArcRad = dayFrac * Math.PI;
         const radius = 85;
         const maxElev = THREE.MathUtils.lerp(36, 76, Math.sin(THREE.MathUtils.clamp((activeSeasonVal / 100) * Math.PI, 0, Math.PI)));
@@ -2070,6 +2352,35 @@
         const x = CENTER.x + Math.cos(sunArcRad) * radius;
         const z = CENTER.z + Math.sin(sunArcRad) * 42 + 12;
         sun.position.set(x, elev, z);
+
+        // Position visible 3D sun along the seasonal sky arc (hides cleanly below horizon at night)
+        const skyArcRad = THREE.MathUtils.clamp(rawDayFrac, -0.08, 1.08) * Math.PI;
+        const skyR = 175;
+        const skySunX = CENTER.x + Math.cos(skyArcRad) * skyR;
+        const skySunY = Math.sin(skyArcRad) * (maxElev * 1.95) - 6;
+        const skySunZ = CENTER.z + Math.sin(skyArcRad) * 84 + 24;
+        skySunGroup.position.set(skySunX, skySunY, skySunZ);
+        const sunAboveHorizon = rawDayFrac > -0.05 && rawDayFrac < 1.05 && skySunY > -10 && nightFactor < 0.85;
+        skySunGroup.visible = sunAboveHorizon;
+        if (sunAboveHorizon) {
+          const horizonFade = THREE.MathUtils.clamp((skySunY + 10) / 18, 0, 1) * (1 - nightFactor * 0.85);
+          skySunCoreMat.color.copy(SKY_SUN_DAY_CORE).lerp(SKY_SUN_SET_CORE, sunsetFactor);
+          skySunHaloMat.color.copy(SKY_SUN_DAY_HALO).lerp(SKY_SUN_SET_HALO, sunsetFactor);
+          skySunCoronaMat.color.copy(SKY_SUN_DAY_HALO).lerp(SKY_SUN_SET_HALO, sunsetFactor);
+          skySunHaloMat.opacity = 0.32 * horizonFade;
+          skySunCoronaMat.opacity = 0.14 * horizonFade;
+        }
+        skyMoonMesh.visible = nightFactor > 0.35;
+        if (skyMoonMesh.visible) {
+          const nightFrac = ((hour - sunset + 24) % 24) / Math.max(1, 24 - (sunset - sunrise));
+          const moonArc = THREE.MathUtils.clamp(nightFrac, 0.05, 0.95) * Math.PI;
+          skyMoonMesh.position.set(
+            CENTER.x + Math.cos(moonArc) * 165,
+            Math.max(18, Math.sin(moonArc) * 105 + 14),
+            CENTER.z - Math.sin(moonArc) * 65 - 24
+          );
+          skyMoonMat.opacity = THREE.MathUtils.clamp((nightFactor - 0.35) / 0.45, 0, 1) * 0.92;
+        }
 
         // Sky, fog & body background
         tmpSkyColor.copy(DAY_SKY).lerp(SUNSET_SKY, sunsetFactor).lerp(NIGHT_SKY, nightFactor);
@@ -2099,7 +2410,7 @@
 
         let hh = Math.floor(hour);
         let mm = Math.round((hour - hh) * 60);
-        if (mm === 60) { mm = 0; hh += 1; }
+        if (mm === 60) { mm = 0; hh = (hh + 1) % 24; }
         const ampm = hh >= 12 ? 'PM' : 'AM';
         const h12 = ((hh + 11) % 12) + 1;
         const phase = nightFactor > 0.65 ? ' · Night' : (recessFactor > 0.18 ? ' · Dusk' : '');
@@ -2108,13 +2419,30 @@
       updateSun(62);
 
       // ==================== ZIP-Matched 4-Season Environment (Winter -> Spring -> Summer -> Fall) ====================
+      function isInsideHouseFootprint(x, z) {
+        if (x >= -0.9 && x <= 38.8 && z >= -26.4 && z <= 0.9) return true;
+        if (x >= 7.5 && x <= 64.1 && z >= -38.6 && z <= -25.1) return true;
+        if (x >= 37.5 && x <= 64.1 && z >= -26.4 && z <= -4.1) return true;
+        if (x >= 40.5 && x <= 49.1 && z >= -5.6 && z <= 0.1) return true;
+        return false;
+      }
+
       const SEASON_PARTICLE_COUNT = 420;
       const seasonPartPos = new Float32Array(SEASON_PARTICLE_COUNT * 3);
       const seasonPartDrift = new Float32Array(SEASON_PARTICLE_COUNT);
       for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
-        seasonPartPos[i * 3]     = -14 + Math.random() * 94;
-        seasonPartPos[i * 3 + 1] = 0.3 + Math.random() * 24;
-        seasonPartPos[i * 3 + 2] = -52 + Math.random() * 68;
+        let px = -14 + Math.random() * 94;
+        let pz = -52 + Math.random() * 68;
+        let tries = 0;
+        while (isInsideHouseFootprint(px, pz) && tries < 12) {
+          px = -14 + Math.random() * 94;
+          pz = -52 + Math.random() * 68;
+          tries++;
+        }
+        const minY = isInsideHouseFootprint(px, pz) ? 14.5 : 0.3;
+        seasonPartPos[i * 3]     = px;
+        seasonPartPos[i * 3 + 1] = minY + Math.random() * (24.0 - minY);
+        seasonPartPos[i * 3 + 2] = pz;
         seasonPartDrift[i] = Math.random() * Math.PI * 2;
       }
       const seasonPartGeo = new THREE.BufferGeometry();
@@ -2136,10 +2464,15 @@
         update(dt, elapsed) {
           if (!seasonParticles.visible || seasonFallSpeed <= 0) return;
           const arr = seasonPartGeo.attributes.position.array;
+          const roofFloorY = (roofGroup.visible && roofStyle === 'pitched') ? 13.8 : 8.75;
           for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
-            arr[i * 3 + 1] -= seasonFallSpeed * dt;
-            arr[i * 3] += Math.sin(elapsed * 1.4 + seasonPartDrift[i]) * 0.65 * dt;
-            if (arr[i * 3 + 1] < 0.2) arr[i * 3 + 1] = 24.0;
+            const xi = i * 3;
+            arr[xi + 1] -= seasonFallSpeed * dt;
+            arr[xi] += Math.sin(elapsed * 1.4 + seasonPartDrift[i]) * 0.65 * dt;
+            const minAllowedY = isInsideHouseFootprint(arr[xi], arr[xi + 2]) ? roofFloorY : 0.2;
+            if (arr[xi + 1] < minAllowedY) {
+              arr[xi + 1] = 24.0;
+            }
           }
           seasonPartGeo.attributes.position.needsUpdate = true;
         }
@@ -2147,7 +2480,7 @@
 
       function getZipClimateZone(rawZip) {
         const z = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
-        if (z.length < 2) return { zone: 'snowy', zip: '01801' };
+        if (z.length < 2) return { zone: 'snowy', zip: '' };
         const p1 = Number(z[0]);
         const p2 = Number(z.slice(0, 2));
         if ((p2 >= 32 && p2 <= 34) || (p2 >= 75 && p2 <= 79) || (p2 >= 90 && p2 <= 91) || p2 === 93 || p2 === 96) {
@@ -2201,7 +2534,7 @@
         const costZipEl = document.getElementById('cost-zip');
         const activeZip = zipOverride !== undefined
           ? zipOverride
-          : ((seasonZipEl && seasonZipEl.value.trim()) || (costZipEl && costZipEl.value.trim()) || '01801');
+          : ((seasonZipEl && seasonZipEl.value.trim()) || '');
         const { zone, zip } = getZipClimateZone(activeZip);
         activeSeasonVal = sVal;
         activeSeasonZip = zip;
@@ -2276,7 +2609,7 @@
           else if (sVal < 50) name = 'Spring';
           else if (sVal < 82) name = 'Summer';
           else name = zone === 'snowy' || zone === 'moderate' ? 'Fall · Foliage' : 'Fall';
-          labelEl.textContent = `${name} (${zip})`;
+          labelEl.textContent = zip ? `${name} (${zip})` : name;
         }
 
         updateSun(lastSunDeg);
@@ -2285,22 +2618,155 @@
       const seasonSliderEl = document.getElementById('season-slider');
       const seasonZipInputEl = document.getElementById('season-zip');
       const costZipSyncEl = document.getElementById('cost-zip');
+      const sunSliderEl = document.getElementById('sun-slider');
+      const btnSetNowTime = document.getElementById('btn-set-now-time');
+      const btnSetNowDate = document.getElementById('btn-set-now-date');
+      const btnZipLocate = document.getElementById('btn-zip-locate');
+
+      function saveZipPreference(rawZip) {
+        const clean = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
+        if (clean.length === 5) {
+          try { localStorage.setItem(ZIP_STORAGE_KEY, clean); } catch (_) {}
+        }
+      }
+
+      function applyZipCode(rawZip, { persist = true } = {}) {
+        const clean = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
+        if (seasonZipInputEl && seasonZipInputEl.value !== clean) seasonZipInputEl.value = clean;
+        if (costZipSyncEl && costZipSyncEl.value !== clean) {
+          costZipSyncEl.value = clean;
+          costZipSyncEl.dispatchEvent(new Event('change'));
+        }
+        if (persist) saveZipPreference(clean);
+        updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, clean || '01801');
+      }
+
+      function dateToSeasonSlider(dateObj) {
+        const m = dateObj.getMonth(); // 0=Jan .. 11=Dec
+        const d = dateObj.getDate();
+        // Map meteorological seasons smoothly onto 0..100 (Dec 21 = 0, Jun 21 = 66)
+        if (m === 11 || m <= 1) {
+          // Winter (Dec 1 .. Feb 28) -> 0..17, with Dec 21 at 0
+          const dayInWin = m === 11 ? d : (31 + (m === 1 ? 31 + d : d));
+          const distFromSolstice = Math.abs(dayInWin - 21);
+          return Math.round(THREE.MathUtils.clamp((distFromSolstice / 70) * 17, 0, 17));
+        }
+        if (m >= 2 && m <= 4) {
+          // Spring (Mar 1 .. May 31) -> 20..49
+          const t = ((m - 2) * 30.5 + (d - 1)) / 92;
+          return Math.round(THREE.MathUtils.lerp(20, 49, THREE.MathUtils.clamp(t, 0, 1)));
+        }
+        if (m >= 5 && m <= 7) {
+          // Summer (Jun 1 .. Aug 31) -> 52..80 (Jun 21 ~ 66)
+          const t = ((m - 5) * 30.5 + (d - 1)) / 92;
+          return Math.round(THREE.MathUtils.lerp(52, 80, THREE.MathUtils.clamp(t, 0, 1)));
+        }
+        // Fall (Sep 1 .. Nov 30) -> 82..100
+        const t = ((m - 8) * 30.5 + (d - 1)) / 91;
+        return Math.round(THREE.MathUtils.lerp(82, 100, THREE.MathUtils.clamp(t, 0, 1)));
+      }
+
+      function setTimeToNow(silent = false) {
+        const now = new Date();
+        const hour = now.getHours() + now.getMinutes() / 60;
+        let deg = Math.round(((hour - 6) / 12) * 180);
+        if (deg < -90) deg += 360;
+        if (deg > 269) deg -= 360;
+        deg = THREE.MathUtils.clamp(deg, -90, 269);
+        if (sunSliderEl) sunSliderEl.value = String(deg);
+        updateSun(deg);
+        if (!silent) showToast(`Time set to ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+      }
+
+      function setSeasonToCurrentDate(silent = false) {
+        const now = new Date();
+        const val = dateToSeasonSlider(now);
+        if (seasonSliderEl) seasonSliderEl.value = String(val);
+        updateSeason(val);
+        if (!silent) showToast(`Season set to ${now.toLocaleDateString([], { month: 'short', day: 'numeric' })}`);
+      }
+
+      async function detectZipFromLocation() {
+        if (!navigator.geolocation) {
+          showToast('Geolocation is not supported by this browser');
+          return;
+        }
+        const origLabel = btnZipLocate ? btnZipLocate.innerHTML : '';
+        if (btnZipLocate) {
+          btnZipLocate.disabled = true;
+          btnZipLocate.textContent = 'Locating…';
+        }
+        const restoreBtn = () => {
+          if (btnZipLocate) {
+            btnZipLocate.disabled = false;
+            btnZipLocate.innerHTML = origLabel;
+          }
+        };
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          const { latitude: lat, longitude: lon } = pos.coords;
+          let foundZip = '';
+          try {
+            const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+            if (res.ok) {
+              const data = await res.json();
+              const m = String(data.postcode || '').match(/\d{5}/);
+              if (m) foundZip = m[0];
+            }
+          } catch (_) {}
+          if (!foundZip) {
+            try {
+              const res2 = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+              if (res2.ok) {
+                const data2 = await res2.json();
+                const m2 = String((data2.address && data2.address.postcode) || '').match(/\d{5}/);
+                if (m2) foundZip = m2[0];
+              }
+            } catch (_) {}
+          }
+          restoreBtn();
+          if (foundZip) {
+            applyZipCode(foundZip, { persist: true });
+            showToast(`ZIP set from location: ${foundZip}`);
+          } else {
+            showToast('Could not determine US ZIP code for this location');
+          }
+        }, (err) => {
+          restoreBtn();
+          const msg = err && err.code === 1 ? 'Location permission denied' : 'Unable to get current location';
+          showToast(msg);
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+      }
+
       if (seasonSliderEl) {
         seasonSliderEl.oninput = (e) => updateSeason(Number(e.target.value));
       }
       if (seasonZipInputEl) {
         seasonZipInputEl.oninput = (e) => {
           if (costZipSyncEl) costZipSyncEl.value = e.target.value;
+          saveZipPreference(e.target.value);
           updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, e.target.value);
         };
       }
       if (costZipSyncEl) {
         costZipSyncEl.addEventListener('input', (e) => {
           if (seasonZipInputEl) seasonZipInputEl.value = e.target.value;
+          saveZipPreference(e.target.value);
           updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, e.target.value);
         });
       }
-      updateSeason(66);
+      if (btnSetNowTime) btnSetNowTime.onclick = () => setTimeToNow(false);
+      if (btnSetNowDate) btnSetNowDate.onclick = () => setSeasonToCurrentDate(false);
+      if (btnZipLocate) btnZipLocate.onclick = detectZipFromLocation;
+
+      // Restore previously user-saved ZIP only (never auto-detect ZIP on startup); always initialize to current date + time
+      let savedZip = '';
+      try { savedZip = (localStorage.getItem(ZIP_STORAGE_KEY) || '').replace(/\D/g, '').slice(0, 5); } catch (_) {}
+      if (savedZip.length === 5) {
+        if (seasonZipInputEl) seasonZipInputEl.value = savedZip;
+        if (costZipSyncEl) costZipSyncEl.value = savedZip;
+      }
+      setSeasonToCurrentDate(true);
+      setTimeToNow(true);
 
       // ==================== Interactive Doors, Appliances & Realistic Bath Fixtures ====================
       (() => {
@@ -2458,6 +2924,17 @@
             label,
             cx: (x0 + x1) * 0.5,
             cz: (z0 + z1) * 0.5,
+            isSliding: true,
+            ox: x0,
+            oz: z0,
+            angle: baseAngle,
+            getPanels: () => {
+              const sx = (width - panelW * 0.5) + state.cur;
+              return [
+                [0, panelW, -0.11, -0.01], // Fixed half (always solid)
+                [sx - panelW * 0.5, sx + panelW * 0.5, 0.01, 0.11] // Moving half (tracks live slide)
+              ];
+            },
             box: [
               Math.min(x0, x1) - 0.14,
               Math.max(x0, x1) + 0.14,
@@ -2523,6 +3000,17 @@
             label,
             cx: x,
             cz: midZ,
+            isSliding: true,
+            ox: x,
+            oz: midZ,
+            angle: Math.PI * 0.5,
+            getPanels: () => {
+              const sx = (width * 0.5 - panelW * 0.5) + state.cur;
+              return [
+                [-width * 0.5, -width * 0.5 + panelW, -0.11, -0.01], // Back closet panel (always solid)
+                [sx - panelW * 0.5, sx + panelW * 0.5, 0.01, 0.11]   // Front sliding panel (tracks live slide)
+              ];
+            },
             box: [x - 0.14, x + 0.14, Math.min(z0, z1) - 0.14, Math.max(z0, z1) + 0.14],
             isClosed: () => Math.abs(state.cur) < slideDist * 0.55,
             toggle
@@ -2560,12 +3048,13 @@
           const innerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, emissive: 0xbae6fd, emissiveIntensity: 0 });
           const shelfGlassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.65, roughness: 0.1 });
           const fridgeRoot = new THREE.Group();
-          fridgeRoot.position.set(28.0, 0, -34.73);
+          // Sit slightly forward of static model handles (z=-34.62) so no static rectangles bleed through
+          fridgeRoot.position.set(28.0, 0, -34.56);
           interactiveGroup.add(fridgeRoot);
 
-          // Upper Fridge Interior + Groceries
-          const backGlow = new THREE.Mesh(new THREE.BoxGeometry(2.72, 3.72, 0.08), innerMat);
-          backGlow.position.set(0, 3.98, 0.01);
+          // Upper Fridge Interior + Groceries (cleanly covers static fridge face/handles behind it)
+          const backGlow = new THREE.Mesh(new THREE.BoxGeometry(2.82, 3.84, 0.06), innerMat);
+          backGlow.position.set(0, 4.02, 0.0);
           fridgeRoot.add(backGlow);
 
           const fridgeContents = new THREE.Group();
@@ -2621,31 +3110,37 @@
           topGreen.position.set(0.50, 4.77, 0.16);
           fridgeContents.add(milk, milkCap, oj, eggs, soda1, soda2, bowl, box1, jar1, topTub, topGreen);
 
-          // Left & Right French Doors (with interior door bins!)
+          // Left & Right French Doors (with interior door bins hidden while closed so they never clip)
           const leftPivot = new THREE.Group();
-          leftPivot.position.set(-1.46, 0, 0.08);
-          const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.80, 0.12), ssMat);
-          leftDoor.position.set(0.72, 4.02, 0);
+          leftPivot.position.set(-1.40, 0, 0.10);
+          const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(1.38, 3.82, 0.10), ssMat);
+          leftDoor.position.set(0.69, 4.02, 0);
           const leftHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
-          leftHdl.position.set(1.28, 3.98, 0.12);
-          const leftBin = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.20), shelfGlassMat);
-          leftBin.position.set(0.72, 3.35, -0.14);
+          leftHdl.position.set(1.22, 3.98, 0.11);
+          const leftDoorInner = new THREE.Group();
+          leftDoorInner.visible = false;
+          const leftBin = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 0.18), shelfGlassMat);
+          leftBin.position.set(0.69, 3.35, -0.14);
           const leftCondiment = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.36, 8), mYellow);
           leftCondiment.position.set(0.55, 3.55, -0.14);
-          leftPivot.add(leftDoor, leftHdl, leftBin, leftCondiment);
+          leftDoorInner.add(leftBin, leftCondiment);
+          leftPivot.add(leftDoor, leftHdl, leftDoorInner);
           fridgeRoot.add(leftPivot);
 
           const rightPivot = new THREE.Group();
-          rightPivot.position.set(1.46, 0, 0.08);
-          const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.44, 3.80, 0.12), ssMat);
-          rightDoor.position.set(-0.72, 4.02, 0);
+          rightPivot.position.set(1.40, 0, 0.10);
+          const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(1.38, 3.82, 0.10), ssMat);
+          rightDoor.position.set(-0.69, 4.02, 0);
           const rightHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
-          rightHdl.position.set(-1.28, 3.98, 0.12);
-          const rightBin = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 0.20), shelfGlassMat);
-          rightBin.position.set(-0.72, 3.35, -0.14);
+          rightHdl.position.set(-1.22, 3.98, 0.11);
+          const rightDoorInner = new THREE.Group();
+          rightDoorInner.visible = false;
+          const rightBin = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 0.18), shelfGlassMat);
+          rightBin.position.set(-0.69, 3.35, -0.14);
           const rightCondiment = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.38, 8), mRed);
           rightCondiment.position.set(-0.55, 3.56, -0.14);
-          rightPivot.add(rightDoor, rightHdl, rightBin, rightCondiment);
+          rightDoorInner.add(rightBin, rightCondiment);
+          rightPivot.add(rightDoor, rightHdl, rightDoorInner);
           fridgeRoot.add(rightPivot);
 
           const state = { open: false, cur: 0, target: 0 };
@@ -2667,14 +3162,14 @@
 
           // Bottom Pull-Out Freezer Drawer (y=[0.12, 1.98]) w/ Frozen Groceries & Ice Bin
           const freezerGroup = new THREE.Group();
-          freezerGroup.position.set(0, 0, 0.08);
+          freezerGroup.position.set(0, 0, 0.10);
           fridgeRoot.add(freezerGroup);
 
-          const freezerFace = new THREE.Mesh(new THREE.BoxGeometry(2.90, 1.84, 0.12), ssMat);
+          const freezerFace = new THREE.Mesh(new THREE.BoxGeometry(2.80, 1.84, 0.10), ssMat);
           freezerFace.position.set(0, 1.05, 0);
           const freezerHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 10), chromeMat);
           freezerHdl.rotation.z = Math.PI * 0.5;
-          freezerHdl.position.set(0, 1.72, 0.12);
+          freezerHdl.position.set(0, 1.72, 0.11);
           freezerGroup.add(freezerFace, freezerHdl);
 
           const freezerContents = new THREE.Group();
@@ -2715,10 +3210,12 @@
               state.cur += (state.target - state.cur) * (1 - Math.exp(-9 * dt));
               leftPivot.rotation.y = -state.cur;
               rightPivot.rotation.y = state.cur;
-              fridgeContents.visible = state.cur > 0.45;
+              fridgeContents.visible = state.cur > 0.35;
+              leftDoorInner.visible = state.cur > 0.25;
+              rightDoorInner.visible = state.cur > 0.25;
 
               fState.cur += (fState.target - fState.cur) * (1 - Math.exp(-9 * dt));
-              freezerGroup.position.z = 0.08 + fState.cur;
+              freezerGroup.position.z = 0.10 + fState.cur;
               freezerContents.visible = fState.cur > 0.20;
             }
           });
@@ -2736,32 +3233,43 @@
           const cGreen = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 });
 
           function populateShelfContents(contents, w, h, modeType) {
-            const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, h - 0.12, 0.03), cabInnerMat);
-            back.position.set(0, 0, 0.02);
-            const midShelf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.14, 0.05, 0.22), cabInnerMat);
-            midShelf.position.set(0, -0.05, 0.13);
-            contents.add(back, midShelf);
+            // Solid 5-sided opaque wooden cabinet interior box (never see-through, sits cleanly behind door)
+            const depth = 0.24;
+            const t = 0.04;
+            const back = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, t), cabInnerMat);
+            back.position.set(0, 0, 0.04);
+            const leftSide = new THREE.Mesh(new THREE.BoxGeometry(t, h - 0.04, depth), cabInnerMat);
+            leftSide.position.set(-w * 0.5 + t * 0.5 + 0.02, 0, 0.04 + depth * 0.5);
+            const rightSide = new THREE.Mesh(new THREE.BoxGeometry(t, h - 0.04, depth), cabInnerMat);
+            rightSide.position.set(w * 0.5 - t * 0.5 - 0.02, 0, 0.04 + depth * 0.5);
+            const topPanel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, t, depth), cabInnerMat);
+            topPanel.position.set(0, h * 0.5 - t * 0.5 - 0.02, 0.04 + depth * 0.5);
+            const botPanel = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, t, depth), cabInnerMat);
+            botPanel.position.set(0, -h * 0.5 + t * 0.5 + 0.02, 0.04 + depth * 0.5);
+            const midShelf = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, 0.045, depth - 0.04), cabInnerMat);
+            midShelf.position.set(0, -0.05, 0.04 + depth * 0.5);
+            contents.add(back, leftSide, rightSide, topPanel, botPanel, midShelf);
 
             if (modeType === 'dishes') {
               for (let s = 0; s < 3; s++) {
-                const plate = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.24, w * 0.18), Math.min(0.22, w * 0.16), 0.04, 14), dishMat);
-                plate.position.set(-w * 0.18, 0.01 + s * 0.05, 0.13);
+                const plate = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.22, w * 0.17), Math.min(0.20, w * 0.15), 0.04, 14), dishMat);
+                plate.position.set(-w * 0.18, 0.01 + s * 0.05, 0.15);
                 contents.add(plate);
               }
               [cBlue, cRed].forEach((m, i) => {
-                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.20, 10), m);
-                mug.position.set(w * 0.16 + i * 0.20, 0.08, 0.13);
+                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.20, 10), m);
+                mug.position.set(w * 0.16 + i * 0.18, 0.08, 0.15);
                 contents.add(mug);
               });
             } else {
-              const cereal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.26, w * 0.20), Math.min(0.50, h * 0.32), 0.12), cAmber);
-              cereal.position.set(-w * 0.20, 0.22, 0.12);
-              const pasta = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.22, w * 0.18), Math.min(0.42, h * 0.26), 0.12), cRed);
-              pasta.position.set(0.04, 0.18, 0.12);
-              const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, Math.min(0.34, h * 0.20), 10), cGreen);
-              jar.position.set(w * 0.22, 0.14, 0.12);
-              const can = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), cBlue);
-              can.position.set(-w * 0.12, -h * 0.26, 0.12);
+              const cereal = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.24, w * 0.18), Math.min(0.48, h * 0.30), 0.12), cAmber);
+              cereal.position.set(-w * 0.20, 0.21, 0.15);
+              const pasta = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.20, w * 0.16), Math.min(0.40, h * 0.25), 0.12), cRed);
+              pasta.position.set(0.04, 0.17, 0.15);
+              const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, Math.min(0.32, h * 0.19), 10), cGreen);
+              jar.position.set(w * 0.22, 0.13, 0.15);
+              const can = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.22, 10), cBlue);
+              can.position.set(-w * 0.12, -h * 0.26, 0.15);
               contents.add(cereal, pasta, jar, can);
             }
             return back;
@@ -2779,18 +3287,19 @@
             const back = populateShelfContents(contents, w, h, modeType);
 
             const cabHit = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), new THREE.MeshBasicMaterial({ visible: false }));
-            cabHit.position.set(0, 0, 0.04);
+            cabHit.position.set(0, 0, 0.12);
             root.add(cabHit);
 
+            // Pivot positioned cleanly in front of cabinet box (z=0.31) so swinging door never glitches/Z-fights with cabinet interior
             const piv = new THREE.Group();
-            piv.position.set(hingeSide * w * 0.5, 0, 0.04);
+            piv.position.set(hingeSide * w * 0.5, 0, 0.31);
             piv.visible = false;
-            const door = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), cabDoorMat);
+            const door = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), cabDoorMat);
             door.position.set(-hingeSide * w * 0.5, 0, 0);
-            const inset = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, h * 0.78, 0.09), cabInsetMat);
-            inset.position.copy(door.position);
+            const inset = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, h * 0.78, 0.018), cabInsetMat);
+            inset.position.set(-hingeSide * w * 0.5, 0, 0.036);
             const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), chromeMat);
-            knob.position.set(-hingeSide * (w - 0.16), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.07);
+            knob.position.set(-hingeSide * (w - 0.16), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.065);
             piv.add(door, inset, knob);
             root.add(piv);
 
@@ -2808,8 +3317,8 @@
               update(dt) {
                 st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
                 piv.rotation.y = hingeSide * st.cur;
-                piv.visible = st.cur > 0.04;
-                contents.visible = st.cur > 0.20;
+                piv.visible = st.cur > 0.06;
+                contents.visible = st.cur > 0.18;
               }
             });
           }
@@ -2826,20 +3335,20 @@
             const back = populateShelfContents(contents, w, h, modeType);
 
             const cabHit = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.18), new THREE.MeshBasicMaterial({ visible: false }));
-            cabHit.position.set(0, 0, 0.04);
+            cabHit.position.set(0, 0, 0.12);
             root.add(cabHit);
 
             const dw = w * 0.49;
             const makeDoor = (sideSign) => {
               const piv = new THREE.Group();
-              piv.position.set(sideSign * w * 0.5, 0, 0.04);
+              piv.position.set(sideSign * w * 0.5, 0, 0.31);
               piv.visible = false;
-              const door = new THREE.Mesh(new THREE.BoxGeometry(dw, h, 0.07), cabDoorMat);
+              const door = new THREE.Mesh(new THREE.BoxGeometry(dw, h, 0.06), cabDoorMat);
               door.position.set(-sideSign * dw * 0.5, 0, 0);
-              const inset = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.74, h * 0.78, 0.09), cabInsetMat);
-              inset.position.copy(door.position);
+              const inset = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.74, h * 0.78, 0.018), cabInsetMat);
+              inset.position.set(-sideSign * dw * 0.5, 0, 0.036);
               const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8), chromeMat);
-              knob.position.set(-sideSign * (dw - 0.14), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.07);
+              knob.position.set(-sideSign * (dw - 0.14), cy > 3.5 ? -h * 0.30 : h * 0.28, 0.065);
               piv.add(door, inset, knob);
               root.add(piv);
               return { piv, door, inset, knob };
@@ -2860,10 +3369,10 @@
                 st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
                 lD.piv.rotation.y = -st.cur;
                 rD.piv.rotation.y = st.cur;
-                const showOpen = st.cur > 0.04;
+                const showOpen = st.cur > 0.06;
                 lD.piv.visible = showOpen;
                 rD.piv.visible = showOpen;
-                contents.visible = st.cur > 0.20;
+                contents.visible = st.cur > 0.18;
               }
             });
           }
@@ -3189,8 +3698,12 @@
           const spoutArm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 10), chromeMat);
           spoutArm.rotation.x = Math.PI * 0.42;
           spoutArm.position.set(0, 3.08, -0.24);
-          const mirror = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width * 0.82, 2.8), 2.2, 0.05), new THREE.MeshStandardMaterial({ color: 0xcbe4f5, roughness: 0.08, metalness: 0.75 }));
-          mirror.position.set(0, 4.6, -depth * 0.5 + 0.05);
+          const mirW = Math.min(width * 0.82, 2.8);
+          const mirH = 2.2;
+          const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(mirW + 0.12, mirH + 0.12, 0.05), frameDarkMat);
+          mirrorFrame.position.set(0, 4.6, -depth * 0.5 + 0.04);
+          const mirror = createRealMirror(mirW, mirH, 0xd8eaf6);
+          mirror.position.set(0, 4.6, -depth * 0.5 + 0.072);
 
           // Vanity cabinet front shaker doors, faux drawer apron & chrome pulls
           const fz = depth * 0.5 + 0.015;
@@ -3209,7 +3722,7 @@
             g.add(door, pull);
           }
 
-          g.add(rim, basin, spoutPost, spoutArm, mirror);
+          g.add(rim, basin, spoutPost, spoutArm, mirrorFrame, mirror);
         }
 
         function addRealisticShowerTub(cx, cz, len, wid, yaw = 0, isTub = true) {
@@ -3656,6 +4169,98 @@
       const detailMirrorMat = new THREE.MeshStandardMaterial({ color: 0xd6ebfb, roughness: 0.06, metalness: 0.88 });
 
       function attachFurnitureDetails(displayName, itemGrp) {
+        if (displayName === 'Living Upright Piano') {
+          // Authentic full 88-key upright piano keyboard (52 ivory white keys + 36 ebony black keys),
+          // crimson felt keybed strip, cheek blocks, brass emblem, sheet music & 3 brass pedals
+          const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.22, metalness: 0.02 });
+          const ebonyMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.18, metalness: 0.12 });
+          const keyGapMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, roughness: 0.7 });
+          const feltMat = new THREE.MeshStandardMaterial({ color: 0x8b1d2c, roughness: 0.92 });
+          const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8f6ee, roughness: 0.85 });
+          const inkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+
+          const kbGroup = new THREE.Group();
+          const totalW = 4.334; // 52 inches exact standard 88-key span along Z
+          const nWhite = 52;
+          const wPitch = totalW / nWhite;
+          const zStart = totalW * 0.5; // Bass A0 at +Z (player's left), Treble C8 at -Z (player's right)
+
+          // Dark recessed keybed base so thin gaps between white keys read cleanly
+          const keyBed = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, totalW + 0.02), keyGapMat);
+          keyBed.position.set(-0.105, 2.415, 0);
+          kbGroup.add(keyBed);
+
+          // Ebony cheek blocks framing left & right ends of the 88-key keyboard
+          [-1, 1].forEach((s) => {
+            const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.14), ebonyMat);
+            cheek.position.set(-0.10, 2.48, s * (totalW * 0.5 + 0.08));
+            kbGroup.add(cheek);
+          });
+
+          // Crimson felt strip along back edge of the keys
+          const felt = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.03, totalW), feltMat);
+          felt.position.set(-0.405, 2.495, 0);
+          kbGroup.add(felt);
+
+          // 52 individual white keys
+          const whiteKeyGeo = new THREE.BoxGeometry(0.60, 0.065, wPitch - 0.009);
+          for (let i = 0; i < nWhite; i++) {
+            const zc = zStart - (i + 0.5) * wPitch;
+            const wk = new THREE.Mesh(whiteKeyGeo, ivoryMat);
+            wk.position.set(-0.095, 2.462, zc);
+            kbGroup.add(wk);
+          }
+
+          // 36 black keys in exact 88-key pattern: A#0 + 7 octaves of (2 + 3)
+          const blackKeyGeo = new THREE.BoxGeometry(0.37, 0.055, wPitch * 0.62);
+          const hasBlackAfter = (i) => {
+            if (i === 0) return true; // A#0
+            if (i === 1 || i >= 51) return false; // B0, C8
+            const posInOct = (i - 2) % 7; // 0=C,1=D,2=E,3=F,4=G,5=A,6=B
+            return posInOct === 0 || posInOct === 1 || posInOct === 3 || posInOct === 4 || posInOct === 5;
+          };
+          for (let i = 0; i < nWhite - 1; i++) {
+            if (!hasBlackAfter(i)) continue;
+            const zc = zStart - (i + 1) * wPitch;
+            const bk = new THREE.Mesh(blackKeyGeo, ebonyMat);
+            bk.position.set(-0.205, 2.515, zc);
+            kbGroup.add(bk);
+          }
+
+          // Subtle brass nameplate above center of fallboard
+          const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.055, 0.44), detailPullBrassMat);
+          emblem.position.set(-0.535, 2.66, 0);
+          kbGroup.add(emblem);
+
+          // Open sheet music resting on the music stand
+          [-0.24, 0.24].forEach((pz) => {
+            const page = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.58, 0.42), paperMat);
+            page.position.set(-0.32, 3.16, pz);
+            page.rotation.z = 0.08;
+            kbGroup.add(page);
+            for (let s = 0; s < 5; s++) {
+              const staff = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.016, 0.30), inkMat);
+              staff.position.set(-0.315, 2.98 + s * 0.09, pz);
+              staff.rotation.z = 0.08;
+              kbGroup.add(staff);
+            }
+          });
+
+          // 3 polished brass pedals (Soft, Sostenuto, Sustain) + pedal box plate
+          const pedalPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.96), detailPullBrassMat);
+          pedalPlate.position.set(-0.53, 0.22, 0);
+          kbGroup.add(pedalPlate);
+          [-0.28, 0.0, 0.28].forEach((pz) => {
+            const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.038, 0.075), detailPullBrassMat);
+            pedal.position.set(-0.42, 0.18, pz);
+            pedal.rotation.z = -0.08;
+            kbGroup.add(pedal);
+          });
+
+          kbGroup.traverse((o) => { if (o.isMesh) o.userData.furnitureRoot = itemGrp; });
+          itemGrp.add(kbGroup);
+          return;
+        }
         if (displayName === 'Living TV Wall') {
           const bezel = new THREE.Mesh(new THREE.BoxGeometry(5.12, 2.92, 0.05), detailTvBezelMat);
           bezel.position.set(0, 4.415, -0.49);
@@ -3672,8 +4277,10 @@
             itemGrp.add(seam, door, knob);
           });
         } else if (displayName === 'Entry Wall Mirror') {
-          const glass = new THREE.Mesh(new THREE.BoxGeometry(0.025, 2.26, 1.78), detailMirrorMat);
-          glass.position.set(0.072, 1.335, 0);
+          const glass = createRealMirror(1.78, 2.26, 0xdbeaf6);
+          glass.rotation.y = Math.PI * 0.5;
+          glass.position.set(0.092, 1.335, 0);
+          glass.userData.furnitureRoot = itemGrp;
           itemGrp.add(glass);
         } else if (displayName === 'Office FileCabinet') {
           [0.72, 1.76].forEach((dy) => {
@@ -3728,13 +4335,13 @@
           fanPt.castShadow = false;
           ceilingRoot.add(canopy, downrod, motor, lightDome, fanPt);
 
-          let lightOn = true;
+          let fanOn = true;
           const toggleCatalogFanLight = () => {
-            lightOn = !lightOn;
-            fanPt.intensity = lightOn ? 1.25 : 0;
-            fanLightMat.emissiveIntensity = lightOn ? 1.15 : 0;
-            fanLightMat.color.setHex(lightOn ? 0xfff1d6 : 0xb8c0cc);
-            showToast(`Ceiling Fan Light: ${lightOn ? 'ON' : 'OFF'}`);
+            fanOn = !fanOn;
+            fanPt.intensity = fanOn ? 1.25 : 0;
+            fanLightMat.emissiveIntensity = fanOn ? 1.15 : 0;
+            fanLightMat.color.setHex(fanOn ? 0xfff1d6 : 0xb8c0cc);
+            showToast(`Ceiling Fan: ${fanOn ? 'ON' : 'OFF'}`);
           };
 
           // 5 horizontal spinning ceiling fan blades
@@ -3757,13 +4364,12 @@
             if (o.isMesh) {
               o.userData.furnitureRoot = itemGrp;
               o.userData.onInteractiveClick = toggleCatalogFanLight;
-              o.userData.isLightToggle = true;
               interactiveHitMeshes.push(o);
             }
           });
           animatedFixtures.push({
             update(dt) {
-              if (!itemGrp.parent || !itemGrp.visible) return;
+              if (!itemGrp.parent || !itemGrp.visible || !fanOn) return;
               bladePivot.rotation.y -= dt * 5.2;
             }
           });
@@ -3809,9 +4415,23 @@
             });
           }
 
+          let acOn = true;
+          const toggleAC = () => {
+            acOn = !acOn;
+            windGroup.visible = acOn;
+            acLedMat.color.setHex(acOn ? 0x38bdf8 : 0x475569);
+            showToast(`Window AC: ${acOn ? 'ON (Cooling)' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh && o.parent !== windGroup) {
+              o.userData.onInteractiveClick = toggleAC;
+              interactiveHitMeshes.push(o);
+            }
+          });
+
           animatedFixtures.push({
             update(dt, elapsed) {
-              if (!itemGrp.parent || !itemGrp.visible) return;
+              if (!itemGrp.parent || !itemGrp.visible || !acOn) return;
               louverPivot.rotation.x = -0.22 + Math.sin(elapsed * 1.4) * 0.22;
               for (let i = 0; i < windStreams.length; i++) {
                 const s = windStreams[i];
@@ -3827,6 +4447,545 @@
               }
             }
           });
+        } else if (itemGrp.userData.sourceId === 'cat_blender') {
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+          const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), ledMat);
+          led.position.set(0, 3.2 / 12, 4.1 / 12);
+          const swirlMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.35, transparent: true, opacity: 0.85 });
+          const bladePivot = new THREE.Group();
+          bladePivot.position.set(0, 7.2 / 12, 0);
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.06), detailPullBrassMat);
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.38), detailPullBrassMat);
+          const swirl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.42, 12), swirlMat);
+          swirl.position.y = 0.24;
+          swirl.visible = false;
+          bladePivot.add(b1, b2, swirl);
+          itemGrp.add(led, bladePivot);
+          let running = false;
+          const toggleBlender = () => {
+            running = !running;
+            ledMat.color.setHex(running ? 0x22c55e : 0x475569);
+            swirl.visible = running;
+            showToast(`Blender: ${running ? 'Blending!' : 'Stopped'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleBlender;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible || !running) return;
+              bladePivot.rotation.y += dt * 24.0;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_floor_lamp' || itemGrp.userData.sourceId === 'cat_table_lamp') {
+          const isFloor = itemGrp.userData.sourceId === 'cat_floor_lamp';
+          const bulbY = isFloor ? 55 / 12 : 17 / 12;
+          const glowMat = new THREE.MeshStandardMaterial({ color: 0xfff5dc, emissive: 0xffd080, emissiveIntensity: 0, roughness: 0.3 });
+          const glowBulb = new THREE.Mesh(new THREE.SphereGeometry(isFloor ? 0.24 : 0.16, 12, 10), glowMat);
+          glowBulb.position.set(0, bulbY, 0);
+          const lampPt = new THREE.PointLight(0xffd28a, 0, isFloor ? 20 : 14, 1.7);
+          lampPt.position.set(0, bulbY - 0.1, 0);
+          lampPt.castShadow = false;
+          itemGrp.add(glowBulb, lampPt);
+          let on = false;
+          const toggleLamp = () => {
+            on = !on;
+            glowMat.emissiveIntensity = on ? 1.4 : 0;
+            lampPt.intensity = on ? (isFloor ? 1.45 : 1.05) : 0;
+            showToast(`${isFloor ? 'Floor' : 'Table'} Lamp: ${on ? 'ON' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleLamp;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_tv_stand_55') {
+          const scrMat = new THREE.MeshStandardMaterial({ color: 0x0b0f18, emissive: 0x38bdf8, emissiveIntensity: 0, roughness: 0.12 });
+          const scr = new THREE.Mesh(new THREE.BoxGeometry(45 / 12, 24.5 / 12, 0.04), scrMat);
+          scr.position.set(0, 17.5 / 12, 0.65 / 12);
+          itemGrp.add(scr);
+          let on = false;
+          const toggleTv = () => {
+            on = !on;
+            scrMat.emissiveIntensity = on ? 0.95 : 0;
+            showToast(`55" Smart TV: ${on ? 'ON' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleTv;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible || !on) return;
+              const hue = (elapsed * 0.08) % 1;
+              scrMat.emissive.setHSL(hue, 0.55, 0.52);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_toaster') {
+          const toastMat = new THREE.MeshStandardMaterial({ color: 0xd9a05b, roughness: 0.8 });
+          const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.09), toastMat);
+          const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.09), toastMat);
+          t1.position.set(0, 8.2 / 12, -1.4 / 12);
+          t2.position.set(0, 8.2 / 12, 1.4 / 12);
+          const coilMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0 });
+          const coil = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.38), coilMat);
+          coil.position.set(0, 7.9 / 12, 0);
+          itemGrp.add(t1, t2, coil);
+          let toasting = false;
+          const toggleToaster = () => {
+            toasting = !toasting;
+            t1.position.y = (toasting ? 6.6 : 8.5) / 12;
+            t2.position.y = (toasting ? 6.6 : 8.5) / 12;
+            coilMat.opacity = toasting ? 0.85 : 0;
+            toastMat.color.setHex(toasting ? 0xc28542 : 0x9e632b);
+            showToast(`Toaster: ${toasting ? 'Toasting...' : 'Popped Up!'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleToaster;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_coffee_maker') {
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+          const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), ledMat);
+          led.position.set(0.28, 10.5 / 12, 1.2 / 12);
+          const steamMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.45, depthWrite: false });
+          const steam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 0.45, 8), steamMat);
+          steam.position.set(0, 10.2 / 12, 3.2 / 12);
+          steam.visible = false;
+          itemGrp.add(led, steam);
+          let brewing = false;
+          const toggleCoffee = () => {
+            brewing = !brewing;
+            ledMat.color.setHex(brewing ? 0x22c55e : 0x475569);
+            steam.visible = brewing;
+            showToast(`Coffee Maker: ${brewing ? 'Brewing...' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleCoffee;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible || !brewing) return;
+              steam.position.y = (10.2 + Math.sin(elapsed * 3.5) * 0.9) / 12;
+              steamMat.opacity = 0.25 + 0.25 * Math.sin(elapsed * 3.5 + 1);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_microwave') {
+          const winMat = new THREE.MeshStandardMaterial({ color: 0x1e242e, emissive: 0xfbbf24, emissiveIntensity: 0, roughness: 0.2 });
+          const win = new THREE.Mesh(new THREE.BoxGeometry(13.2 / 12, 8.8 / 12, 0.04), winMat);
+          win.position.set(-2.5 / 12, 6.0 / 12, 7.9 / 12);
+          itemGrp.add(win);
+          let running = false;
+          const toggleMicro = () => {
+            running = !running;
+            winMat.emissiveIntensity = running ? 0.95 : 0;
+            showToast(`Microwave: ${running ? 'Heating...' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleMicro;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_standing_fan') {
+          const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
+          const bladeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.4, side: THREE.DoubleSide });
+          const headPivot = new THREE.Group();
+          headPivot.position.set(0, 48 / 12, 0);
+          itemGrp.add(headPivot);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.035, 8, 22), metalMat);
+          headPivot.add(ring);
+          const hub = new THREE.Group();
+          headPivot.add(hub);
+          for (let b = 0; b < 4; b++) {
+            const bl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.56, 0.03), bladeMat);
+            const ang = (b * Math.PI) / 2;
+            bl.position.set(Math.cos(ang) * 0.30, Math.sin(ang) * 0.30, 0.02);
+            bl.rotation.z = ang + Math.PI * 0.5;
+            hub.add(bl);
+          }
+          let fanOn = true;
+          const toggleFan = () => {
+            fanOn = !fanOn;
+            showToast(`Standing Fan: ${fanOn ? 'ON' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleFan;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible || !fanOn) return;
+              hub.rotation.z -= dt * 16.0;
+              headPivot.rotation.y = Math.sin(elapsed * 0.85) * 0.65;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_electric_fireplace') {
+          const flameGrp = new THREE.Group();
+          flameGrp.position.set(0, 14 / 12, 8.2 / 12);
+          flameGrp.visible = false;
+          itemGrp.add(flameGrp);
+          const fOrange = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 });
+          const fGold = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.88 });
+          const flames = [];
+          for (let i = 0; i < 6; i++) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 6), i % 2 === 0 ? fOrange : fGold);
+            cone.position.set(-0.75 + i * 0.30, 0.16, 0);
+            flameGrp.add(cone);
+            flames.push(cone);
+          }
+          const fpLight = new THREE.PointLight(0xff8c32, 0, 18, 1.7);
+          fpLight.position.set(0, 18 / 12, 14 / 12);
+          itemGrp.add(fpLight);
+          let fireOn = false;
+          const toggleFire = () => {
+            fireOn = !fireOn;
+            flameGrp.visible = fireOn;
+            fpLight.intensity = fireOn ? 1.55 : 0;
+            showToast(`Electric Fireplace: ${fireOn ? 'ON (Cozy)' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleFire;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible || !fireOn) return;
+              flames.forEach((f, idx) => {
+                f.scale.y = 0.78 + Math.sin(elapsed * 14 + idx * 1.9) * 0.28;
+              });
+              fpLight.intensity = 1.40 + Math.sin(elapsed * 11) * 0.22;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_smart_speaker') {
+          const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155 });
+          const ledRing = new THREE.Mesh(new THREE.TorusGeometry(2.8 / 12, 0.025, 8, 20), ringMat);
+          ledRing.rotation.x = Math.PI * 0.5;
+          ledRing.position.set(0, 7.6 / 12, 0);
+          itemGrp.add(ledRing);
+          let playing = false;
+          const toggleSpeaker = () => {
+            playing = !playing;
+            if (!playing) ringMat.color.setHex(0x334155);
+            showToast(`Smart Speaker: ${playing ? 'Playing Music' : 'Paused'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleSpeaker;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt, elapsed) {
+              if (!itemGrp.parent || !itemGrp.visible || !playing) return;
+              ringMat.color.setHSL((elapsed * 0.25) % 1, 0.85, 0.60);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_air_purifier') {
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+          const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.025, 8, 18), ledMat);
+          ledRing.rotation.x = Math.PI * 0.5;
+          ledRing.position.set(0, 26.2 / 12, 0);
+          itemGrp.add(ledRing);
+          let on = true;
+          const togglePurifier = () => {
+            on = !on;
+            ledMat.color.setHex(on ? 0x22c55e : 0x475569);
+            showToast(`Air Purifier: ${on ? 'ON (Clean Air)' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = togglePurifier;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_mini_fridge') {
+          const doorMat = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.35, metalness: 0.65 });
+          const glowMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 0 });
+          const piv = new THREE.Group();
+          piv.position.set(-9.5 / 12, 0, 10.1 / 12);
+          const door = new THREE.Mesh(new THREE.BoxGeometry(19 / 12, 30 / 12, 0.08), doorMat);
+          door.position.set(9.5 / 12, 16 / 12, 0);
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(16 / 12, 26 / 12, 0.05), glowMat);
+          inner.position.set(0, 16 / 12, 9.7 / 12);
+          piv.add(door);
+          itemGrp.add(inner, piv);
+          const st = { open: false, cur: 0, target: 0 };
+          const toggleMini = () => {
+            st.open = !st.open;
+            st.target = st.open ? -1.45 : 0;
+            glowMat.emissiveIntensity = st.open ? 0.85 : 0;
+            showToast(`Mini Fridge: ${st.open ? 'Open' : 'Closed'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleMini;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible) return;
+              st.cur += (st.target - st.cur) * (1 - Math.exp(-10 * dt));
+              piv.rotation.y = st.cur;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_wall_mirror') {
+          const mir = createRealMirror(22 / 12, 62 / 12, 0xdbeaf6);
+          mir.position.set(0, 34 / 12, 1.15 / 12);
+          mir.userData.furnitureRoot = itemGrp;
+          itemGrp.add(mir);
+        } else if (itemGrp.userData.sourceId === 'cat_upright_piano') {
+          // 88-key keyboard + brass pedals on catalog Upright Piano (faces +Z)
+          const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.22 });
+          const ebonyMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.18 });
+          const kbGrp = new THREE.Group();
+          const totalW = 4.33;
+          const nWhite = 52;
+          const wPitch = totalW / nWhite;
+          const xStart = -totalW * 0.5;
+          const wGeo = new THREE.BoxGeometry(wPitch - 0.009, 0.06, 0.56);
+          const bGeo = new THREE.BoxGeometry(wPitch * 0.62, 0.055, 0.34);
+          for (let i = 0; i < nWhite; i++) {
+            const wk = new THREE.Mesh(wGeo, ivoryMat);
+            wk.position.set(xStart + (i + 0.5) * wPitch, 2.45, 0.72);
+            kbGrp.add(wk);
+            if (i < nWhite - 1) {
+              const posInOct = (i - 2) % 7;
+              const hasB = i === 0 || (i >= 2 && (posInOct === 0 || posInOct === 1 || posInOct === 3 || posInOct === 4 || posInOct === 5));
+              if (hasB) {
+                const bk = new THREE.Mesh(bGeo, ebonyMat);
+                bk.position.set(xStart + (i + 1) * wPitch, 2.50, 0.60);
+                kbGrp.add(bk);
+              }
+            }
+          }
+          [-0.28, 0, 0.28].forEach((px) => {
+            const ped = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.038, 0.24), detailPullBrassMat);
+            ped.position.set(px, 0.18, 0.58);
+            kbGrp.add(ped);
+          });
+          kbGrp.traverse((o) => { if (o.isMesh) o.userData.furnitureRoot = itemGrp; });
+          itemGrp.add(kbGrp);
+        } else if (itemGrp.userData.sourceId === 'cat_washer_dryer') {
+          const drumMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.6 });
+          const glassRingMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.45, roughness: 0.1 });
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+          const drumPivot = new THREE.Group();
+          drumPivot.position.set(0, 18 / 12, 13.6 / 12);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 10, 22), drumMat);
+          const glass = new THREE.Mesh(new THREE.CircleGeometry(0.58, 20), glassRingMat);
+          const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.10, 0.04), detailPullBrassMat);
+          paddle.position.z = -0.02;
+          drumPivot.add(rim, glass, paddle);
+          const led = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), ledMat);
+          led.position.set(0.65, 32 / 12, 13.6 / 12);
+          itemGrp.add(drumPivot, led);
+          let running = false;
+          const toggleWasher = () => {
+            running = !running;
+            ledMat.color.setHex(running ? 0x22c55e : 0x475569);
+            showToast(`Washer / Dryer: ${running ? 'Spinning Cycle' : 'Stopped'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleWasher;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible || !running) return;
+              drumPivot.rotation.z -= dt * 7.5;
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_dishwasher') {
+          const ledMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+          const led = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.04), ledMat);
+          led.position.set(0.55, 31.5 / 12, 12.2 / 12);
+          itemGrp.add(led);
+          let running = false;
+          const toggleDW = () => {
+            running = !running;
+            ledMat.color.setHex(running ? 0x38bdf8 : 0x475569);
+            showToast(`Dishwasher: ${running ? 'Washing Cycle' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleDW;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_treadmill') {
+          const scrMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x22c55e, emissiveIntensity: 0 });
+          const scr = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 0.05), scrMat);
+          scr.position.set(0, 44 / 12, -26 / 12);
+          scr.rotation.x = -0.35;
+          const stripeMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+          const stripes = [];
+          for (let i = 0; i < 4; i++) {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.02, 0.14), stripeMat);
+            st.position.set(0, 6.2 / 12, -18 / 12 + i * 1.1);
+            itemGrp.add(st);
+            stripes.push(st);
+          }
+          itemGrp.add(scr);
+          let running = false;
+          const toggleTread = () => {
+            running = !running;
+            scrMat.emissiveIntensity = running ? 0.9 : 0;
+            showToast(`Treadmill: ${running ? 'Running (6.0 mph)' : 'Stopped'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleTread;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible || !running) return;
+              stripes.forEach((st) => {
+                st.position.z += dt * 4.5;
+                if (st.position.z > 2.2) st.position.z -= 4.4;
+              });
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_car') {
+          // 4 realistic wheels with alloy rims, tinted windshield, headlights & taillights (O toggles lights!)
+          const tireMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.85 });
+          const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.12, metalness: 0.65 });
+          const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfff3c4, emissiveIntensity: 0, roughness: 0.15 });
+          const tailMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xef4444, emissiveIntensity: 0, roughness: 0.25 });
+
+          const carExtra = new THREE.Group();
+          const wheelGroups = [];
+          [[-2.95, -4.4], [2.95, -4.4], [-2.95, 4.4], [2.95, 4.4]].forEach(([wx, wz]) => {
+            const wg = new THREE.Group();
+            wg.position.set(wx, 1.12, wz);
+            const tire = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.72, 18), tireMat);
+            tire.rotation.z = Math.PI * 0.5;
+            const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.76, 14), rimMat);
+            rim.rotation.z = Math.PI * 0.5;
+            wg.add(tire, rim);
+            carExtra.add(wg);
+            wheelGroups.push(wg);
+          });
+          itemGrp.userData.carWheels = wheelGroups;
+          // Front & rear windshields + side glass
+          const fGlass = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1.55, 0.12), glassMat);
+          fGlass.position.set(0, 3.65, 2.55);
+          fGlass.rotation.x = -0.38;
+          const rGlass = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1.50, 0.12), glassMat);
+          rGlass.position.set(0, 3.65, -3.15);
+          rGlass.rotation.x = 0.42;
+          const sGlass = new THREE.Mesh(new THREE.BoxGeometry(5.55, 1.32, 4.6), glassMat);
+          sGlass.position.set(0, 3.68, -0.30);
+          carExtra.add(fGlass, rGlass, sGlass);
+
+          // Headlights (+Z front) & Taillights (-Z rear)
+          [-2.05, 2.05].forEach((lx) => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.14), headMat);
+            hl.position.set(lx, 2.15, 7.48);
+            const tl = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.40, 0.14), tailMat);
+            tl.position.set(lx, 2.25, -7.48);
+            carExtra.add(hl, tl);
+          });
+          const headBeam = new THREE.PointLight(0xfff1c4, 0, 26, 1.6);
+          headBeam.position.set(0, 2.3, 9.2);
+          carExtra.add(headBeam);
+          itemGrp.add(carExtra);
+
+          let lightsOn = false;
+          const toggleCarLights = () => {
+            lightsOn = !lightsOn;
+            headMat.emissiveIntensity = lightsOn ? 1.8 : 0;
+            tailMat.emissiveIntensity = lightsOn ? 1.5 : 0;
+            headBeam.intensity = lightsOn ? 2.2 : 0;
+            showToast(`Car Headlights: ${lightsOn ? 'ON' : 'OFF'}`);
+          };
+          itemGrp.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleCarLights;
+              interactiveHitMeshes.push(o);
+            }
+          });
+        } else if (itemGrp.userData.sourceId === 'cat_garage_room') {
+          // Interactive overhead segmented garage door on the +Z front opening (press O or click to roll up/down!)
+          const b = itemGrp.userData.localBounds || { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
+          const doorW = Math.max(6.0, (b.maxX - b.minX) - 2.6);
+          const doorH = 6.9;
+          const frontZ = b.maxZ - 0.25;
+          const gDoorMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 });
+          const gWinMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.15, metalness: 0.4 });
+          const doorGroup = new THREE.Group();
+          doorGroup.position.set(0, 0, frontZ);
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.18), gDoorMat);
+          panel.position.set(0, doorH * 0.5, 0);
+          doorGroup.add(panel);
+          // 4 top carriage windows + horizontal panel grooves
+          for (let w = 0; w < 4; w++) {
+            const wx = -doorW * 0.36 + (w / 3) * doorW * 0.72;
+            const win = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.16, 0.85, 0.22), gWinMat);
+            win.position.set(wx, doorH - 0.95, 0);
+            doorGroup.add(win);
+          }
+          itemGrp.add(doorGroup);
+
+          const gState = { open: false, cur: 0, target: 0 };
+          const toggleGarageDoor = () => {
+            gState.open = !gState.open;
+            gState.target = gState.open ? 1 : 0;
+            showToast(`Garage Door: ${gState.open ? 'Opening' : 'Closing'}`);
+          };
+          doorGroup.traverse((o) => {
+            if (o.isMesh) {
+              o.userData.furnitureRoot = itemGrp;
+              o.userData.onInteractiveClick = toggleGarageDoor;
+              interactiveHitMeshes.push(o);
+            }
+          });
+          animatedFixtures.push({
+            update(dt) {
+              if (!itemGrp.parent || !itemGrp.visible) return;
+              gState.cur += (gState.target - gState.cur) * (1 - Math.exp(-5.5 * dt));
+              // Roll up into ceiling smoothly
+              doorGroup.position.y = gState.cur * (doorH - 0.35);
+              doorGroup.rotation.x = -gState.cur * (Math.PI * 0.48);
+              doorGroup.position.z = frontZ - gState.cur * 3.2;
+            }
+          });
         }
       }
 
@@ -3834,16 +4993,44 @@
         const itemGrp = new THREE.Group();
         itemGrp.name = instanceId;
         itemGrp.position.set(def.origin[0], def.origin[1], def.origin[2]);
+        // Filter out placeholder meshes on Kitchen Range Cooktop (4 white squares) & Living Upright Piano (15 fake keys + flat keybed)
+        let itemMeshes = def.meshes;
+        if (displayName === 'Kitchen Range Cooktop') {
+          itemMeshes = def.meshes.filter((m) => !(m.color && m.color[0] > 170 && m.color[1] > 170 && m.color[2] > 170));
+        } else if (displayName === 'Living Upright Piano') {
+          itemMeshes = def.meshes
+            .filter((m) => !(m.color && m.color[0] > 230 && m.color[1] > 230 && m.color[2] > 230))
+            .map((m) => {
+              if (!m.positions || m.positions.length % 108 !== 0) return m;
+              const keptPos = [];
+              const keptNorm = [];
+              for (let off = 0; off < m.positions.length; off += 108) {
+                let minY = Infinity, maxY = -Infinity;
+                for (let k = off + 1; k < off + 108; k += 3) {
+                  if (m.positions[k] < minY) minY = m.positions[k];
+                  if (m.positions[k] > maxY) maxY = m.positions[k];
+                }
+                // Skip the 15 fake evenly-spaced key boxes sitting at y=[2.483, 2.542]
+                if (minY >= 2.45 && maxY <= 2.58) continue;
+                for (let k = off; k < off + 108; k++) {
+                  keptPos.push(m.positions[k]);
+                  if (m.normals) keptNorm.push(m.normals[k]);
+                }
+              }
+              return { ...m, positions: keptPos, normals: m.normals ? keptNorm : m.normals };
+            });
+        }
         itemGrp.userData = {
           furnitureId: instanceId,
           sourceId: sourceId || def.id,
           name: displayName,
           defaultOrigin: [def.origin[0], def.origin[1], def.origin[2]],
-          localBounds: computeLocalBounds(def.meshes),
-          localSubBoxes: computeLocalSubBoxes(def.meshes),
-          isClone
+          localBounds: computeLocalBounds(itemMeshes),
+          localSubBoxes: computeLocalSubBoxes(itemMeshes),
+          isClone,
+          userHidden: false
         };
-        def.meshes.forEach((m) => addMeshAndEdges(itemGrp, m, itemGrp));
+        itemMeshes.forEach((m) => addMeshAndEdges(itemGrp, m, itemGrp));
         attachFurnitureDetails(displayName, itemGrp);
         furnitureRootGroup.add(itemGrp);
         furnitureMap.set(instanceId, itemGrp);
@@ -4292,8 +5479,292 @@
           [-10.5, 34.5, 8.7, 4.5, 40.5, 9.1, C_DARK],
           [5.5, 34.5, 8.7, 10.5, 40.5, 9.1, C_STEEL],
           [-10.5, 29.0, -9.2, 10.5, 41.0, -8.8, C_DARK]
+        ]),
+        buildCatalogDef('standing_fan', 'Standing Fan', 'Appliances', 'pedestal standing fan oscillating cooling air', '16" × 16"', false, [
+          [-7.5, 0.0, -7.5, 7.5, 2.0, 7.5, C_DARK],
+          [-1.2, 2.0, -1.2, 1.2, 46.0, 1.2, C_STEEL]
+        ]),
+        buildCatalogDef('air_purifier', 'Air Purifier', 'Appliances', 'hepa air purifier filter clean tower', '11" × 11"', false, [
+          [-5.5, 0.0, -5.5, 5.5, 26.0, 5.5, C_WHITE],
+          [-4.8, 25.5, -4.8, 4.8, 26.5, 4.8, C_DARK]
+        ]),
+        buildCatalogDef('mini_fridge', 'Mini Fridge', 'Appliances', 'mini fridge beverage cooler dorm bar', '20" × 20"', false, [
+          [-10.0, 0.0, -10.0, 10.0, 32.0, 10.0, C_DARK]
+        ]),
+        buildCatalogDef('table_lamp', 'Table Lamp', 'Decor', 'bedside desk table lamp light warm', '10" × 10"', true, [
+          [-3.2, 0.0, -3.2, 3.2, 1.5, 3.2, C_WALNUT],
+          [-1.0, 1.5, -1.0, 1.0, 13.0, 1.0, C_STEEL],
+          [-5.0, 12.0, -5.0, 5.0, 20.5, 5.0, C_WHITE]
+        ]),
+        buildCatalogDef('electric_fireplace', 'Electric Fireplace', 'Decor', 'fireplace heater mantel cozy flames living', '46" × 16"', false, [
+          [-23.0, 0.0, -8.0, 23.0, 36.0, 8.0, C_WALNUT],
+          [-24.5, 36.0, -9.0, 24.5, 38.5, 9.0, C_WALNUT],
+          [-14.0, 6.0, 7.5, 14.0, 24.0, 8.2, C_DARK]
+        ]),
+        buildCatalogDef('smart_speaker', 'Smart Speaker', 'Decor', 'alexa homepod smart speaker music audio', '6" × 6"', true, [
+          [-3.2, 0.0, -3.2, 3.2, 7.5, 3.2, C_DARK]
+        ]),
+        buildCatalogDef('wall_mirror', 'Full-Length Mirror', 'Decor', 'standing mirror full length reflection bedroom', '24" × 66"', false, [
+          [-12.0, 0.0, -1.0, 12.0, 66.0, 1.0, C_WALNUT]
+        ]),
+        buildCatalogDef('area_rug', 'Area Rug', 'Decor', 'rug carpet floor woven living bedroom', '96" × 60"', false, [
+          [-48.0, 0.0, -30.0, 48.0, 0.5, 30.0, C_TAN]
+        ]),
+        buildCatalogDef('bean_bag', 'Bean Bag Chair', 'Seating', 'bean bag chair lounge seat cozy', '34" × 34"', false, [
+          [-17.0, 0.0, -17.0, 17.0, 16.0, 17.0, C_SAGE],
+          [-14.0, 16.0, -14.0, 14.0, 24.0, -2.0, C_SAGE]
+        ]),
+        buildCatalogDef('dining_table', 'Dining Table', 'Tables', 'dining kitchen wood table 6 seat', '60" × 36"', false, [
+          [-30.0, 28.0, -18.0, 30.0, 30.0, 18.0, C_WALNUT],
+          [-27.5, 0.0, -15.5, -25.0, 28.0, -13.0, C_WALNUT],
+          [25.0, 0.0, -15.5, 27.5, 28.0, -13.0, C_WALNUT],
+          [-27.5, 0.0, 13.0, -25.0, 28.0, 15.5, C_WALNUT],
+          [25.0, 0.0, 13.0, 27.5, 28.0, 15.5, C_WALNUT]
+        ]),
+        buildCatalogDef('dresser_6', '6-Drawer Dresser', 'Bedroom', 'dresser chest drawers bedroom storage', '54" × 18"', false, [
+          [-27.0, 0.0, -9.0, 27.0, 34.0, 9.0, C_WALNUT],
+          [-28.0, 34.0, -9.6, 28.0, 35.5, 9.6, C_OAK]
+        ]),
+        buildCatalogDef('nightstand', 'Nightstand', 'Bedroom', 'nightstand bedside table drawer bedroom', '20" × 16"', false, [
+          [-10.0, 0.0, -8.0, 10.0, 22.0, 8.0, C_WALNUT],
+          [-10.6, 22.0, -8.5, 10.6, 23.2, 8.5, C_OAK]
+        ]),
+        buildCatalogDef('upright_piano', 'Upright Piano', 'Decor', 'upright piano 88 key music instrument living', '60" × 26"', false, [
+          [-30.0, 0.0, -13.0, 30.0, 48.0, 1.0, C_DARK],
+          [-30.0, 25.0, 1.0, 30.0, 28.5, 12.0, C_DARK],
+          [-29.0, 0.0, 5.0, -26.0, 25.0, 11.0, C_DARK],
+          [26.0, 0.0, 5.0, 29.0, 25.0, 11.0, C_DARK]
+        ]),
+        buildCatalogDef('sectional_sofa', 'L-Shaped Sectional', 'Seating', 'sectional l sofa couch living corner', '96" × 72"', false, [
+          [-48.0, 0.0, -16.0, 48.0, 17.0, 16.0, C_SOFA],
+          [-48.0, 17.0, -16.0, 48.0, 33.0, -8.0, C_SOFA],
+          [-48.0, 0.0, 16.0, -16.0, 17.0, 56.0, C_SOFA],
+          [-48.0, 17.0, 16.0, -40.0, 33.0, 56.0, C_SOFA]
+        ]),
+        buildCatalogDef('recliner_chair', 'Recliner Chair', 'Seating', 'recliner armchair lounge living seat', '36" × 38"', false, [
+          [-18.0, 0.0, -18.0, 18.0, 17.5, 18.0, C_TAN],
+          [-18.0, 17.5, -18.0, 18.0, 39.0, -8.0, C_TAN],
+          [-18.0, 17.5, -8.0, -11.5, 26.0, 18.0, C_TAN],
+          [11.5, 17.5, -8.0, 18.0, 26.0, 18.0, C_TAN]
+        ]),
+        buildCatalogDef('office_chair', 'Office Desk Chair', 'Seating', 'office swivel desk chair study work', '24" × 24"', false, [
+          [-11.0, 0.0, -11.0, 11.0, 2.5, 11.0, C_DARK],
+          [-2.0, 2.5, -2.0, 2.0, 16.5, 2.0, C_STEEL],
+          [-11.0, 16.5, -11.0, 11.0, 19.5, 11.0, C_DARK],
+          [-11.0, 19.5, -11.0, 11.0, 38.0, -8.0, C_DARK]
+        ]),
+        buildCatalogDef('tv_console', 'TV Media Console', 'Tables', 'tv console media stand cabinet living', '64" × 18"', false, [
+          [-32.0, 4.0, -9.0, 32.0, 22.0, 9.0, C_WALNUT],
+          [-33.0, 22.0, -9.5, 33.0, 23.5, 9.5, C_OAK],
+          [-29.0, 0.0, -7.0, -27.0, 4.0, -5.0, C_DARK],
+          [27.0, 0.0, -7.0, 29.0, 4.0, -5.0, C_DARK],
+          [-29.0, 0.0, 5.0, -27.0, 4.0, 7.0, C_DARK],
+          [27.0, 0.0, 5.0, 29.0, 4.0, 7.0, C_DARK]
+        ]),
+        buildCatalogDef('kitchen_island', 'Kitchen Island Cart', 'Tables', 'kitchen island cart butcher block counter', '48" × 26"', false, [
+          [-23.0, 0.0, -12.0, 23.0, 34.0, 12.0, C_WHITE],
+          [-24.5, 34.0, -13.5, 24.5, 36.0, 13.5, C_OAK]
+        ]),
+        buildCatalogDef('washer_dryer', 'Washer / Dryer', 'Appliances', 'washer dryer laundry machine appliance', '27" × 27"', false, [
+          [-13.5, 0.0, -13.5, 13.5, 38.0, 13.5, C_WHITE],
+          [-13.5, 33.5, 12.8, 13.5, 38.0, 13.7, C_STEEL]
+        ]),
+        buildCatalogDef('dishwasher', 'Dishwasher', 'Appliances', 'dishwasher kitchen appliance stainless', '24" × 24"', false, [
+          [-12.0, 0.0, -12.0, 12.0, 34.0, 12.0, C_STEEL],
+          [-10.5, 29.5, 11.8, 10.5, 33.0, 12.3, C_DARK]
+        ]),
+        buildCatalogDef('treadmill', 'Treadmill', 'Decor', 'treadmill exercise gym fitness running', '30" × 68"', false, [
+          [-15.0, 0.0, -34.0, 15.0, 6.0, 34.0, C_DARK],
+          [-15.0, 6.0, -34.0, -12.5, 48.0, -30.0, C_DARK],
+          [12.5, 6.0, -34.0, 15.0, 48.0, -30.0, C_DARK],
+          [-15.0, 42.0, -34.0, 15.0, 49.0, -25.0, C_STEEL]
+        ]),
+        buildCatalogDef('bunk_bed', 'Bunk Bed', 'Bedroom', 'bunk bed kids twin bedroom sleep', '42" × 78"', false, [
+          [-21.0, 0.0, -39.0, -18.5, 66.0, -36.5, C_OAK],
+          [18.5, 0.0, -39.0, 21.0, 66.0, -36.5, C_OAK],
+          [-21.0, 0.0, 36.5, -18.5, 66.0, 39.0, C_OAK],
+          [18.5, 0.0, 36.5, 21.0, 66.0, 39.0, C_OAK],
+          [-20.0, 10.0, -38.0, 20.0, 18.0, 38.0, C_WHITE],
+          [-20.0, 46.0, -38.0, 20.0, 54.0, 38.0, C_WHITE],
+          [-20.0, 12.0, -10.0, 20.0, 19.0, 38.0, C_SAGE],
+          [-20.0, 48.0, -10.0, 20.0, 55.0, 38.0, C_SOFA]
+        ]),
+        buildCatalogDef('wardrobe', 'Wardrobe / Armoire', 'Bedroom', 'wardrobe armoire closet cabinet bedroom storage', '40" × 22"', false, [
+          [-20.0, 0.0, -11.0, 20.0, 76.0, 11.0, C_WALNUT],
+          [-20.8, 76.0, -11.6, 20.8, 78.0, 11.6, C_OAK]
+        ]),
+        buildCatalogDef('shoe_rack', 'Shoe Rack', 'Decor', 'shoe rack entryway organizer bench', '34" × 12"', false, [
+          [-17.0, 0.0, -6.0, -15.5, 22.0, 6.0, C_WALNUT],
+          [15.5, 0.0, -6.0, 17.0, 22.0, 6.0, C_WALNUT],
+          [-16.0, 4.0, -5.5, 16.0, 5.2, 5.5, C_OAK],
+          [-16.0, 12.5, -5.5, 16.0, 13.7, 5.5, C_OAK],
+          [-16.0, 20.5, -6.0, 16.0, 22.0, 6.0, C_OAK]
+        ]),
+        buildCatalogDef('driveway', 'Driveway', 'Exterior', 'driveway asphalt concrete pavers road parking exterior', "16' × 28'", false, [
+          [-96.0, 0.0, -168.0, 96.0, 0.65, 168.0, [86, 92, 100]]
+        ]),
+        buildCatalogDef('car', 'Car (Sedan)', 'Exterior', 'car sedan vehicle auto park garage driveway', "15' × 6'", false, [
+          [-36.0, 12.0, -90.0, 36.0, 34.0, 90.0, [58, 86, 128]],
+          [-32.0, 34.0, -44.0, 32.0, 54.0, 34.0, [58, 86, 128]],
+          [-35.0, 10.0, 86.0, 35.0, 20.0, 92.0, C_DARK],
+          [-35.0, 10.0, -92.0, 35.0, 20.0, -86.0, C_DARK]
+        ]),
+        buildCatalogDef('garage_room', 'Garage Room', 'Exterior', 'garage room 2 car parking structure overhead door exterior', "20' × 20'", false, [
+          [-120.0, 0.0, -120.0, 120.0, 0.65, 120.0, [168, 172, 178]],
+          [-120.0, 0.0, -120.0, -114.0, 96.0, 120.0, [224, 226, 230]],
+          [114.0, 0.0, -120.0, 120.0, 96.0, 120.0, [224, 226, 230]],
+          [-114.0, 0.0, -120.0, 114.0, 96.0, -114.0, [224, 226, 230]],
+          [-114.0, 82.0, 114.0, 114.0, 96.0, 120.0, [224, 226, 230]],
+          [-114.0, 0.0, 114.0, -98.0, 82.0, 120.0, [224, 226, 230]],
+          [98.0, 0.0, 114.0, 114.0, 82.0, 120.0, [224, 226, 230]],
+          [-124.0, 96.0, -124.0, 124.0, 102.0, 124.0, [74, 82, 92]]
         ])
       ];
+
+      const INTERACTIVE_CATALOG_IDS = new Set([
+        'coffee_maker', 'microwave', 'toaster', 'blender',
+        'floor_lamp', 'tv_stand_55', 'rotating_fan', 'ac_unit',
+        'standing_fan', 'air_purifier', 'mini_fridge',
+        'table_lamp', 'electric_fireplace', 'smart_speaker',
+        'washer_dryer', 'dishwasher', 'treadmill',
+        'car', 'garage_room'
+      ]);
+
+      const SWATCH_WOOD = [
+        { name: 'Walnut', rgb: [112, 80, 54] },
+        { name: 'Natural Oak', rgb: [182, 148, 108] },
+        { name: 'White', rgb: [242, 242, 238] },
+        { name: 'Espresso', rgb: [62, 46, 36] },
+        { name: 'Matte Black', rgb: [44, 48, 54] }
+      ];
+      const SWATCH_FABRIC = [
+        { name: 'Warm Gray', rgb: [130, 138, 148] },
+        { name: 'Sage Green', rgb: [122, 146, 134] },
+        { name: 'Warm Beige', rgb: [188, 174, 154] },
+        { name: 'Navy Blue', rgb: [58, 82, 118] },
+        { name: 'Terracotta', rgb: [176, 104, 78] },
+        { name: 'Charcoal', rgb: [68, 74, 84] }
+      ];
+      const CUSTOMIZABLE_CATALOG_SPECS = {
+        area_rug: {
+          unit: 'ft', baseW: 8, baseD: 5,
+          dims: [
+            { key: 'w', label: 'Length (ft)', min: 3, max: 14, step: 1, val: 8 },
+            { key: 'd', label: 'Width (ft)',  min: 2, max: 12, step: 1, val: 5 }
+          ],
+          swatches: SWATCH_FABRIC
+        },
+        dining_table: {
+          unit: 'in', baseW: 60, baseD: 36,
+          dims: [
+            { key: 'w', label: 'Length (in)', min: 42, max: 96, step: 6, val: 60 },
+            { key: 'd', label: 'Width (in)',  min: 30, max: 48, step: 2, val: 36 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        coffee_table: {
+          unit: 'in', baseW: 48, baseD: 26,
+          dims: [
+            { key: 'w', label: 'Length (in)', min: 32, max: 66, step: 2, val: 48 },
+            { key: 'd', label: 'Width (in)',  min: 18, max: 36, step: 2, val: 26 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        computer_desk: {
+          unit: 'in', baseW: 50, baseD: 26,
+          dims: [
+            { key: 'w', label: 'Width (in)', min: 36, max: 72, step: 2, val: 50 },
+            { key: 'd', label: 'Depth (in)', min: 20, max: 34, step: 2, val: 26 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        bookshelf: {
+          unit: 'in', baseW: 36, baseH: 72,
+          dims: [
+            { key: 'w', label: 'Width (in)',  min: 24, max: 60, step: 4, val: 36 },
+            { key: 'h', label: 'Height (in)', min: 42, max: 84, step: 6, val: 72 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        tv_console: {
+          unit: 'in', baseW: 64, baseD: 18,
+          dims: [
+            { key: 'w', label: 'Width (in)', min: 44, max: 84, step: 4, val: 64 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        kitchen_island: {
+          unit: 'in', baseW: 48, baseD: 26,
+          dims: [
+            { key: 'w', label: 'Width (in)', min: 36, max: 72, step: 4, val: 48 },
+            { key: 'd', label: 'Depth (in)', min: 22, max: 36, step: 2, val: 26 }
+          ],
+          swatches: SWATCH_WOOD
+        },
+        sofa_3seat:      { swatches: SWATCH_FABRIC },
+        loveseat:        { swatches: SWATCH_FABRIC },
+        sectional_sofa:  { swatches: SWATCH_FABRIC },
+        tv_stand_55: {
+          unit: 'in', baseW: 48, baseH: 31,
+          dims: [{ key: 'w', label: 'Screen Width (in)', min: 36, max: 76, step: 4, val: 48 }]
+        },
+        electric_fireplace: {
+          unit: 'in', baseW: 46,
+          dims: [{ key: 'w', label: 'Mantel Width (in)', min: 36, max: 66, step: 2, val: 46 }],
+          swatches: SWATCH_WOOD
+        },
+        dresser_6: {
+          unit: 'in', baseW: 54,
+          dims: [{ key: 'w', label: 'Width (in)', min: 42, max: 72, step: 4, val: 54 }],
+          swatches: SWATCH_WOOD
+        },
+        wardrobe: {
+          unit: 'in', baseW: 40,
+          dims: [{ key: 'w', label: 'Width (in)', min: 32, max: 60, step: 4, val: 40 }],
+          swatches: SWATCH_WOOD
+        },
+        wall_mirror: {
+          unit: 'in', baseW: 24,
+          dims: [{ key: 'w', label: 'Width (in)', min: 18, max: 36, step: 2, val: 24 }],
+          swatches: SWATCH_WOOD
+        },
+        driveway: {
+          unit: 'ft', baseW: 16, baseD: 28,
+          dims: [
+            { key: 'w', label: 'Width (ft)',  min: 10, max: 32, step: 2, val: 16 },
+            { key: 'd', label: 'Length (ft)', min: 14, max: 52, step: 2, val: 28 }
+          ],
+          swatches: [
+            { name: 'Asphalt', rgb: [82, 88, 96] },
+            { name: 'Concrete', rgb: [182, 184, 182] },
+            { name: 'Warm Pavers', rgb: [164, 140, 120] },
+            { name: 'Dark Slate', rgb: [56, 62, 70] }
+          ]
+        },
+        car: {
+          swatches: [
+            { name: 'Midnight Blue', rgb: [58, 86, 128] },
+            { name: 'Silver', rgb: [186, 192, 200] },
+            { name: 'Pearl White', rgb: [240, 242, 245] },
+            { name: 'Crimson Red', rgb: [178, 46, 48] },
+            { name: 'Charcoal', rgb: [56, 62, 72] },
+            { name: 'Forest Green', rgb: [48, 92, 68] }
+          ]
+        },
+        garage_room: {
+          unit: 'ft', baseW: 20, baseD: 20,
+          dims: [
+            { key: 'w', label: 'Width (ft)', min: 12, max: 28, step: 2, val: 20 },
+            { key: 'd', label: 'Depth (ft)', min: 18, max: 26, step: 2, val: 20 }
+          ],
+          swatches: [
+            { name: 'Light Siding', rgb: [224, 226, 230] },
+            { name: 'Warm Cream', rgb: [236, 230, 218] },
+            { name: 'Proposed Blue-Gray', rgb: [200, 214, 226] },
+            { name: 'Charcoal', rgb: [108, 114, 122] }
+          ]
+        }
+      };
 
       // Selection Highlight Box
       const selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x38bdf8);
@@ -4370,7 +5841,10 @@
             y: Number(grp.position.y.toFixed(4)),
             z: Number(grp.position.z.toFixed(4)),
             ry: Number(grp.rotation.y.toFixed(5)),
-            visible: Boolean(grp.visible)
+            sx: Number(grp.scale.x.toFixed(3)),
+            sy: Number(grp.scale.y.toFixed(3)),
+            sz: Number(grp.scale.z.toFixed(3)),
+            visible: !grp.userData.userHidden
           };
           if (grp.userData.isClone) {
             clones.push({
@@ -4427,6 +5901,60 @@
         furnitureRootGroup.remove(grp);
       }
 
+      const _phaseTmpBox = new THREE.Box3();
+      const _phaseTmpCenter = new THREE.Vector3();
+
+      function getPhaseForXZ(x, z) {
+        if (z < -25.75) return 'proposed';
+        if (x >= 38.17 && x <= 50.75 && z > -14.0) return 'proposed';
+        if (x > 50.75 && z >= -25.75) return 'both';
+        return 'existing';
+      }
+
+      function isPhaseVisible(phase) {
+        const exOn = !layerGroups['Home_Existing'] || layerGroups['Home_Existing'].visible;
+        const prOn = !layerGroups['Home_Proposed'] || layerGroups['Home_Proposed'].visible;
+        if (phase === 'existing') return exOn;
+        if (phase === 'proposed') return prOn;
+        return exOn || prOn;
+      }
+
+      function syncPhaseVisibility() {
+        // 1. Furniture items (preserve manual userHidden state)
+        furnitureMap.forEach((grp) => {
+          const ph = getPhaseForXZ(grp.position.x, grp.position.z);
+          grp.visible = !grp.userData.userHidden && isPhaseVisible(ph);
+        });
+        if (selectedItem && !selectedItem.visible) {
+          selectFurniture(null);
+        }
+
+        // 2. Ceiling lights & fans (plus their PointLights)
+        for (let i = 0; i < recessedLightItems.length; i++) {
+          const item = recessedLightItems[i];
+          if (item.group) {
+            item.group.visible = isPhaseVisible(getPhaseForXZ(item.wx, item.wz));
+          }
+          syncRecessedItem(item);
+        }
+
+        // 3. Interactive doors, appliances, bath fixtures, pantry shelves/items
+        for (let i = 0; i < interactiveGroup.children.length; i++) {
+          const child = interactiveGroup.children[i];
+          if (!child.userData._phaseXZ) {
+            _phaseTmpBox.setFromObject(child);
+            if (!_phaseTmpBox.isEmpty()) {
+              _phaseTmpBox.getCenter(_phaseTmpCenter);
+              child.userData._phaseXZ = [_phaseTmpCenter.x, _phaseTmpCenter.z];
+            } else {
+              child.userData._phaseXZ = [child.position.x, child.position.z];
+            }
+          }
+          const [cx, cz] = child.userData._phaseXZ;
+          child.visible = isPhaseVisible(getPhaseForXZ(cx, cz));
+        }
+      }
+
       function setTagsState(tags) {
         if (!tags) return;
         const ex = document.getElementById('tag-existing');
@@ -4444,6 +5972,7 @@
           fu.checked = tags.furniture;
           if (layerGroups['Home_Furniture']) layerGroups['Home_Furniture'].visible = tags.furniture;
         }
+        syncPhaseVisibility();
       }
 
       let showLabels = true;
@@ -4499,11 +6028,15 @@
           if (st) {
             grp.position.set(st.x, st.y, st.z);
             grp.rotation.y = st.ry || 0;
-            grp.visible = st.visible !== false;
+            grp.scale.set(st.sx || 1, st.sy || 1, st.sz || 1);
+            grp.userData.userHidden = st.visible === false;
+            grp.visible = !grp.userData.userHidden;
           } else {
             const orig = grp.userData.defaultOrigin;
             grp.position.set(orig[0], orig[1], orig[2]);
             grp.rotation.y = 0;
+            grp.scale.set(1, 1, 1);
+            grp.userData.userHidden = false;
             grp.visible = true;
           }
         });
@@ -4516,9 +6049,12 @@
             const grp = buildFurnitureItem(def, cl.id, cl.name || def.name, true, cl.sourceId);
             grp.position.set(cl.x, cl.y, cl.z);
             grp.rotation.y = cl.ry || 0;
-            grp.visible = cl.visible !== false;
+            grp.scale.set(cl.sx || 1, cl.sy || 1, cl.sz || 1);
+            grp.userData.userHidden = cl.visible === false;
+            grp.visible = !grp.userData.userHidden;
           });
         }
+        syncPhaseVisibility();
 
         setTagsState(data.tags);
         setDisplayState(data.display);
@@ -4882,13 +6418,22 @@
         root.visible = false;
         scene.add(root);
 
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.72, metalness: 0.02 });
-        const jacketMat = new THREE.MeshStandardMaterial({ color: 0x3b6ea5, roughness: 0.68, metalness: 0.05 });
-        const collarMat = new THREE.MeshStandardMaterial({ color: 0xe8edf3, roughness: 0.65, metalness: 0.02 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.66, metalness: 0.02 });
+        const lipMat = new THREE.MeshStandardMaterial({ color: 0xc27b6d, roughness: 0.55, metalness: 0.02 });
+        const scleraMat = new THREE.MeshStandardMaterial({ color: 0xfbfbfc, roughness: 0.2, metalness: 0.0 });
+        const irisMat = new THREE.MeshStandardMaterial({ color: 0x4a3121, roughness: 0.25, metalness: 0.1 });
+        const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.1, metalness: 0.2 });
+        const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const jacketMat = new THREE.MeshStandardMaterial({ color: 0x3b6ea5, roughness: 0.68, metalness: 0.04 });
+        const jacketDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a5280, roughness: 0.72, metalness: 0.06 });
+        const collarMat = new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.65, metalness: 0.02 });
+        const beltMat = new THREE.MeshStandardMaterial({ color: 0x2b211a, roughness: 0.52, metalness: 0.12 });
+        const buckleMat = new THREE.MeshStandardMaterial({ color: 0xd4b475, roughness: 0.28, metalness: 0.85 });
         const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2c3644, roughness: 0.82, metalness: 0.04 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.72, metalness: 0.08 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0x241c18, roughness: 0.86, metalness: 0.04 });
-        const visorMat = new THREE.MeshStandardMaterial({ color: 0x11161d, roughness: 0.25, metalness: 0.45 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.65, metalness: 0.08 });
+        const soleMat = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.8, metalness: 0.02 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x2c1e16, roughness: 0.82, metalness: 0.05 });
+        const hairHiMat = new THREE.MeshStandardMaterial({ color: 0x3c2a1f, roughness: 0.78, metalness: 0.06 });
 
         const addPart = (geom, mat, parent, x, y, z, shadow = true) => {
           const m = new THREE.Mesh(geom, mat);
@@ -4918,53 +6463,146 @@
           hipPivot.position.set(xOff, 2.75, 0);
           root.add(hipPivot);
           // Upper thigh (hip -> knee)
-          addPart(new THREE.CylinderGeometry(0.155, 0.145, 1.28, 14), pantsMat, hipPivot, 0, -0.64, 0);
-          // Articulated knee joint + lower shin + shoe
+          addPart(new THREE.SphereGeometry(0.165, 12, 10), pantsMat, hipPivot, 0, -0.02, 0);
+          addPart(new THREE.CylinderGeometry(0.162, 0.140, 1.28, 16), pantsMat, hipPivot, 0, -0.64, 0);
+          // Articulated knee joint + tapered calf + sneaker
           const kneePivot = new THREE.Group();
           kneePivot.position.set(0, -1.28, 0);
           hipPivot.add(kneePivot);
-          addPart(new THREE.CylinderGeometry(0.142, 0.132, 1.27, 14), pantsMat, kneePivot, 0, -0.635, 0);
-          addPart(new THREE.BoxGeometry(0.28, 0.20, 0.44), shoeMat, kneePivot, 0, -1.37, -0.10);
+          addPart(new THREE.SphereGeometry(0.138, 12, 10), pantsMat, kneePivot, 0, 0, 0);
+          addPart(new THREE.CylinderGeometry(0.138, 0.112, 1.22, 16), pantsMat, kneePivot, 0, -0.61, 0);
+          // Sneaker with white rubber midsole & rounded toe
+          addPart(new THREE.BoxGeometry(0.27, 0.16, 0.36), shoeMat, kneePivot, 0, -1.32, -0.05);
+          const toe = addPart(new THREE.SphereGeometry(0.132, 12, 10), shoeMat, kneePivot, 0, -1.34, -0.23);
+          toe.scale.set(1.02, 0.62, 1.15);
+          addPart(new THREE.BoxGeometry(0.29, 0.06, 0.50), soleMat, kneePivot, 0, -1.42, -0.10);
           return { hipPivot, kneePivot };
         };
-        const leftLeg = buildLeg(-0.19);
-        const rightLeg = buildLeg(0.19);
+        const leftLeg = buildLeg(-0.20);
+        const rightLeg = buildLeg(0.20);
         const leftLegPivot = leftLeg.hipPivot;
         const rightLegPivot = rightLeg.hipPivot;
         const leftKneePivot = leftLeg.kneePivot;
         const rightKneePivot = rightLeg.kneePivot;
 
+        // Sculpted Torso (rounded chest, tapered waist, belt + buckle, shirt collar & jacket placket)
         const torsoGroup = new THREE.Group();
         root.add(torsoGroup);
-        addPart(new THREE.BoxGeometry(1.02, 0.38, 0.56), pantsMat, torsoGroup, 0, 2.72, 0); // pelvis / hips
-        addPart(new THREE.BoxGeometry(1.15, 1.70, 0.62), jacketMat, torsoGroup, 0, 3.60, 0);
-        addPart(new THREE.CylinderGeometry(0.24, 0.30, 0.12, 16), collarMat, torsoGroup, 0, 4.48, 0);
+        const hips = addPart(new THREE.CylinderGeometry(0.49, 0.48, 0.42, 18), pantsMat, torsoGroup, 0, 2.74, 0);
+        hips.scale.set(1.08, 1.0, 0.62);
+        const belt = addPart(new THREE.CylinderGeometry(0.505, 0.505, 0.11, 18), beltMat, torsoGroup, 0, 2.94, 0);
+        belt.scale.set(1.08, 1.0, 0.64);
+        addPart(new THREE.BoxGeometry(0.15, 0.12, 0.05), buckleMat, torsoGroup, 0, 2.94, -0.325);
 
-        const buildArm = (xOff) => {
+        const chest = addPart(new THREE.CylinderGeometry(0.58, 0.48, 1.52, 20), jacketMat, torsoGroup, 0, 3.74, 0);
+        chest.scale.set(1.06, 1.0, 0.58);
+        // Rounded shoulder caps & subtle collar/placket
+        const shL = addPart(new THREE.SphereGeometry(0.20, 14, 12), jacketMat, torsoGroup, -0.60, 4.35, 0);
+        shL.scale.set(1.0, 0.92, 0.95);
+        const shR = addPart(new THREE.SphereGeometry(0.20, 14, 12), jacketMat, torsoGroup, 0.60, 4.35, 0);
+        shR.scale.set(1.0, 0.92, 0.95);
+        addPart(new THREE.BoxGeometry(0.08, 1.46, 0.04), jacketDarkMat, torsoGroup, 0, 3.73, -0.32);
+        const collar = addPart(new THREE.CylinderGeometry(0.22, 0.29, 0.16, 18), collarMat, torsoGroup, 0, 4.50, -0.01);
+        collar.scale.set(1.05, 1.0, 0.92);
+
+        // Articulated Arms + Realistic Hands (palm, angled thumb, 4 fingers)
+        const buildArm = (xOff, sideSign) => {
           const pivot = new THREE.Group();
-          pivot.position.set(xOff, 4.30, 0);
+          pivot.position.set(xOff, 4.32, 0);
           root.add(pivot);
-          addPart(new THREE.CylinderGeometry(0.135, 0.115, 1.75, 12), jacketMat, pivot, 0, -0.875, 0);
-          addPart(new THREE.SphereGeometry(0.135, 12, 10), skinMat, pivot, 0, -1.75, 0);
+          // Upper arm + elbow + forearm + cuff
+          addPart(new THREE.CylinderGeometry(0.132, 0.115, 0.86, 14), jacketMat, pivot, 0, -0.43, 0);
+          addPart(new THREE.SphereGeometry(0.114, 12, 10), jacketMat, pivot, 0, -0.86, 0);
+          addPart(new THREE.CylinderGeometry(0.112, 0.095, 0.72, 14), jacketMat, pivot, 0, -1.22, 0);
+          addPart(new THREE.CylinderGeometry(0.102, 0.102, 0.07, 14), jacketDarkMat, pivot, 0, -1.56, 0);
+          // Wrist + sculpted hand (palm, thumb, 4 fingers)
+          addPart(new THREE.CylinderGeometry(0.072, 0.068, 0.12, 12), skinMat, pivot, 0, -1.64, 0);
+          const hand = new THREE.Group();
+          hand.position.set(0, -1.76, 0);
+          pivot.add(hand);
+          const palm = addPart(new THREE.BoxGeometry(0.10, 0.16, 0.15), skinMat, hand, 0, 0, 0);
+          palm.scale.set(0.95, 1.0, 1.0);
+          // 4 fingers slightly curved inward
+          for (let f = 0; f < 4; f++) {
+            const fz = -0.054 + f * 0.036;
+            const fLen = (f === 1 || f === 2) ? 0.135 : (f === 0 ? 0.12 : 0.105);
+            const finger = addPart(new THREE.CylinderGeometry(0.015, 0.013, fLen, 8), skinMat, hand, -sideSign * 0.012, -0.08 - fLen * 0.45, fz);
+            finger.rotation.z = sideSign * 0.12;
+          }
+          // Angled thumb facing forward (-Z)
+          const thumb = addPart(new THREE.CylinderGeometry(0.018, 0.015, 0.11, 8), skinMat, hand, -sideSign * 0.03, -0.03, -0.09);
+          thumb.rotation.x = 0.55;
+          thumb.rotation.z = sideSign * 0.35;
           return pivot;
         };
-        const leftArmPivot = buildArm(-0.73);
-        const rightArmPivot = buildArm(0.73);
+        const leftArmPivot = buildArm(-0.70, -1);
+        const rightArmPivot = buildArm(0.70, 1);
 
+        // Realistic Sculpted Head (eyes + irises + eyebrows + nose + lips + ears + layered hair)
         const headGroup = new THREE.Group();
-        headGroup.position.set(0, 4.95, 0);
+        headGroup.position.set(0, 4.98, 0);
         root.add(headGroup);
-        addPart(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 12), skinMat, headGroup, 0, -0.34, 0);
-        addPart(new THREE.SphereGeometry(0.42, 18, 14), skinMat, headGroup, 0, 0, 0);
-        const hairDome = addPart(
-          new THREE.SphereGeometry(0.445, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        // Neck
+        addPart(new THREE.CylinderGeometry(0.14, 0.165, 0.42, 16), skinMat, headGroup, 0, -0.34, 0);
+        // Oval sculpted head
+        const cranium = addPart(new THREE.SphereGeometry(0.41, 24, 18), skinMat, headGroup, 0, 0.02, 0);
+        cranium.scale.set(0.93, 1.08, 0.99);
+        // Ears
+        [-1, 1].forEach((s) => {
+          const ear = addPart(new THREE.SphereGeometry(0.085, 12, 10), skinMat, headGroup, s * 0.375, 0.01, -0.01);
+          ear.scale.set(0.48, 1.25, 0.78);
+        });
+        // Eyes (sclera, brown iris, pupil, catchlight, eyelid & eyebrow)
+        [-1, 1].forEach((s) => {
+          const ex = s * 0.145;
+          const sclera = addPart(new THREE.SphereGeometry(0.062, 14, 12), scleraMat, headGroup, ex, 0.055, -0.355, false);
+          sclera.scale.set(1.12, 0.88, 0.65);
+          const iris = addPart(new THREE.SphereGeometry(0.036, 12, 10), irisMat, headGroup, ex, 0.055, -0.388, false);
+          iris.scale.set(1.0, 1.0, 0.45);
+          const pupil = addPart(new THREE.SphereGeometry(0.018, 10, 8), pupilMat, headGroup, ex, 0.055, -0.402, false);
+          pupil.scale.set(1.0, 1.0, 0.4);
+          addPart(new THREE.SphereGeometry(0.008, 8, 6), catchlightMat, headGroup, ex - 0.012, 0.068, -0.408, false);
+          // Eyebrow arch
+          const brow = addPart(new THREE.BoxGeometry(0.145, 0.028, 0.032), hairMat, headGroup, ex, 0.145, -0.365, false);
+          brow.rotation.z = -s * 0.08;
+        });
+        // Sculpted nose (bridge + tip)
+        const noseBridge = addPart(new THREE.CylinderGeometry(0.024, 0.038, 0.14, 10), skinMat, headGroup, 0, -0.005, -0.395, false);
+        noseBridge.rotation.x = 0.22;
+        const noseTip = addPart(new THREE.SphereGeometry(0.042, 12, 10), skinMat, headGroup, 0, -0.065, -0.415, false);
+        noseTip.scale.set(1.1, 0.85, 0.85);
+        // Natural smile / lips
+        const mouth = addPart(new THREE.TorusGeometry(0.065, 0.015, 8, 16, Math.PI), lipMat, headGroup, 0, -0.145, -0.375, false);
+        mouth.rotation.z = Math.PI;
+        mouth.rotation.x = 0.25;
+
+        // Layered Natural Hair (sculpted crown, rounded back-of-head, side locks & swept bangs)
+        const hairCrown = addPart(
+          new THREE.SphereGeometry(0.43, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56),
           hairMat,
           headGroup,
-          0, 0.05, 0.02
+          0, 0.07, 0.01
         );
-        hairDome.scale.set(1, 1.25, 1);
-        addPart(new THREE.BoxGeometry(0.76, 0.48, 0.24), hairMat, headGroup, 0, -0.02, 0.31);
-        addPart(new THREE.BoxGeometry(0.56, 0.13, 0.12), visorMat, headGroup, 0, 0.03, -0.39);
+        hairCrown.scale.set(0.97, 1.12, 1.04);
+        const hairBack = addPart(
+          new THREE.SphereGeometry(0.425, 20, 14, -Math.PI * 0.15, Math.PI * 1.30, Math.PI * 0.28, Math.PI * 0.48),
+          hairMat,
+          headGroup,
+          0, 0.02, 0.045
+        );
+        hairBack.scale.set(0.96, 1.10, 1.02);
+        // Side locks / sideburns framing ears
+        [-1, 1].forEach((s) => {
+          const lock = addPart(new THREE.SphereGeometry(0.11, 12, 10), hairHiMat, headGroup, s * 0.355, 0.08, -0.09);
+          lock.scale.set(0.55, 1.55, 1.05);
+        });
+        // Swept front bangs / fringe
+        const bangs1 = addPart(new THREE.SphereGeometry(0.24, 14, 10), hairHiMat, headGroup, -0.11, 0.31, -0.25);
+        bangs1.scale.set(1.25, 0.52, 0.82);
+        bangs1.rotation.z = 0.18;
+        const bangs2 = addPart(new THREE.SphereGeometry(0.21, 14, 10), hairMat, headGroup, 0.15, 0.30, -0.24);
+        bangs2.scale.set(1.15, 0.48, 0.78);
+        bangs2.rotation.z = -0.22;
 
         return { root, headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftArmPivot, rightArmPivot };
       }
@@ -5141,15 +6779,18 @@
           const oy = itemGrp.position.y;
           const oz = itemGrp.position.z;
           const ry = itemGrp.rotation.y;
+          const sx = itemGrp.scale ? itemGrp.scale.x : 1;
+          const sy = itemGrp.scale ? itemGrp.scale.y : 1;
+          const sz = itemGrp.scale ? itemGrp.scale.z : 1;
           if (subBoxes && subBoxes.length > 0) {
             for (let i = 0; i < subBoxes.length; i++) {
               const sb = subBoxes[i];
-              cb(ox, oz, ry, sb.minX, sb.maxX, sb.minZ, sb.maxZ, oy + sb.maxY, oy + sb.minY);
+              cb(ox, oz, ry, sb.minX * sx, sb.maxX * sx, sb.minZ * sz, sb.maxZ * sz, oy + sb.maxY * sy, oy + sb.minY * sy);
             }
           } else {
             const b = itemGrp.userData && itemGrp.userData.localBounds;
             if (!b) return;
-            cb(ox, oz, ry, b.minX, b.maxX, b.minZ, b.maxZ, oy + (b.maxY || 1), oy + (b.minY || 0));
+            cb(ox, oz, ry, b.minX * sx, b.maxX * sx, b.minZ * sz, b.maxZ * sz, oy + (b.maxY || 1) * sy, oy + (b.minY || 0) * sy);
           }
         });
       }
@@ -5261,6 +6902,17 @@
                 z = pushed.z;
                 if (d.isClosed()) blockedDoorLabel = d.label;
               }
+            } else if (d.isSliding && d.getPanels) {
+              const panels = d.getPanels();
+              for (let p = 0; p < panels.length; p++) {
+                const pn = panels[p];
+                const pushed = resolveCircleVsOBB(x, z, rDoor, d.ox, d.oz, d.angle, pn[0], pn[1], pn[2], pn[3]);
+                if (pushed) {
+                  x = pushed.x;
+                  z = pushed.z;
+                  if (d.isClosed()) blockedDoorLabel = d.label;
+                }
+              }
             } else if (d.isClosed() && resolveBox(d.box[0], d.box[1], d.box[2], d.box[3], r)) {
               blockedDoorLabel = d.label;
             }
@@ -5282,8 +6934,8 @@
           }
         }
         return {
-          x: Math.max(-8, Math.min(72, x)),
-          z: Math.max(-48, Math.min(8, z))
+          x: Math.max(-420, Math.min(480, x)),
+          z: Math.max(-460, Math.min(440, z))
         };
       }
 
@@ -5341,7 +6993,7 @@
           ia.pendingFn = bestFn;
           ia.targetY = bestY;
         } else {
-          showToast('No door, cabinet, or appliance in front of you');
+          showToast('Nothing interactive in front of you');
         }
       }
 
@@ -5444,17 +7096,73 @@
         }
       }
 
+      function rayVsAABB2D(ox, oz, dx, dz, minX, maxX, minZ, maxZ) {
+        let tmin = 0;
+        let tmax = 1;
+        if (Math.abs(dx) < 1e-8) {
+          if (ox < minX || ox > maxX) return null;
+        } else {
+          let tx1 = (minX - ox) / dx;
+          let tx2 = (maxX - ox) / dx;
+          if (tx1 > tx2) { const tmp = tx1; tx1 = tx2; tx2 = tmp; }
+          tmin = Math.max(tmin, tx1);
+          tmax = Math.min(tmax, tx2);
+          if (tmin > tmax) return null;
+        }
+        if (Math.abs(dz) < 1e-8) {
+          if (oz < minZ || oz > maxZ) return null;
+        } else {
+          let tz1 = (minZ - oz) / dz;
+          let tz2 = (maxZ - oz) / dz;
+          if (tz1 > tz2) { const tmp = tz1; tz1 = tz2; tz2 = tmp; }
+          tmin = Math.max(tmin, tz1);
+          tmax = Math.min(tmax, tz2);
+          if (tmin > tmax) return null;
+        }
+        return tmin > 0.001 ? tmin : null;
+      }
+
       function computeThirdPersonCam(outTarget, outPos) {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
         const fwdX = -Math.sin(avatar.yaw);
         const fwdZ = -Math.cos(avatar.yaw);
-        outTarget.set(avatar.x + fwdX * 1.8, 3.8 + avatar.y * 0.65, avatar.z + fwdZ * 1.8);
+        const headY = (avatar.isSitting ? 3.2 : 3.8) + avatar.y * 0.65;
+        outTarget.set(avatar.x + fwdX * 1.8, headY, avatar.z + fwdZ * 1.8);
         const elev = THREE.MathUtils.clamp(0.24 - avatar.pitch * 0.65, 0.06, 1.15);
         const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 7.2) : avatar.thirdDist;
+        const rawX = avatar.x - fwdX * Math.cos(elev) * baseDist;
+        let rawY = headY + Math.sin(elev) * baseDist;
+        const rawZ = avatar.z - fwdZ * Math.cos(elev) * baseDist;
+
+        // Pull camera inside the room whenever a wall or closed door lies between avatar and camera
+        const dx = rawX - avatar.x;
+        const dz = rawZ - avatar.z;
+        const segLen = Math.hypot(dx, dz);
+        let minT = 1.0;
+        const pad = 0.22;
+        if (segLen > 0.1) {
+          for (let i = 0; i < AVATAR_OBS.length; i++) {
+            const b = AVATAR_OBS[i];
+            const topY = b.length >= 5 ? b[4] : 8.0;
+            const baseY = b.length >= 6 ? b[5] : 0;
+            if (topY < headY + 0.5 || baseY > rawY + 0.5) continue;
+            const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
+            if (t !== null && t < minT) minT = t;
+          }
+          for (let i = 0; i < doorObstacles.length; i++) {
+            const d = doorObstacles[i];
+            if (!d.isClosed || !d.isClosed()) continue;
+            const b = d.box;
+            const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
+            if (t !== null && t < minT) minT = t;
+          }
+        }
+        const safeT = minT < 1.0 ? Math.max(0.16, minT - 0.45 / Math.max(0.5, segLen)) : 1.0;
+        if (roofGroup.visible) rawY = Math.min(rawY, 7.65);
         outPos.set(
-          outTarget.x - fwdX * Math.cos(elev) * baseDist,
-          outTarget.y + Math.sin(elev) * baseDist,
-          outTarget.z - fwdZ * Math.cos(elev) * baseDist
+          avatar.x + dx * safeT,
+          headY + (rawY - headY) * safeT,
+          avatar.z + dz * safeT
         );
       }
 
@@ -5464,11 +7172,11 @@
           camera.fov = walkStyle === 'third' ? (aspect < 0.85 ? 64 : 56) : 65;
           camera.updateProjectionMatrix();
           if (walkStyle === 'third') {
-            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Open/Close · <b>C</b> Roof · <b>V</b> Exit';
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Hold R / Shift</b> Run · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Interact · <b>C</b> Roof · <b>V</b> Exit';
           } else if (walkStyle === 'first') {
-            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Open/Close · <b>C</b> Roof · <b>V</b> Exit';
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Hold R / Shift</b> Run · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Interact · <b>C</b> Roof · <b>V</b> Exit';
           } else {
-            hintBar.innerHTML = '<b>WASD / Arrows</b> Free Fly · <b>Drag</b> Look · <b>Q / E</b> Height · <b>C</b> Roof · <b>V</b> Orbit · <b>M</b> Move Furniture';
+            hintBar.innerHTML = '<b>WASD / Arrows</b> Free Fly · <b>Hold R / Shift</b> Fast · <b>Drag</b> Look · <b>C</b> Roof · <b>V</b> Orbit · <b>M</b> Move Furniture';
           }
         } else if (mode === 'edit') {
           camera.fov = 40;
@@ -5484,7 +7192,7 @@
       function findNearestSeat(maxDist = 4.2) {
         let best = null;
         let bestDist = maxDist;
-        const SEAT_RE = /Chair|Sofa|Loveseat|Stool|Bench|Ottoman|Bed/i;
+        const SEAT_RE = /Chair|Sofa|Loveseat|Stool|Bench|Ottoman|Bed|Piano/i;
         furnitureMap.forEach((itemGrp) => {
           if (!itemGrp.visible) return;
           const nm = (itemGrp.userData && itemGrp.userData.name) || '';
@@ -5520,7 +7228,13 @@
               const dist = Math.hypot(wx - avatar.x, wz - avatar.z);
               if (dist < bestDist) {
                 bestDist = dist;
-                best = { x: wx, z: wz, y: oy + sb.maxY, name: nm };
+                best = {
+                  x: wx,
+                  z: wz,
+                  y: oy + sb.maxY,
+                  name: /Piano/i.test(nm) ? 'Piano Bench' : nm,
+                  faceYaw: /Piano/i.test(nm) ? (ry + Math.PI * 0.5) : undefined
+                };
               }
             }
           }
@@ -5551,24 +7265,164 @@
         return best;
       }
 
-      function standUpFromSeat() {
-        if (!avatar.isSitting) return;
+      function segmentCrossesWall(x0, z0, x1, z1) {
+        const dx = x1 - x0;
+        const dz = z1 - z0;
+        if (Math.hypot(dx, dz) < 0.05) return false;
+        for (let i = 0; i < AVATAR_OBS.length; i++) {
+          const b = AVATAR_OBS[i];
+          const topY = b.length >= 5 ? b[4] : 8.0;
+          const baseY = b.length >= 6 ? b[5] : 0;
+          if (topY < 3.0 || baseY > 2.0) continue;
+          if (rayVsAABB2D(x0, z0, dx, dz, b[0], b[1], b[2], b[3]) !== null) return true;
+        }
+        return false;
+      }
+
+      function exitDrivingCar() {
+        const car = avatar.drivingCar;
+        if (!car) return;
+        const ry = car.rotation.y;
+        // Step out cleanly on the driver side (-X in car local space)
+        const sideX = -Math.cos(ry);
+        const sideZ = Math.sin(ry);
+        const ex = car.position.x + sideX * 4.4;
+        const ez = car.position.z + sideZ * 4.4;
+        const pushed = pushCircleOutOfWallBoxes(ex, ez, AVATAR_RADIUS, 0);
+        avatar.drivingCar = null;
+        avatar.carSpeed = 0;
         avatar.isSitting = false;
+        avatar.sitReturnPos = null;
+        avatar.sitSeatName = '';
+        avatar.x = pushed.x;
+        avatar.z = pushed.z;
+        avatar.y = getAvatarSupportY(avatar.x, avatar.z, 0);
+        avatar.vy = 0;
+        showToast('Exited Car');
+      }
+
+      function findNearestCar(maxDist = 9.5) {
+        let best = null;
+        let bestD = maxDist;
+        furnitureMap.forEach((grp) => {
+          if (!grp.visible || grp.userData.sourceId !== 'cat_car') return;
+          const d = Math.hypot(grp.position.x - avatar.x, grp.position.z - avatar.z);
+          if (d < bestD) { bestD = d; best = grp; }
+        });
+        return best;
+      }
+
+      function standUpFromSeat() {
+        if (avatar.drivingCar) {
+          exitDrivingCar();
+          return;
+        }
+        if (!avatar.isSitting) return;
+        const seatX = avatar.x;
+        const seatZ = avatar.z;
+        const seatY = avatar.y;
+        avatar.isSitting = false;
+
+        const fwdX = -Math.sin(avatar.yaw);
+        const fwdZ = -Math.cos(avatar.yaw);
+        const rightX = Math.cos(avatar.yaw);
+        const rightZ = -Math.sin(avatar.yaw);
+
+        const candidates = [];
         if (avatar.sitReturnPos) {
-          const pushed = pushCircleOutOfWallBoxes(avatar.sitReturnPos.x, avatar.sitReturnPos.z, AVATAR_RADIUS, 0);
+          candidates.push([avatar.sitReturnPos.x, avatar.sitReturnPos.z]);
+        }
+        candidates.push(
+          [seatX + fwdX * 1.9, seatZ + fwdZ * 1.9],
+          [seatX + fwdX * 2.5, seatZ + fwdZ * 2.5],
+          [seatX - fwdX * 1.9, seatZ - fwdZ * 1.9],
+          [seatX + rightX * 1.9, seatZ + rightZ * 1.9],
+          [seatX - rightX * 1.9, seatZ - rightZ * 1.9]
+        );
+
+        let placed = false;
+        for (let i = 0; i < candidates.length; i++) {
+          const [cx, cz] = candidates[i];
+          if (segmentCrossesWall(seatX, seatZ, cx, cz)) continue;
+          const pushed = pushCircleOutOfWallBoxes(cx, cz, AVATAR_RADIUS, 0);
+          // Reject any resolution that would push the player across a wall!
+          if (segmentCrossesWall(seatX, seatZ, pushed.x, pushed.z)) continue;
           avatar.x = pushed.x;
           avatar.z = pushed.z;
+          avatar.y = getAvatarSupportY(avatar.x, avatar.z, 0);
+          placed = true;
+          break;
         }
-        avatar.y = getAvatarSupportY(avatar.x, avatar.z, 0);
+        if (!placed) {
+          // Safe fallback: stand right on top of the cushion rather than ever pinching through a wall
+          avatar.x = seatX;
+          avatar.z = seatZ;
+          avatar.y = getAvatarSupportY(seatX, seatZ, Math.max(seatY, 0.5));
+        }
         avatar.vy = 0;
         avatar.sitReturnPos = null;
         avatar.sitSeatName = '';
         showToast('Stood up');
       }
 
+      function seatedLegsCollideAtYaw(testYaw) {
+        const fx = -Math.sin(testYaw);
+        const fz = -Math.cos(testYaw);
+        // Check knee (0.72 ft) and shin/foot (1.18 ft) positions against exact furniture sub-boxes & walls
+        const probes = [
+          [avatar.x + fx * 0.72, avatar.z + fz * 0.72, 0.28],
+          [avatar.x + fx * 1.18, avatar.z + fz * 1.18, 0.24]
+        ];
+        const legBaseY = avatar.y + 0.18;
+        const legTopY = avatar.y + 1.85;
+        let hit = false;
+        forEachFurnitureSubBox((ox, oz, ry, minX, maxX, minZ, maxZ, topY, baseY) => {
+          if (hit) return;
+          // Ignore the flat cushion surface directly beneath the hips; collide with backrests, armrests, tables
+          if (topY <= avatar.y + 0.35 || baseY >= legTopY) return;
+          for (let i = 0; i < probes.length; i++) {
+            const [px, pz, pr] = probes[i];
+            if (resolveCircleVsOBB(px, pz, pr, ox, oz, ry, minX, maxX, minZ, maxZ)) {
+              hit = true;
+              return;
+            }
+          }
+        });
+        if (hit) return true;
+        for (let i = 0; i < AVATAR_OBS.length; i++) {
+          const b = AVATAR_OBS[i];
+          const topY = b.length >= 5 ? b[4] : 8.0;
+          const baseY = b.length >= 6 ? b[5] : 0;
+          if (topY <= legBaseY || baseY >= legTopY) continue;
+          for (let p = 0; p < probes.length; p++) {
+            const [px, pz, pr] = probes[p];
+            if (px + pr > b[0] && px - pr < b[1] && pz + pr > b[2] && pz - pr < b[3]) return true;
+          }
+        }
+        return false;
+      }
+
       function toggleSitInPlayMode() {
+        if (avatar.drivingCar) {
+          exitDrivingCar();
+          return;
+        }
         if (avatar.isSitting) {
           standUpFromSeat();
+          return;
+        }
+        const nearCar = findNearestCar(9.5);
+        if (nearCar) {
+          avatar.drivingCar = nearCar;
+          avatar.carSpeed = 0;
+          avatar.isSitting = true;
+          avatar.vy = 0;
+          avatar.sitSeatName = nearCar.userData.name || 'Car';
+          avatar.x = nearCar.position.x;
+          avatar.z = nearCar.position.z;
+          avatar.y = nearCar.position.y + 1.2;
+          avatar.yaw = nearCar.rotation.y + Math.PI;
+          showToast('Driving Car — W/Arrows Drive · A/D Steer · Hold R Turbo · O Lights · S/Space Exit');
           return;
         }
         const seat = findNearestSeat(4.2);
@@ -5576,14 +7430,24 @@
         avatar.isSitting = true;
         avatar.vy = 0;
         if (seat) {
+          const dxOut = avatar.sitReturnPos.x - seat.x;
+          const dzOut = avatar.sitReturnPos.z - seat.z;
           avatar.x = seat.x;
           avatar.z = seat.z;
           avatar.y = seat.y;
           avatar.sitSeatName = seat.name;
+          // Face toward piano keys on Piano Bench, or outward toward where the user walked up from on sofas/chairs
+          if (typeof seat.faceYaw === 'number') {
+            avatar.yaw = seat.faceYaw;
+          } else if (Math.hypot(dxOut, dzOut) > 0.15) {
+            avatar.yaw = Math.atan2(-dxOut, -dzOut);
+          }
+          avatar.seatBaseYaw = avatar.yaw;
           showToast(`Sitting on ${seat.name} — press S or Space to stand`);
         } else {
           avatar.y = Math.max(0, avatar.y);
           avatar.sitSeatName = 'Floor';
+          avatar.seatBaseYaw = avatar.yaw;
           showToast('Sitting — press S or Space to stand');
         }
       }
@@ -6596,11 +8460,21 @@
           removeCloneGroup(selectedItem);
           furnitureMap.delete(id);
         } else {
+          selectedItem.userData.userHidden = true;
           selectedItem.visible = false;
         }
         selectFurniture(null);
         autosaveLayout();
         showToast(`Removed ${name} (Undo to restore)`);
+      }
+
+      function scaleSelectedAxis(axis, factor) {
+        if (!selectedItem) return;
+        pushUndoSnapshot();
+        selectedItem.scale[axis] = THREE.MathUtils.clamp(selectedItem.scale[axis] * factor, 0.25, 4.0);
+        selBox.setFromObject(selectedItem);
+        updateInspector();
+        autosaveLayout();
       }
 
       function resetSelected() {
@@ -6609,6 +8483,8 @@
         const orig = selectedItem.userData.defaultOrigin;
         selectedItem.position.set(orig[0], orig[1], orig[2]);
         selectedItem.rotation.y = 0;
+        selectedItem.scale.set(1, 1, 1);
+        selBox.setFromObject(selectedItem);
         updateInspector();
         autosaveLayout();
       }
@@ -6619,6 +8495,12 @@
       document.getElementById('insp-rot-p90').onclick = () => rotateSelected(90);
       document.getElementById('insp-y-down').onclick = () => elevateSelected(-3);
       document.getElementById('insp-y-up').onclick = () => elevateSelected(3);
+      document.getElementById('insp-w-down').onclick = () => scaleSelectedAxis('x', 0.9);
+      document.getElementById('insp-w-up').onclick = () => scaleSelectedAxis('x', 1.1);
+      document.getElementById('insp-l-down').onclick = () => scaleSelectedAxis('z', 0.9);
+      document.getElementById('insp-l-up').onclick = () => scaleSelectedAxis('z', 1.1);
+      document.getElementById('insp-h-down').onclick = () => scaleSelectedAxis('y', 0.9);
+      document.getElementById('insp-h-up').onclick = () => scaleSelectedAxis('y', 1.1);
       document.getElementById('insp-dup').onclick = duplicateSelected;
       document.getElementById('insp-hide').onclick = hideSelected;
       document.getElementById('insp-reset').onclick = resetSelected;
@@ -7527,10 +9409,12 @@
 
       document.getElementById('tag-existing').onchange = (e) => {
         if (layerGroups['Home_Existing']) layerGroups['Home_Existing'].visible = e.target.checked;
+        syncPhaseVisibility();
         autosaveLayout();
       };
       document.getElementById('tag-proposed').onchange = (e) => {
         if (layerGroups['Home_Proposed']) layerGroups['Home_Proposed'].visible = e.target.checked;
+        syncPhaseVisibility();
         autosaveLayout();
       };
       document.getElementById('tag-furniture').onchange = (e) => {
@@ -7636,7 +9520,7 @@
         updatePlayHUD();
       });
 
-      // Auto-restore from localStorage if present
+      // Auto-restore from localStorage if present, then always sync to current local date & time
       try {
         const savedRaw = localStorage.getItem(STORAGE_KEY);
         if (savedRaw) {
@@ -7646,6 +9530,8 @@
           }
         }
       } catch (_) {}
+      setSeasonToCurrentDate(true);
+      setTimeToNow(true);
 
       // Surface Detection & Catalog Drag-and-Drop ("+ Add Item" toolbar)
       const surfaceRaycaster = new THREE.Raycaster();
@@ -7776,7 +9662,10 @@
         const q = catalogSearch.value.trim().toLowerCase();
         catalogList.innerHTML = '';
         const filtered = CATALOG_ITEMS.filter((it) => {
-          const catOk = activeCategory === 'All' || it.category === activeCategory;
+          const catOk = activeCategory === 'All'
+            || (activeCategory === 'Interactive' && INTERACTIVE_CATALOG_IDS.has(it.catalogId))
+            || (activeCategory === 'Customizable' && Boolean(CUSTOMIZABLE_CATALOG_SPECS[it.catalogId]))
+            || it.category === activeCategory;
           if (!catOk) return false;
           if (!q) return true;
           return (it.name + ' ' + it.tags + ' ' + it.category).toLowerCase().includes(q);
@@ -7791,23 +9680,180 @@
           const card = document.createElement('div');
           card.className = 'catalog-card';
           card.dataset.catalogId = it.catalogId;
-          card.innerHTML = `<div class="catalog-card-name">${it.name}</div><div class="catalog-card-meta">${it.sizeLabel}</div>`;
+          const isInteractive = INTERACTIVE_CATALOG_IDS.has(it.catalogId);
+          const isCustom = Boolean(CUSTOMIZABLE_CATALOG_SPECS[it.catalogId]);
+          const dots = [];
+          if (isInteractive) dots.push('<span class="cat-interactive-dot" title="Interactive — click or press O to use"></span>');
+          if (isCustom) dots.push('<span class="cat-custom-dot" title="Customizable — choose size or color before adding"></span>');
+          const dotHtml = dots.length ? `<span class="cat-dots">${dots.join('')}</span>` : '';
+          card.innerHTML = `<div class="catalog-card-name"><span>${it.name}</span>${dotHtml}</div><div class="catalog-card-meta">${it.sizeLabel}</div>`;
           card.addEventListener('pointerdown', (e) => {
             if (e.button !== 0 || isMobileViewport()) return;
             draggingCatalogItem = it;
             catalogDragStart = { x: e.clientX, y: e.clientY };
-            dragGhost.textContent = `Drop ${it.name} on counter or floor`;
+            dragGhost.textContent = isCustom ? `Customize & drop ${it.name}` : `Drop ${it.name} on counter or floor`;
             dragGhost.style.left = e.clientX + 'px';
             dragGhost.style.top = e.clientY + 'px';
           });
           card.addEventListener('click', () => {
             if (!isMobileViewport()) return;
+            if (isCustom) {
+              openCustomizeModal(it, null);
+              return;
+            }
             setCatalogOpen(false);
             setPendingPlaceItem(it);
           });
           catalogList.appendChild(card);
         });
       }
+
+      // Customization Modal for Orange-Dot Catalog Items
+      const customModalEl = document.getElementById('custom-item-modal');
+      const customModalTitle = document.getElementById('custom-modal-title');
+      const customModalBody = document.getElementById('custom-modal-body');
+      let pendingCustomCtx = null;
+
+      function closeCustomizeModal() {
+        customModalEl.classList.remove('open');
+        pendingCustomCtx = null;
+      }
+
+      function openCustomizeModal(item, dropPoint) {
+        const spec = CUSTOMIZABLE_CATALOG_SPECS[item.catalogId];
+        if (!spec) return;
+        const vals = {};
+        if (spec.dims) spec.dims.forEach((d) => { vals[d.key] = d.val; });
+        const state = {
+          item,
+          spec,
+          dropPoint,
+          vals,
+          swatchIdx: 0
+        };
+        pendingCustomCtx = state;
+        customModalTitle.textContent = `Customize ${item.name}`;
+        customModalBody.innerHTML = '';
+
+        if (spec.dims) {
+          spec.dims.forEach((d) => {
+            const row = document.createElement('div');
+            row.className = 'custom-field-row';
+            const valSpan = document.createElement('strong');
+            valSpan.textContent = `${d.val}${spec.unit === 'ft' ? "'" : '"'}`;
+            const head = document.createElement('div');
+            head.className = 'custom-field-head';
+            head.innerHTML = `<span>${d.label}</span>`;
+            head.appendChild(valSpan);
+            const inp = document.createElement('input');
+            inp.type = 'range';
+            inp.min = String(d.min);
+            inp.max = String(d.max);
+            inp.step = String(d.step);
+            inp.value = String(d.val);
+            inp.oninput = () => {
+              state.vals[d.key] = Number(inp.value);
+              valSpan.textContent = `${inp.value}${spec.unit === 'ft' ? "'" : '"'}`;
+            };
+            row.appendChild(head);
+            row.appendChild(inp);
+            customModalBody.appendChild(row);
+          });
+        }
+
+        if (spec.swatches && spec.swatches.length) {
+          const row = document.createElement('div');
+          row.className = 'custom-field-row';
+          const colorLbl = document.createElement('strong');
+          colorLbl.textContent = spec.swatches[0].name;
+          const head = document.createElement('div');
+          head.className = 'custom-field-head';
+          head.innerHTML = '<span>Color / Finish</span>';
+          head.appendChild(colorLbl);
+          const wrap = document.createElement('div');
+          wrap.className = 'custom-swatches';
+          spec.swatches.forEach((sw, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'custom-swatch' + (idx === 0 ? ' active' : '');
+            btn.style.background = `rgb(${sw.rgb[0]}, ${sw.rgb[1]}, ${sw.rgb[2]})`;
+            btn.title = sw.name;
+            btn.onclick = () => {
+              state.swatchIdx = idx;
+              colorLbl.textContent = sw.name;
+              wrap.querySelectorAll('.custom-swatch').forEach((b, j) => b.classList.toggle('active', j === idx));
+            };
+            wrap.appendChild(btn);
+          });
+          row.appendChild(head);
+          row.appendChild(wrap);
+          customModalBody.appendChild(row);
+        }
+
+        customModalEl.classList.add('open');
+      }
+
+      function buildCustomizedDef(item, spec, vals, swatch) {
+        const sx = (spec.baseW && vals.w) ? (vals.w / spec.baseW) : 1;
+        const sy = (spec.baseH && vals.h) ? (vals.h / spec.baseH) : 1;
+        const sz = (spec.baseD && vals.d) ? (vals.d / spec.baseD) : 1;
+        // Clone & scale meshes; recolor primary (largest vertex count) mesh if a color swatch was chosen
+        let primaryIdx = 0;
+        let maxVerts = -1;
+        item.meshes.forEach((m, idx) => {
+          if (m.positions.length > maxVerts) { maxVerts = m.positions.length; primaryIdx = idx; }
+        });
+        const newMeshes = item.meshes.map((m, idx) => {
+          const scaledPos = new Array(m.positions.length);
+          for (let i = 0; i < m.positions.length; i += 3) {
+            scaledPos[i]     = m.positions[i] * sx;
+            scaledPos[i + 1] = m.positions[i + 1] * sy;
+            scaledPos[i + 2] = m.positions[i + 2] * sz;
+          }
+          return {
+            ...m,
+            color: (swatch && idx === primaryIdx) ? swatch.rgb.slice() : m.color.slice(),
+            positions: scaledPos
+          };
+        });
+        const suffixParts = [];
+        if (spec.dims && spec.dims.length) {
+          const u = spec.unit === 'ft' ? "'" : '"';
+          suffixParts.push(spec.dims.map((d) => `${vals[d.key]}${u}`).join('×'));
+        }
+        if (swatch) suffixParts.push(swatch.name);
+        return {
+          ...item,
+          name: suffixParts.length ? `${item.name} (${suffixParts.join(' · ')})` : item.name,
+          meshes: newMeshes
+        };
+      }
+
+      document.getElementById('custom-modal-close').onclick = closeCustomizeModal;
+      document.getElementById('custom-modal-cancel').onclick = closeCustomizeModal;
+      customModalEl.addEventListener('click', (e) => {
+        if (e.target === customModalEl) closeCustomizeModal();
+      });
+      document.getElementById('custom-modal-add').onclick = () => {
+        if (!pendingCustomCtx) return;
+        const { item, spec, dropPoint, vals, swatchIdx } = pendingCustomCtx;
+        const swatch = (spec.swatches && spec.swatches[swatchIdx]) || null;
+        const customDef = buildCustomizedDef(item, spec, vals, swatch);
+        closeCustomizeModal();
+        if (isMobileViewport()) {
+          setCatalogOpen(false);
+          setPendingPlaceItem(customDef);
+          return;
+        }
+        const rect = renderer.domElement.getBoundingClientRect();
+        const pt = dropPoint || findSurfaceHit(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+        const placed = spawnCatalogItemAt(customDef, pt.x, pt.y, pt.z);
+        if (placed) {
+          setCatalogOpen(false);
+          setMode('edit');
+          showToast(`Placed ${customDef.name} — drag to adjust`);
+        }
+      };
 
       catalogSearch.addEventListener('input', renderCatalog);
       document.querySelectorAll('.cat-pill').forEach((pill) => {
@@ -7845,12 +9891,20 @@
 
         if (moved >= 6 && overCanvas) {
           const hit = findSurfaceHit(e.clientX, e.clientY);
+          if (CUSTOMIZABLE_CATALOG_SPECS[item.catalogId]) {
+            openCustomizeModal(item, hit);
+            return;
+          }
           const placed = spawnCatalogItemAt(item, hit.x, hit.y, hit.z);
           if (placed) {
             setMode('edit');
             showToast(`Placed ${item.name} — drag to adjust`);
           }
         } else if (moved < 6) {
+          if (CUSTOMIZABLE_CATALOG_SPECS[item.catalogId]) {
+            openCustomizeModal(item, null);
+            return;
+          }
           // Click-to-place at center of current view (or floor/counter under view target)
           const cx = rect.left + rect.width * 0.5;
           const cy = rect.top + rect.height * 0.5;
@@ -7956,7 +10010,7 @@
             const keys = walk.keys;
             const userInput = keys['w'] || keys['a'] || keys['s'] || keys['d'] ||
               keys['arrowup'] || keys['arrowdown'] || keys['arrowleft'] || keys['arrowright'] ||
-              keys['q'] || keys['e'] || Math.hypot(joyState.x, joyState.y) > 0.05;
+              keys['q'] || Math.hypot(joyState.x, joyState.y) > 0.05;
             if (userInput) {
               stopRoomTour();
             } else {
@@ -8040,7 +10094,84 @@
               }
             }
           }
-          if (!tourActive && (walkStyle === 'third' || walkStyle === 'first')) {
+          if (!tourActive && avatar.drivingCar && (walkStyle === 'third' || walkStyle === 'first')) {
+            const car = avatar.drivingCar;
+            const keys = walk.keys;
+            const throttle = THREE.MathUtils.clamp(
+              ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['arrowdown']) ? 1 : 0) + (-joyState.y),
+              -1, 1
+            );
+            const steer = THREE.MathUtils.clamp(
+              ((keys['a'] || keys['arrowleft']) ? 1 : 0) - ((keys['d'] || keys['arrowright']) ? 1 : 0) + (-joyState.x),
+              -1, 1
+            );
+            const turbo = !!(keys['r'] || keys['shift']);
+            const maxFwd = turbo ? 48.0 : 28.0;
+            const maxRev = -14.0;
+            if (throttle > 0) {
+              avatar.carSpeed = Math.min(maxFwd, (avatar.carSpeed || 0) + (turbo ? 46 : 32) * throttle * dt);
+            } else if (throttle < 0) {
+              avatar.carSpeed = Math.max(maxRev, (avatar.carSpeed || 0) + 38 * throttle * dt);
+            } else {
+              // Smooth rolling friction
+              avatar.carSpeed = (avatar.carSpeed || 0) * Math.exp(-3.2 * dt);
+              if (Math.abs(avatar.carSpeed) < 0.15) avatar.carSpeed = 0;
+            }
+            const steerDir = avatar.carSpeed < -0.5 ? -1 : 1;
+            const steerScale = Math.min(1.0, Math.abs(avatar.carSpeed) / 4.0 + 0.25);
+            car.rotation.y += steer * steerDir * 1.95 * steerScale * dt;
+
+            const carFwdX = Math.sin(car.rotation.y);
+            const carFwdZ = Math.cos(car.rotation.y);
+            const nextX = THREE.MathUtils.clamp(car.position.x + carFwdX * avatar.carSpeed * dt, -420, 480);
+            const nextZ = THREE.MathUtils.clamp(car.position.z + carFwdZ * avatar.carSpeed * dt, -460, 440);
+            // Block driving through house walls
+            let carBlocked = false;
+            const carR = 3.2;
+            for (let i = 0; i < AVATAR_OBS.length; i++) {
+              const b = AVATAR_OBS[i];
+              const topY = b.length >= 5 ? b[4] : 8.0;
+              if (topY < 1.5) continue;
+              const qx = Math.max(b[0], Math.min(nextX, b[1]));
+              const qz = Math.max(b[2], Math.min(nextZ, b[3]));
+              if (Math.hypot(nextX - qx, nextZ - qz) < carR) { carBlocked = true; break; }
+            }
+            if (!carBlocked) {
+              car.position.x = nextX;
+              car.position.z = nextZ;
+            } else {
+              avatar.carSpeed *= -0.2;
+            }
+            // Spin all 4 wheels
+            const wheels = car.userData.carWheels;
+            if (wheels) {
+              const spinDelta = (avatar.carSpeed * dt) / 1.12;
+              for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x += spinDelta;
+            }
+
+            avatar.x = car.position.x;
+            avatar.z = car.position.z;
+            avatar.y = car.position.y + 1.1;
+            avatar.yaw = car.rotation.y + Math.PI;
+            avatarGroup.visible = false; // Seated inside cabin
+            walk.pos.set(car.position.x + carFwdX * 0.6, car.position.y + 3.65, car.position.z + carFwdZ * 0.6);
+            walk.yaw = avatar.yaw;
+            walk.pitch = avatar.pitch;
+            updateRoomBadge();
+            drawTourMinimap();
+
+            if (walkStyle === 'third') {
+              desiredCamTarget.set(car.position.x + carFwdX * 4.5, car.position.y + 3.2, car.position.z + carFwdZ * 4.5);
+              desiredCamPos.set(car.position.x - carFwdX * 17.5, car.position.y + 6.8, car.position.z - carFwdZ * 17.5);
+              const camDamp = 1 - Math.exp(-8 * dt);
+              avatar.camPos.lerp(desiredCamPos, camDamp);
+              avatar.camTarget.lerp(desiredCamTarget, camDamp);
+              camera.position.copy(avatar.camPos);
+              camera.lookAt(avatar.camTarget);
+            } else {
+              applyFirstPersonLook(walk.pos, carFwdX, carFwdZ, avatar.pitch);
+            }
+          } else if (!tourActive && (walkStyle === 'third' || walkStyle === 'first')) {
             const keys = walk.keys;
             const fwd = THREE.MathUtils.clamp(
               ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['arrowdown']) ? 1 : 0) + (-joyState.y),
@@ -8050,13 +10181,27 @@
               ((keys['a'] || keys['arrowleft']) ? 1 : 0) - ((keys['d'] || keys['arrowright']) ? 1 : 0) + (-joyState.x),
               -1, 1
             );
-            const strafe = (keys['e'] ? 1 : 0) - (keys['q'] ? 1 : 0);
+            const strafe = keys['q'] ? -1 : 0;
 
             if (avatar.isSitting && (Math.abs(fwd) > 0.1 || Math.abs(strafe) > 0.1)) {
               standUpFromSeat();
             }
 
-            avatar.yaw += turn * 2.2 * dt;
+            if (avatar.isSitting) {
+              if (turn !== 0) {
+                const candYaw = avatar.yaw + turn * 2.0 * dt;
+                const baseYaw = typeof avatar.seatBaseYaw === 'number' ? avatar.seatBaseYaw : avatar.yaw;
+                let rel = candYaw - baseYaw;
+                while (rel > Math.PI) rel -= Math.PI * 2;
+                while (rel < -Math.PI) rel += Math.PI * 2;
+                const maxTurn = 0.68; // ~±39° natural seated torso turn
+                if (Math.abs(rel) <= maxTurn && !seatedLegsCollideAtYaw(candYaw)) {
+                  avatar.yaw = candYaw;
+                }
+              }
+            } else {
+              avatar.yaw += turn * 2.2 * dt;
+            }
 
             let actualMoveSpeed = 0;
             if (!avatar.isSitting) {
@@ -8065,7 +10210,8 @@
               const rightX = Math.cos(avatar.yaw);
               const rightZ = -Math.sin(avatar.yaw);
 
-              const baseSpeed = keys['shift'] ? 11.5 : 7.0;
+              const isFast = !!(keys['r'] || keys['shift']);
+              const baseSpeed = isFast ? 17.5 : 7.0;
               const fwdSpeed = fwd < 0 ? baseSpeed * 0.75 : baseSpeed;
               const moveDx = (fwdX * fwd * fwdSpeed + rightX * strafe * baseSpeed * 0.85) * dt;
               const moveDz = (fwdZ * fwd * fwdSpeed + rightZ * strafe * baseSpeed * 0.85) * dt;
@@ -8077,7 +10223,7 @@
                 avatar.x = res.x;
                 avatar.z = res.z;
                 const actualDist = Math.hypot(avatar.x - prevX, avatar.z - prevZ);
-                actualMoveSpeed = dt > 1e-5 ? Math.min(1.5, actualDist / (7.0 * dt)) : 0;
+                actualMoveSpeed = dt > 1e-5 ? Math.min(2.2, actualDist / (7.0 * dt)) : 0;
               } else {
                 // Even while standing still, resolve live swinging doors so an opening door physically pushes the avatar
                 const pushed = pushCircleOutOfWallBoxes(avatar.x, avatar.z, AVATAR_RADIUS, avatar.y);
@@ -8129,7 +10275,7 @@
             }
           } else {
             const keys = walk.keys;
-            const speed = (keys['shift'] ? 18 : 9) * dt;
+            const speed = ((keys['r'] || keys['shift']) ? 20 : 9) * dt;
             if (Math.abs(joyState.x) > 0) {
               walk.yaw += (-joyState.x) * 2.2 * dt;
             }
@@ -8146,7 +10292,6 @@
 
             walk.pos.x += (fwdX * flyFwd + rightX * flyStrafe) * speed;
             walk.pos.z += (fwdZ * flyFwd + rightZ * flyStrafe) * speed;
-            if (keys['e']) walk.pos.y = Math.min(24, walk.pos.y + speed * 0.6);
             if (keys['q']) walk.pos.y = Math.max(1.5, walk.pos.y - speed * 0.6);
 
             avatar.x = walk.pos.x;
