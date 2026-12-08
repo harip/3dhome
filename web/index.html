@@ -673,12 +673,12 @@
       position: fixed;
       bottom: 54px;
       right: 14px;
-      width: 184px;
-      height: 132px;
+      width: 192px;
       z-index: 26;
       display: none;
+      flex-direction: column;
       border-radius: 12px;
-      background: rgba(12, 16, 23, 0.84);
+      background: rgba(12, 16, 23, 0.86);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(91, 164, 245, 0.38);
@@ -686,8 +686,39 @@
       overflow: hidden;
       pointer-events: none;
     }
-    .tour-minimap.visible { display: block; }
-    .tour-minimap canvas { width: 100%; height: 100%; display: block; }
+    .tour-minimap.visible { display: flex; }
+    .tour-minimap canvas { width: 100%; height: 136px; display: block; }
+    .tour-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 5px 8px 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .tour-progress-wrap.visible { display: flex; }
+    .tour-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .tour-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+    .tour-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      transition: width 0.12s linear;
+    }
 
     /* Cost Estimator Panel, Marquee & Modal */
     .cost-panel {
@@ -940,7 +971,8 @@
       }
       .inspector .insp-meta { margin-bottom: 6px; padding: 3px 6px; font-size: 10.5px; }
       .inspector .act-btn { padding: 5px 4px; font-size: 11px; }
-      .tour-minimap { width: 136px; height: 98px; bottom: 54px; right: 8px; }
+      .tour-minimap { width: 142px; bottom: 54px; right: 8px; }
+      .tour-minimap canvas { height: 100px; }
       .cost-panel {
         top: auto;
         bottom: 0;
@@ -1014,12 +1046,74 @@
       padding: 2px 8px;
       white-space: nowrap;
     }
+    .roof-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .roof-modal-backdrop.open { display: flex; }
+    .roof-modal {
+      width: 100%;
+      max-width: 380px;
+      background: #131a24;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 14px;
+      padding: 18px 20px;
+      color: #f1f5f9;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .roof-modal h3 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
+    .roof-modal p { margin: 0 0 14px; font-size: 12.5px; color: #94a3b8; line-height: 1.45; }
+    .roof-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .roof-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.7);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .roof-choice-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.15); }
+    .roof-choice-btn small { font-weight: 400; font-size: 10.5px; color: #94a3b8; text-align: center; }
   </style>
 </head>
 <body>
   <div id="canvas-wrap"></div>
   <div id="labels-layer"></div>
   <div id="dims-layer" style="position:fixed;inset:0;pointer-events:none;z-index:11;display:none;"></div>
+
+  <!-- One-Time Roof Style Prompt Modal -->
+  <div class="roof-modal-backdrop" id="roof-modal" role="dialog" aria-modal="true" aria-labelledby="roof-modal-title">
+    <div class="roof-modal">
+      <h3 id="roof-modal-title">Choose Roof / Ceiling Style</h3>
+      <p>Is this floor a main/top story with a pitched roof, or a basement/lower level with a flat ceiling?</p>
+      <div class="roof-choice-grid">
+        <button class="roof-choice-btn" id="btn-roof-pitched">
+          <span style="font-size:22px;">&#x1F3E0;</span>
+          <span>Pitched Roof</span>
+          <small>Architectural hip roof + ceiling</small>
+        </button>
+        <button class="roof-choice-btn" id="btn-roof-flat">
+          <span style="font-size:22px;">&#x1F3E2;</span>
+          <span>Flat Ceiling</span>
+          <small>Basement / lower-floor slab</small>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="compass-hud" id="compass-hud" aria-label="Compass direction">
     <div class="compass-ring">
@@ -1055,8 +1149,8 @@
   </div>
 
   <div class="play-hud" id="play-hud">
-    <button class="play-pill-btn active" id="play-cam-third" title="Elevated Follow Camera (C)">3rd Person</button>
-    <button class="play-pill-btn" id="play-cam-first" title="Eye-Level View (C)">1st Person</button>
+    <button class="play-pill-btn active" id="play-cam-third" title="Elevated Follow Camera">3rd Person</button>
+    <button class="play-pill-btn" id="play-cam-first" title="Eye-Level View">1st Person</button>
     <button class="play-pill-btn" id="play-cam-fly" title="Free-Fly Through Walls">Free Fly</button>
     <button class="play-pill-btn" id="play-respawn" title="Return to Covered Porch">Front Door</button>
     <button class="play-pill-btn" id="play-cutaway" title="Toggle X-Ray ghost walls (X)">X-Ray</button>
@@ -1093,6 +1187,13 @@
   <div class="drag-ghost" id="drag-ghost"></div>
   <div class="tour-minimap" id="tour-minimap" aria-label="Room Tour Minimap">
     <canvas id="tour-minimap-canvas" width="368" height="264"></canvas>
+    <div class="tour-progress-wrap" id="tour-progress-wrap">
+      <div class="tour-progress-row">
+        <span>Tour Progress</span>
+        <span id="tour-progress-pct">0%</span>
+      </div>
+      <div class="tour-progress-track"><div class="tour-progress-fill" id="tour-progress-fill"></div></div>
+    </div>
   </div>
 
   <!-- New Construction Cost Estimator Panel & Modal -->
@@ -1255,6 +1356,14 @@
         <input type="checkbox" id="opt-dimensions" />
       </label>
       <label class="toggle-row">
+        <span>Roof / Ceiling (C)</span>
+        <input type="checkbox" id="opt-roof" />
+      </label>
+      <div style="display:flex;gap:6px;margin:2px 0 8px;">
+        <button class="act-btn" id="btn-ctrl-roof-pitched" style="flex:1;padding:4px 6px;font-size:11px;">Pitched Roof</button>
+        <button class="act-btn" id="btn-ctrl-roof-flat" style="flex:1;padding:4px 6px;font-size:11px;">Flat Roof</button>
+      </div>
+      <label class="toggle-row">
         <span>Edge Lines</span>
         <input type="checkbox" id="opt-edges" checked />
       </label>
@@ -1265,6 +1374,20 @@
       <div class="slider-wrap" style="margin-top:8px;">
         <div class="slider-header"><span>Sun Position</span><span id="sun-label">10:08 AM</span></div>
         <input type="range" id="sun-slider" min="15" max="225" value="62" />
+      </div>
+      <div class="slider-wrap" style="margin-top:10px;">
+        <div class="slider-header">
+          <span>Season</span>
+          <span id="season-label">Summer (01801)</span>
+        </div>
+        <input type="range" id="season-slider" min="0" max="100" value="66" />
+        <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);margin-top:2px;">
+          <span>Winter</span><span>Spring</span><span>Summer</span><span>Fall</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+          <span style="font-size:11px;color:var(--muted);">ZIP Climate:</span>
+          <input type="text" id="season-zip" class="cost-zip-input" inputmode="numeric" maxlength="5" value="01801" placeholder="ZIP" style="width:74px;padding:3px 6px;font-size:11px;" />
+        </div>
       </div>
     </div>
   </aside>
@@ -1355,6 +1478,34 @@
       wrap.appendChild(renderer.domElement);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.15, 500);
+      scene.add(camera);
+
+      // First-Person Reaching Hand (visible in 1st Person Play Mode & Guided Tour when interacting)
+      const fpHandGroup = new THREE.Group();
+      fpHandGroup.visible = false;
+      camera.add(fpHandGroup);
+      (() => {
+        const fpSleeveMat = new THREE.MeshStandardMaterial({ color: 0x3b6ea5, roughness: 0.65 });
+        const fpSkinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.68 });
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.58, 12), fpSleeveMat);
+        forearm.rotation.x = Math.PI * 0.5;
+        forearm.position.set(0, 0, 0.24);
+        const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, 0.12, 12), fpSkinMat);
+        wrist.rotation.x = Math.PI * 0.5;
+        wrist.position.set(0, 0, -0.08);
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.055, 0.14), fpSkinMat);
+        palm.position.set(0, 0, -0.19);
+        const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.095), fpSkinMat);
+        thumb.position.set(-0.072, 0.01, -0.20);
+        thumb.rotation.y = 0.38;
+        fpHandGroup.add(forearm, wrist, palm, thumb);
+        for (let f = 0; f < 4; f++) {
+          const finger = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.026, 0.105), fpSkinMat);
+          finger.position.set(-0.042 + f * 0.028, -0.008, -0.295);
+          finger.rotation.x = 0.16;
+          fpHandGroup.add(finger);
+        }
+      })();
 
       // Lighting
       const hemi = new THREE.HemisphereLight(0xf6f9ff, 0x9fa8a0, 0.72);
@@ -1383,21 +1534,111 @@
       const CENTER = new THREE.Vector3(31.6, 3.0, -19.0);
       sun.target.position.copy(CENTER);
 
-      // Ground plane + grid at y = -0.5 ft (flush with slab bottom)
+      // Procedural Grass + Soil Lawn Ground Texture (no artificial grid!)
+      const grassCanvas = document.createElement('canvas');
+      grassCanvas.width = 256;
+      grassCanvas.height = 256;
+      const gctx = grassCanvas.getContext('2d');
+      gctx.fillStyle = '#d4ded0';
+      gctx.fillRect(0, 0, 256, 256);
+      // Organic soil speckles & grass-blade texture (neutral light base so DAY_GROUND tints cleanly by season)
+      for (let i = 0; i < 3400; i++) {
+        const gx = (i * 73) % 256;
+        const gy = (i * 151) % 256;
+        const isSoil = (i % 7 === 0);
+        gctx.fillStyle = isSoil ? 'rgba(92, 68, 46, 0.22)' : (i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(60, 88, 52, 0.16)');
+        gctx.fillRect(gx, gy, isSoil ? 3 : 2, isSoil ? 2 : 5);
+      }
+      const grassTex = new THREE.CanvasTexture(grassCanvas);
+      grassTex.wrapS = THREE.RepeatWrapping;
+      grassTex.wrapT = THREE.RepeatWrapping;
+      grassTex.repeat.set(40, 40);
+
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(400, 400),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5c6, roughness: 0.95, metalness: 0.0 })
+        new THREE.MeshStandardMaterial({ color: 0x8db87c, map: grassTex, roughness: 0.96, metalness: 0.0 })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.position.set(CENTER.x, -0.51, CENTER.z);
       ground.receiveShadow = true;
       scene.add(ground);
 
+      // Keep hidden grid reference for backward compatibility (replaced by grass & soil)
       const grid = new THREE.GridHelper(160, 80, 0x9aa69b, 0xb8c3b5);
       grid.position.set(CENTER.x, -0.50, CENTER.z);
-      grid.material.opacity = 0.45;
+      grid.material.opacity = 0;
       grid.material.transparent = true;
+      grid.visible = false;
       scene.add(grid);
+
+      // Seasonal Outdoor Yard: Perimeter Soil/Mulch Garden Beds, Shrubs & Flowers (STL-isolated)
+      const outdoorYardGroup = new THREE.Group();
+      outdoorYardGroup.name = 'Outdoor_Yard';
+      scene.add(outdoorYardGroup);
+      const yardSoilMat = new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.95 });
+      const yardShrubMat = new THREE.MeshStandardMaterial({ color: 0x3b7a38, roughness: 0.85 });
+      const yardFlowerStemsMat = new THREE.MeshStandardMaterial({ color: 0x2f6f31, roughness: 0.8 });
+      const yardFlowerGroups = [];
+      (() => {
+        const addSoilBed = (x0, x1, z0, z1) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.10, z1 - z0), yardSoilMat);
+          m.position.set((x0 + x1) * 0.5, -0.46, (z0 + z1) * 0.5);
+          m.receiveShadow = true;
+          outdoorYardGroup.add(m);
+        };
+        // Perimeter mulch/soil beds around the house (strictly outside walls, porch & rear deck)
+        addSoilBed(1.5, 37.0, 0.4, 3.2);      // Front Living/Bed2 garden bed
+        addSoilBed(51.2, 62.5, -4.3, -1.6);   // Front East Office garden bed
+        addSoilBed(-3.0, -0.4, -24.5, -1.5);  // West side garden bed
+        addSoilBed(63.5, 66.2, -36.0, -6.0);  // East side garden bed
+        addSoilBed(46.0, 62.0, -40.5, -38.0); // Rear Master garden bed
+
+        // Perimeter shrubs
+        const shrubPts = [
+          [4, 1.8], [11, 1.9], [19, 1.8], [27, 1.9], [34, 1.8],
+          [53.5, -2.9], [59.5, -2.9],
+          [-1.7, -5.0], [-1.7, -13.0], [-1.7, -21.0],
+          [64.8, -10.0], [64.8, -21.0], [64.8, -32.0],
+          [50.0, -39.2], [58.0, -39.2]
+        ];
+        shrubPts.forEach(([sx, sz], idx) => {
+          const r = 0.72 + (idx % 3) * 0.16;
+          const b = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), yardShrubMat);
+          b.scale.set(1.15, 0.85, 1.15);
+          b.position.set(sx, -0.42 + r * 0.58, sz);
+          b.castShadow = true;
+          b.receiveShadow = true;
+          outdoorYardGroup.add(b);
+        });
+
+        // Seasonal flower clusters seated in soil beds & lawn edges
+        const petalColors = [0xf43f5e, 0xfacc15, 0xa855f7, 0xfb923c, 0xf8fafc, 0xec4899];
+        const flowerPts = [
+          [6.5, 2.2], [8.5, 1.6], [13.5, 2.3], [16.2, 1.7], [21.5, 2.2], [24.2, 1.6], [29.8, 2.3], [32.2, 1.7],
+          [55.5, -2.6], [57.2, -3.2], [61.2, -2.7],
+          [-1.6, -8.5], [-1.8, -16.5], [-1.5, -23.0],
+          [64.7, -15.5], [64.9, -26.5],
+          [47.8, -39.1], [53.8, -39.3], [60.2, -39.0],
+          [39.8, 2.4], [49.4, 1.2], [14.0, 5.2], [26.0, 5.8]
+        ];
+        flowerPts.forEach(([fx, fz], idx) => {
+          const fg = new THREE.Group();
+          fg.position.set(fx, -0.41, fz);
+          const pMat = new THREE.MeshStandardMaterial({ color: petalColors[idx % petalColors.length], roughness: 0.55 });
+          for (let k = 0; k < 4; k++) {
+            const ox = ((k % 2) - 0.5) * 0.42;
+            const oz = (Math.floor(k / 2) - 0.5) * 0.42;
+            const h = 0.34 + ((idx + k) % 3) * 0.12;
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, h, 5), yardFlowerStemsMat);
+            stem.position.set(ox, h * 0.5, oz);
+            const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 6), pMat);
+            bloom.position.set(ox, h + 0.06, oz);
+            fg.add(stem, bloom);
+          }
+          outdoorYardGroup.add(fg);
+          yardFlowerGroups.push(fg);
+        });
+      })();
 
       // Mesh & Edge Helpers
       const backClipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
@@ -1416,6 +1657,8 @@
       interactiveGroup.name = 'Interactive_Fixtures';
       scene.add(interactiveGroup);
       const interactiveHitMeshes = [];
+      const doorObstacles = []; // { label, cx, cz, box: [x1,x2,z1,z2], isClosed: () => boolean, toggle: () => void }
+      const tourActions = new Map(); // name -> { open?, close?, on?, off?, auto?, toggle }
       const animatedFixtures = []; // { update(dt, elapsed) }
 
       const recessedTrimMat = new THREE.MeshStandardMaterial({
@@ -1576,11 +1819,168 @@
           syncRecessedItem(item);
           showToast(`${label} ${isCeilingFan ? 'Fan Light' : 'Light'}: ${item.manualState ? 'ON' : 'OFF'}`);
         };
+        tourActions.set('Light:' + label, {
+          on: () => { item.manualState = true; syncRecessedItem(item); showToast(`${label} ${isCeilingFan ? 'Fan Light' : 'Light'}: ON`); },
+          off: () => { item.manualState = false; syncRecessedItem(item); showToast(`${label} ${isCeilingFan ? 'Fan Light' : 'Light'}: OFF`); },
+          auto: () => { item.manualState = null; syncRecessedItem(item); },
+          toggle: toggleLight
+        });
         hitParts.forEach((m) => {
           m.userData.onInteractiveClick = toggleLight;
+          m.userData.isLightToggle = true;
           interactiveHitMeshes.push(m);
         });
       });
+
+      // Toggleable House Roof / Ceiling Cap (Shortcut: C in View & Play modes, excluded from STL export)
+      const ROOF_STYLE_KEY = 'home3d_roof_style_v1';
+      const roofGroup = new THREE.Group();
+      roofGroup.name = 'House_Roof';
+      roofGroup.visible = false;
+      scene.add(roofGroup);
+
+      const roofPitchedGroup = new THREE.Group();
+      const roofFlatGroup = new THREE.Group();
+      roofGroup.add(roofPitchedGroup, roofFlatGroup);
+
+      const roofShingleMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.86, metalness: 0.06, side: THREE.DoubleSide });
+      const roofFlatTopMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, roughness: 0.85, metalness: 0.04 });
+
+      (() => {
+        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.92, side: THREE.DoubleSide });
+        const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.62 });
+
+        // Exact vertex-built architectural hip roof (zero valleys, snow sheds cleanly off all 4 outer eaves)
+        const buildHipRoofGeometry = (x0, x1, z0, z1, baseY, peakH) => {
+          const w = x1 - x0;
+          const d = z1 - z0;
+          const cx = (x0 + x1) * 0.5;
+          const cz = (z0 + z1) * 0.5;
+          const topY = baseY + peakH;
+          const pos = [];
+          const tri = (ax, ay, az, bx, by, bz, cx2, cy2, cz2) => {
+            pos.push(ax, ay, az, bx, by, bz, cx2, cy2, cz2);
+          };
+          const quad = (a, b, c, d2) => {
+            tri(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+            tri(a[0], a[1], a[2], c[0], c[1], c[2], d2[0], d2[1], d2[2]);
+          };
+
+          const nw = [x0, baseY, z0];
+          const ne = [x1, baseY, z0];
+          const se = [x1, baseY, z1];
+          const sw = [x0, baseY, z1];
+
+          const inset = Math.min(d * 0.48, w * 0.34);
+          const rW = [x0 + inset, topY, cz];
+          const rE = [x1 - inset, topY, cz];
+          quad(nw, ne, rE, rW); // North slope
+          quad(se, sw, rW, rE); // South slope
+          tri(sw[0], sw[1], sw[2], nw[0], nw[1], nw[2], rW[0], rW[1], rW[2]); // West hip
+          tri(ne[0], ne[1], ne[2], se[0], se[1], se[2], rE[0], rE[1], rE[2]); // East hip
+
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.computeVertexNormals();
+          return geo;
+        };
+
+        // Interior flat drywall ceiling & Flat Roof slabs matching exact interior room wings
+        const addInteriorCeilingAndFlat = (x0, x1, z0, z1) => {
+          const w = x1 - x0;
+          const d = z1 - z0;
+          const cx = (x0 + x1) * 0.5;
+          const cz = (z0 + z1) * 0.5;
+          const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilingMat);
+          ceil.rotation.x = Math.PI * 0.5;
+          ceil.position.set(cx, 8.01, cz);
+          ceil.receiveShadow = true;
+          roofGroup.add(ceil);
+
+          const flatSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.42, d + 0.16), roofFlatTopMat);
+          flatSlab.position.set(cx, 8.23, cz);
+          flatSlab.castShadow = true;
+          flatSlab.receiveShadow = true;
+          roofFlatGroup.add(flatSlab);
+        };
+
+        addInteriorCeilingAndFlat(0.00, 38.17, -25.75,  0.00);
+        addInteriorCeilingAndFlat(8.17, 63.17, -37.75, -25.75);
+        addInteriorCeilingAndFlat(38.17, 63.17, -25.75, -4.75);
+        addInteriorCeilingAndFlat(41.20, 48.40, -5.00,  -0.75);
+
+        // Single continuous valley-free hip roof spanning full envelope (sheds snow cleanly off all 4 sides)
+        const rx0 = -0.85, rx1 = 64.02, rz0 = -38.60, rz1 = 0.85;
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(rx1 - rx0, 0.40, rz1 - rz0), fasciaMat);
+        fascia.position.set((rx0 + rx1) * 0.5, 8.21, (rz0 + rz1) * 0.5);
+        fascia.castShadow = true;
+        fascia.receiveShadow = true;
+        roofPitchedGroup.add(fascia);
+
+        const unifiedHip = new THREE.Mesh(buildHipRoofGeometry(rx0, rx1, rz0, rz1, 8.41, 6.8), roofShingleMat);
+        unifiedHip.castShadow = true;
+        unifiedHip.receiveShadow = true;
+        roofPitchedGroup.add(unifiedHip);
+      })();
+
+      let roofStyle = null; // 'pitched' | 'flat' | null (prompt once)
+      try {
+        const saved = localStorage.getItem(ROOF_STYLE_KEY);
+        if (saved === 'pitched' || saved === 'flat') roofStyle = saved;
+      } catch (_) {}
+
+      const roofModalEl = document.getElementById('roof-modal');
+      const ctrlRoofPitchedBtn = document.getElementById('btn-ctrl-roof-pitched');
+      const ctrlRoofFlatBtn = document.getElementById('btn-ctrl-roof-flat');
+      function applyRoofStyle(style) {
+        roofStyle = style === 'flat' ? 'flat' : 'pitched';
+        roofPitchedGroup.visible = (roofStyle === 'pitched');
+        roofFlatGroup.visible = (roofStyle === 'flat');
+        if (ctrlRoofPitchedBtn) ctrlRoofPitchedBtn.classList.toggle('primary', roofStyle === 'pitched');
+        if (ctrlRoofFlatBtn) ctrlRoofFlatBtn.classList.toggle('primary', roofStyle === 'flat');
+        try { localStorage.setItem(ROOF_STYLE_KEY, roofStyle); } catch (_) {}
+      }
+      if (roofStyle) applyRoofStyle(roofStyle);
+
+      if (ctrlRoofPitchedBtn) {
+        ctrlRoofPitchedBtn.onclick = () => { applyRoofStyle('pitched'); setRoofVisible(true); };
+      }
+      if (ctrlRoofFlatBtn) {
+        ctrlRoofFlatBtn.onclick = () => { applyRoofStyle('flat'); setRoofVisible(true); };
+      }
+
+      function setRoofVisible(visible, silent = false) {
+        const wantOn = Boolean(visible);
+        if (wantOn && !roofStyle && roofModalEl) {
+          roofModalEl.classList.add('open');
+          return;
+        }
+        if (wantOn && roofStyle) applyRoofStyle(roofStyle);
+        roofGroup.visible = wantOn;
+        const optRoof = document.getElementById('opt-roof');
+        if (optRoof) optRoof.checked = roofGroup.visible;
+        if (!silent) {
+          const lbl = roofStyle === 'flat' ? 'Flat Ceiling' : 'Pitched Roof';
+          showToast(`${lbl}: ${roofGroup.visible ? 'ON' : 'OFF'}`);
+        }
+      }
+
+      const btnRoofPitched = document.getElementById('btn-roof-pitched');
+      const btnRoofFlat = document.getElementById('btn-roof-flat');
+      if (btnRoofPitched) {
+        btnRoofPitched.onclick = () => {
+          applyRoofStyle('pitched');
+          roofModalEl.classList.remove('open');
+          setRoofVisible(true);
+        };
+      }
+      if (btnRoofFlat) {
+        btnRoofFlat.onclick = () => {
+          applyRoofStyle('flat');
+          roofModalEl.classList.remove('open');
+          setRoofVisible(true);
+        };
+      }
 
       const DAY_SKY = new THREE.Color(0xd9e1ea);
       const SUNSET_SKY = new THREE.Color(0xc98463);
@@ -1599,17 +1999,76 @@
       const NIGHT_EDGE = new THREE.Color(0x0e1420);
       const tmpSkyColor = new THREE.Color();
 
-      function updateSun(deg) {
-        const rad = THREE.MathUtils.degToRad(deg);
-        const radius = 85;
-        const sunsetFactor = THREE.MathUtils.smoothstep(deg, 148, 182);
-        const nightFactor = THREE.MathUtils.smoothstep(deg, 174, 206);
-        const recessFactor = THREE.MathUtils.smoothstep(deg, 162, 196);
+      let lastSunDeg = 62;
+      let activeSeasonVal = 66;
+      let activeSeasonZip = '01801';
 
-        const dayElev = Math.max(4, Math.sin(Math.min(rad, Math.PI)) * 65 + 14);
+      // Approximate US latitude by 5-digit ZIP prefix for astronomical sunrise/sunset calculation
+      function getZipLatitude(rawZip) {
+        const z = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
+        if (z.length < 2) return 42.0;
+        const p1 = Number(z[0]);
+        const p2 = Number(z.slice(0, 2));
+        if (p2 === 99) return 61.2; // AK
+        if (p2 === 96) return 21.3; // HI
+        if (p2 >= 97 && p2 <= 98) return 46.5; // OR / WA
+        if (p2 >= 90 && p2 <= 93) return 34.0; // SoCal
+        if (p2 >= 94 && p2 <= 95) return 38.0; // NorCal
+        if (p2 >= 85 && p2 <= 86) return 33.4; // AZ
+        if (p2 >= 87 && p2 <= 89) return 36.0; // NM / NV
+        if (p2 >= 80 && p2 <= 84) return 40.5; // CO / UT / WY / ID
+        if (p2 >= 32 && p2 <= 34) return 27.5; // FL
+        if (p2 >= 75 && p2 <= 79) return 31.5; // TX
+        if (p2 >= 70 && p2 <= 74) return 33.5; // LA / AR / OK
+        if (p1 === 0) return 42.4; // New England
+        if (p1 === 1) return 41.1; // NY / PA (e.g. 10510)
+        if (p1 === 2) return 37.5; // DC / MD / VA / NC / SC
+        if (p1 === 3) return 33.8; // GA / AL / TN / MS
+        if (p1 === 4) return 41.8; // MI / OH / IN / KY
+        if (p1 === 5) return 44.5; // MN / WI / IA / ND / SD / MT
+        if (p1 === 6) return 40.5; // IL / MO / KS / NE
+        return 40.0;
+      }
+
+      function computeDaylightWindow(zip, seasonVal) {
+        const latRad = THREE.MathUtils.degToRad(getZipLatitude(zip));
+        // seasonVal: 0=Winter Solstice (-23.44 deg), 33.3=Spring (0), 66.6=Summer Solstice (+23.44 deg), 100=Fall (0)
+        const declRad = THREE.MathUtils.degToRad(-23.44 * Math.cos((seasonVal / 66.67) * Math.PI));
+        const cosH = THREE.MathUtils.clamp(-Math.tan(latRad) * Math.tan(declRad), -0.94, 0.94);
+        const halfDay = Math.acos(cosH) * (12 / Math.PI);
+        const p2 = Number(String(zip || '').replace(/\D/g, '').slice(0, 2));
+        const noDst = (p2 === 85 || p2 === 86 || p2 === 96);
+        const dst = (!noDst && seasonVal >= 22 && seasonVal <= 88) ? 1.0 : 0.0;
+        const solarNoon = 12.1 + dst;
+        return { sunrise: solarNoon - halfDay, sunset: solarNoon + halfDay, solarNoon };
+      }
+
+      function updateSun(deg) {
+        lastSunDeg = deg;
+        const hour = 6 + (deg / 180) * 12; // 15°=7:00 AM, 90°=12:00 PM, 165°=5:00 PM, 225°=9:00 PM
+        const { sunrise, sunset, solarNoon } = computeDaylightWindow(activeSeasonZip, activeSeasonVal);
+
+        // True astronomical sunset & night transitions driven by ZIP latitude + season
+        const eveSunset = THREE.MathUtils.smoothstep(hour, sunset - 1.15, sunset + 0.15);
+        const eveNight  = THREE.MathUtils.smoothstep(hour, sunset - 0.15, sunset + 0.75);
+        const mornNight = 1.0 - THREE.MathUtils.smoothstep(hour, sunrise - 0.75, sunrise + 0.15);
+        const mornDawn  = (1.0 - THREE.MathUtils.smoothstep(hour, sunrise - 0.15, sunrise + 1.15)) * (1.0 - mornNight);
+
+        const nightFactor = Math.max(eveNight, mornNight);
+        const sunsetFactor = Math.max(eveSunset * (1.0 - eveNight * 0.65), mornDawn);
+        const recessFactor = Math.max(
+          THREE.MathUtils.smoothstep(hour, sunset - 0.55, sunset + 0.45),
+          1.0 - THREE.MathUtils.smoothstep(hour, sunrise - 0.45, sunrise + 0.55)
+        );
+
+        const dayFrac = THREE.MathUtils.clamp((hour - sunrise) / Math.max(1, sunset - sunrise), 0, 1);
+        const sunArcRad = dayFrac * Math.PI;
+        const radius = 85;
+        const maxElev = THREE.MathUtils.lerp(36, 76, Math.sin(THREE.MathUtils.clamp((activeSeasonVal / 100) * Math.PI, 0, Math.PI)));
+        const dayElev = Math.max(4, Math.sin(sunArcRad) * maxElev + 6);
         const elev = THREE.MathUtils.lerp(dayElev, 58, nightFactor);
-        const x = CENTER.x + Math.cos(rad) * radius;
-        const z = CENTER.z + Math.sin(rad) * 42 + 12;
+        const x = CENTER.x + Math.cos(sunArcRad) * radius;
+        const z = CENTER.z + Math.sin(sunArcRad) * 42 + 12;
         sun.position.set(x, elev, z);
 
         // Sky, fog & body background
@@ -1618,19 +2077,18 @@
         scene.fog.color.copy(tmpSkyColor);
         document.body.style.background = '#' + tmpSkyColor.getHexString();
 
-        // Ground, grid & structural edges
+        // Ground & structural edges
         ground.material.color.copy(DAY_GROUND).lerp(SUNSET_GROUND, sunsetFactor).lerp(NIGHT_GROUND, nightFactor);
-        grid.material.opacity = THREE.MathUtils.lerp(0.45, 0.14, nightFactor);
         edgeMat.color.copy(DAY_EDGE).lerp(NIGHT_EDGE, nightFactor);
         edgeMat.opacity = THREE.MathUtils.lerp(0.55, 0.34, nightFactor);
 
         // Directional sun -> sunset -> cool moonlight, plus ambient fill
         sun.color.copy(DAY_SUN).lerp(SUNSET_SUN, sunsetFactor).lerp(NIGHT_MOON, nightFactor);
-        const daySunInt = THREE.MathUtils.lerp(0.92, 0.56, sunsetFactor);
+        const daySunInt = THREE.MathUtils.lerp(0.95, 0.54, sunsetFactor);
         sun.intensity = THREE.MathUtils.lerp(daySunInt, 0.14, nightFactor);
         hemi.color.copy(DAY_HEMI_SKY).lerp(NIGHT_HEMI_SKY, nightFactor);
         hemi.groundColor.copy(DAY_HEMI_GND).lerp(NIGHT_HEMI_GND, nightFactor);
-        hemi.intensity = THREE.MathUtils.lerp(0.72, 0.15, nightFactor);
+        hemi.intensity = THREE.MathUtils.lerp(0.74, 0.15, nightFactor);
         fill.intensity = THREE.MathUtils.lerp(0.28, 0.05, nightFactor);
 
         // Interior recessed lights (respects individual manual clicks)
@@ -1639,16 +2097,210 @@
           syncRecessedItem(recessedLightItems[i]);
         }
 
-        const hour = 6 + (deg / 180) * 12;
         let hh = Math.floor(hour);
         let mm = Math.round((hour - hh) * 60);
         if (mm === 60) { mm = 0; hh += 1; }
         const ampm = hh >= 12 ? 'PM' : 'AM';
         const h12 = ((hh + 11) % 12) + 1;
-        const phase = nightFactor > 0.7 ? ' · Night' : (recessFactor > 0.15 ? ' · Dusk' : '');
+        const phase = nightFactor > 0.65 ? ' · Night' : (recessFactor > 0.18 ? ' · Dusk' : '');
         document.getElementById('sun-label').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}${phase}`;
       }
       updateSun(62);
+
+      // ==================== ZIP-Matched 4-Season Environment (Winter -> Spring -> Summer -> Fall) ====================
+      const SEASON_PARTICLE_COUNT = 420;
+      const seasonPartPos = new Float32Array(SEASON_PARTICLE_COUNT * 3);
+      const seasonPartDrift = new Float32Array(SEASON_PARTICLE_COUNT);
+      for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
+        seasonPartPos[i * 3]     = -14 + Math.random() * 94;
+        seasonPartPos[i * 3 + 1] = 0.3 + Math.random() * 24;
+        seasonPartPos[i * 3 + 2] = -52 + Math.random() * 68;
+        seasonPartDrift[i] = Math.random() * Math.PI * 2;
+      }
+      const seasonPartGeo = new THREE.BufferGeometry();
+      seasonPartGeo.setAttribute('position', new THREE.BufferAttribute(seasonPartPos, 3));
+      const seasonPartMat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.42,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      const seasonParticles = new THREE.Points(seasonPartGeo, seasonPartMat);
+      seasonParticles.name = 'Season_Particles';
+      seasonParticles.visible = false;
+      scene.add(seasonParticles);
+
+      let seasonFallSpeed = 0;
+      animatedFixtures.push({
+        update(dt, elapsed) {
+          if (!seasonParticles.visible || seasonFallSpeed <= 0) return;
+          const arr = seasonPartGeo.attributes.position.array;
+          for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
+            arr[i * 3 + 1] -= seasonFallSpeed * dt;
+            arr[i * 3] += Math.sin(elapsed * 1.4 + seasonPartDrift[i]) * 0.65 * dt;
+            if (arr[i * 3 + 1] < 0.2) arr[i * 3 + 1] = 24.0;
+          }
+          seasonPartGeo.attributes.position.needsUpdate = true;
+        }
+      });
+
+      function getZipClimateZone(rawZip) {
+        const z = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
+        if (z.length < 2) return { zone: 'snowy', zip: '01801' };
+        const p1 = Number(z[0]);
+        const p2 = Number(z.slice(0, 2));
+        if ((p2 >= 32 && p2 <= 34) || (p2 >= 75 && p2 <= 79) || (p2 >= 90 && p2 <= 91) || p2 === 93 || p2 === 96) {
+          return { zone: 'tropical', zip: z };
+        }
+        if ((p2 >= 85 && p2 <= 89) || p2 === 92) {
+          return { zone: 'desert', zip: z };
+        }
+        if (p1 === 0 || p1 === 1 || p1 === 4 || p1 === 5 || p1 === 6 || (p2 >= 80 && p2 <= 84) || p2 >= 97) {
+          return { zone: 'snowy', zip: z };
+        }
+        return { zone: 'moderate', zip: z };
+      }
+
+      const SEASON_PALETTES = {
+        snowy: {
+          sky: [0xcbd9eb, 0xd4e6f7, 0xc7dff5, 0xd8d3cc],
+          gnd: [0xeaf0f6, 0x9fc28d, 0x7ea86b, 0xb88958],
+          roofSnow: [0.88, 0.0, 0.0, 0.0],
+          winterNote: 'Snow'
+        },
+        moderate: {
+          sky: [0xd0dce8, 0xd6e6f5, 0xc9dff2, 0xdad2c6],
+          gnd: [0xd4dcd6, 0x9bc089, 0x7ca668, 0xb88b5a],
+          roofSnow: [0.38, 0.0, 0.0, 0.0],
+          winterNote: 'Light Frost'
+        },
+        tropical: {
+          sky: [0xd4e8f7, 0xcce4f8, 0xbcdbf5, 0xd0e2f0],
+          gnd: [0x9bb885, 0x86b570, 0x6fa35b, 0x8eb073],
+          roofSnow: [0.0, 0.0, 0.0, 0.0],
+          winterNote: 'Mild'
+        },
+        desert: {
+          sky: [0xd8e5f2, 0xdce4ed, 0xe0d8c8, 0xdcd4c6],
+          gnd: [0xc9beaa, 0xc4ba9a, 0xd2be99, 0xc6ae88],
+          roofSnow: [0.0, 0.0, 0.0, 0.0],
+          winterNote: 'Dry Mild'
+        }
+      };
+
+      const BASE_SHINGLE_COL = new THREE.Color(0x3b424c);
+      const BASE_FLAT_COL = new THREE.Color(0xd8dce2);
+      const SNOW_WHITE_COL = new THREE.Color(0xf0f5fb);
+      const tmpC1 = new THREE.Color();
+      const tmpC2 = new THREE.Color();
+
+      function updateSeason(val, zipOverride) {
+        const sVal = THREE.MathUtils.clamp(Number(val), 0, 100);
+        const seasonZipEl = document.getElementById('season-zip');
+        const costZipEl = document.getElementById('cost-zip');
+        const activeZip = zipOverride !== undefined
+          ? zipOverride
+          : ((seasonZipEl && seasonZipEl.value.trim()) || (costZipEl && costZipEl.value.trim()) || '01801');
+        const { zone, zip } = getZipClimateZone(activeZip);
+        activeSeasonVal = sVal;
+        activeSeasonZip = zip;
+        const pal = SEASON_PALETTES[zone];
+
+        // Map 0..100 across 4 stops: 0=Winter, 33.3=Spring, 66.6=Summer, 100=Fall
+        const f = (sVal / 100) * 3;
+        const idx = Math.min(2, Math.floor(f));
+        const frac = f - idx;
+
+        DAY_SKY.copy(tmpC1.setHex(pal.sky[idx])).lerp(tmpC2.setHex(pal.sky[idx + 1]), frac);
+        DAY_GROUND.copy(tmpC1.setHex(pal.gnd[idx])).lerp(tmpC2.setHex(pal.gnd[idx + 1]), frac);
+
+        const snowAmt = THREE.MathUtils.lerp(pal.roofSnow[idx], pal.roofSnow[idx + 1], frac);
+        roofShingleMat.color.copy(BASE_SHINGLE_COL).lerp(SNOW_WHITE_COL, snowAmt);
+        roofFlatTopMat.color.copy(BASE_FLAT_COL).lerp(SNOW_WHITE_COL, snowAmt);
+
+        // Update perimeter soil, shrubs & seasonal flower blooms
+        yardSoilMat.color.setHex(0x5c4028).lerp(SNOW_WHITE_COL, snowAmt * 0.72);
+        const shrubPalette = [
+          zone === 'snowy' ? 0x8ea0b2 : (zone === 'desert' ? 0x7b8c58 : 0x5c7356),
+          0x4d8f3c,
+          0x2f6e32,
+          zone === 'tropical' || zone === 'desert' ? 0x587a46 : 0xb85c24
+        ];
+        yardShrubMat.color.copy(tmpC1.setHex(shrubPalette[idx])).lerp(tmpC2.setHex(shrubPalette[idx + 1]), frac);
+
+        let flowerRatio = 0.0;
+        let flowerScale = 1.0;
+        if (sVal < 18) {
+          flowerRatio = (zone === 'tropical' || zone === 'desert') ? 0.22 : 0.0;
+          flowerScale = 0.65;
+        } else if (sVal < 52) {
+          flowerRatio = 1.0; // Peak Spring bloom!
+          flowerScale = 1.05;
+        } else if (sVal < 82) {
+          flowerRatio = 0.72; // Summer flowers
+          flowerScale = 0.90;
+        } else {
+          flowerRatio = 0.25; // Sparse late-fall blooms
+          flowerScale = 0.68;
+        }
+        const visibleFlowerCount = Math.round(yardFlowerGroups.length * flowerRatio);
+        for (let i = 0; i < yardFlowerGroups.length; i++) {
+          const fg = yardFlowerGroups[i];
+          fg.visible = i < visibleFlowerCount;
+          fg.scale.setScalar(flowerScale);
+        }
+
+        // Seasonal weather particles (snowflakes in snowy/moderate winter; autumn leaves in fall)
+        if (sVal <= 22 && (zone === 'snowy' || zone === 'moderate')) {
+          seasonParticles.visible = true;
+          seasonPartMat.color.setHex(0xffffff);
+          seasonPartMat.size = zone === 'snowy' ? 0.44 : 0.30;
+          seasonPartMat.opacity = (1 - sVal / 24) * (zone === 'snowy' ? 0.85 : 0.55);
+          seasonFallSpeed = zone === 'snowy' ? 3.2 : 2.1;
+        } else if (sVal >= 78 && zone !== 'tropical' && zone !== 'desert') {
+          seasonParticles.visible = true;
+          seasonPartMat.color.setHex(0xe07a24);
+          seasonPartMat.size = 0.48;
+          seasonPartMat.opacity = ((sVal - 76) / 24) * 0.82;
+          seasonFallSpeed = 2.4;
+        } else {
+          seasonParticles.visible = false;
+          seasonFallSpeed = 0;
+        }
+
+        const labelEl = document.getElementById('season-label');
+        if (labelEl) {
+          let name = 'Summer';
+          if (sVal < 18) name = `Winter · ${pal.winterNote}`;
+          else if (sVal < 50) name = 'Spring';
+          else if (sVal < 82) name = 'Summer';
+          else name = zone === 'snowy' || zone === 'moderate' ? 'Fall · Foliage' : 'Fall';
+          labelEl.textContent = `${name} (${zip})`;
+        }
+
+        updateSun(lastSunDeg);
+      }
+
+      const seasonSliderEl = document.getElementById('season-slider');
+      const seasonZipInputEl = document.getElementById('season-zip');
+      const costZipSyncEl = document.getElementById('cost-zip');
+      if (seasonSliderEl) {
+        seasonSliderEl.oninput = (e) => updateSeason(Number(e.target.value));
+      }
+      if (seasonZipInputEl) {
+        seasonZipInputEl.oninput = (e) => {
+          if (costZipSyncEl) costZipSyncEl.value = e.target.value;
+          updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, e.target.value);
+        };
+      }
+      if (costZipSyncEl) {
+        costZipSyncEl.addEventListener('input', (e) => {
+          if (seasonZipInputEl) seasonZipInputEl.value = e.target.value;
+          updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, e.target.value);
+        });
+      }
+      updateSeason(66);
 
       // ==================== Interactive Doors, Appliances & Realistic Bath Fixtures ====================
       (() => {
@@ -1708,10 +2360,36 @@
             state.target = state.open ? swingSign * (Math.PI * 0.48) : 0;
             showToast(`${label}: ${state.open ? 'Open' : 'Closed'}`);
           };
+          tourActions.set(label, {
+            open: () => { if (!state.open) toggle(); },
+            close: () => { if (state.open) toggle(); },
+            toggle
+          });
           leaf.userData.onInteractiveClick = toggle;
           inset.userData.onInteractiveClick = toggle;
           knob.userData.onInteractiveClick = toggle;
           interactiveHitMeshes.push(leaf, inset, knob);
+          doorObstacles.push({
+            label,
+            cx: (x0 + x1) * 0.5,
+            cz: (z0 + z1) * 0.5,
+            hx,
+            hz,
+            width,
+            dirSign,
+            swingSign,
+            isHinged: true,
+            getAngle: () => baseAngle + state.cur,
+            getSwingVel: () => state.target - state.cur,
+            box: [
+              Math.min(x0, x1) - 0.14,
+              Math.max(x0, x1) + 0.14,
+              Math.min(z0, z1) - 0.14,
+              Math.max(z0, z1) + 0.14
+            ],
+            isClosed: () => Math.abs(state.cur) < 0.75,
+            toggle
+          });
 
           animatedFixtures.push({
             update(dt) {
@@ -1767,9 +2445,27 @@
             state.target = state.open ? -slideDist : 0;
             showToast(`${label}: ${state.open ? 'Slid Open' : 'Closed'}`);
           };
+          tourActions.set(label, {
+            open: () => { if (!state.open) toggle(); },
+            close: () => { if (state.open) toggle(); },
+            toggle
+          });
           [fixed.pane, fixed.lStile, fixed.rStile, slider.pane, slider.lStile, slider.rStile, slider.bar].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
+          });
+          doorObstacles.push({
+            label,
+            cx: (x0 + x1) * 0.5,
+            cz: (z0 + z1) * 0.5,
+            box: [
+              Math.min(x0, x1) - 0.14,
+              Math.max(x0, x1) + 0.14,
+              Math.min(z0, z1) - 0.14,
+              Math.max(z0, z1) + 0.14
+            ],
+            isClosed: () => Math.abs(state.cur) < slideDist * 0.55,
+            toggle
           });
 
           animatedFixtures.push({
@@ -1822,6 +2518,14 @@
           [backPanel.leaf, backPanel.inset, frontPanel.leaf, frontPanel.inset, frontPanel.pull].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
+          });
+          doorObstacles.push({
+            label,
+            cx: x,
+            cz: midZ,
+            box: [x - 0.14, x + 0.14, Math.min(z0, z1) - 0.14, Math.max(z0, z1) + 0.14],
+            isClosed: () => Math.abs(state.cur) < slideDist * 0.55,
+            toggle
           });
           animatedFixtures.push({
             update(dt) {
@@ -1951,6 +2655,11 @@
             innerMat.emissiveIntensity = state.open ? 0.9 : 0;
             showToast(`Refrigerator: ${state.open ? 'Open (Groceries)' : 'Closed'}`);
           };
+          tourActions.set('Fridge', {
+            open: () => { if (!state.open) toggle(); },
+            close: () => { if (state.open) toggle(); },
+            toggle
+          });
           [leftDoor, leftHdl, rightDoor, rightHdl, backGlow].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
@@ -1991,6 +2700,11 @@
             fState.target = fState.open ? 1.45 : 0;
             showToast(`Freezer Drawer: ${fState.open ? 'Open' : 'Closed'}`);
           };
+          tourActions.set('Freezer', {
+            open: () => { if (!fState.open) toggleFreezer(); },
+            close: () => { if (fState.open) toggleFreezer(); },
+            toggle: toggleFreezer
+          });
           [freezerFace, freezerHdl, freezerBasket].forEach((m) => {
             m.userData.onInteractiveClick = toggleFreezer;
             interactiveHitMeshes.push(m);
@@ -2277,6 +2991,11 @@
             m.userData.onInteractiveClick = toggleOven;
             interactiveHitMeshes.push(m);
           });
+          tourActions.set('Oven', {
+            open: () => { if (!ovenState.open) toggleOven(); },
+            close: () => { if (ovenState.open) toggleOven(); },
+            toggle: toggleOven
+          });
           animatedFixtures.push({
             update(dt) {
               ovenState.cur += (ovenState.target - ovenState.cur) * (1 - Math.exp(-9 * dt));
@@ -2327,6 +3046,11 @@
           };
           burnerHit.userData.onInteractiveClick = toggleStove;
           interactiveHitMeshes.push(burnerHit);
+          tourActions.set('Stove', {
+            on: () => { if (!stoveOn) toggleStove(); },
+            off: () => { if (stoveOn) toggleStove(); },
+            toggle: toggleStove
+          });
           animatedFixtures.push({
             update(dt, elapsed) {
               if (!stoveOn) return;
@@ -2394,6 +3118,11 @@
           [lid, seat, bowlOuter, tank].forEach((m) => {
             m.userData.onInteractiveClick = toggle;
             interactiveHitMeshes.push(m);
+          });
+          tourActions.set(label, {
+            open: () => { if (!st.open) toggle(); },
+            close: () => { if (st.open) toggle(); },
+            toggle
           });
           animatedFixtures.push({
             update(dt) {
@@ -2877,19 +3606,46 @@
       const furnitureMap = new Map();
       const furnitureTemplateMap = new Map();
 
+      function computeLocalSubBoxes(meshes) {
+        const boxes = [];
+        meshes.forEach((m) => {
+          const p = m.positions;
+          if (!p || p.length < 9) return;
+          const step = (p.length % 108 === 0) ? 108 : p.length;
+          for (let off = 0; off < p.length; off += step) {
+            let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity, z1 = Infinity, z2 = -Infinity;
+            const end = Math.min(off + step, p.length);
+            for (let i = off; i < end; i += 3) {
+              if (p[i] < x1) x1 = p[i];
+              if (p[i] > x2) x2 = p[i];
+              if (p[i + 1] < y1) y1 = p[i + 1];
+              if (p[i + 1] > y2) y2 = p[i + 1];
+              if (p[i + 2] < z1) z1 = p[i + 2];
+              if (p[i + 2] > z2) z2 = p[i + 2];
+            }
+            if (Number.isFinite(x1) && (y2 - y1) >= 0.08) {
+              boxes.push({ minX: x1, maxX: x2, minY: y1, maxY: y2, minZ: z1, maxZ: z2 });
+            }
+          }
+        });
+        return boxes;
+      }
+
       function computeLocalBounds(meshes) {
-        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
         meshes.forEach((m) => {
           const p = m.positions;
           for (let i = 0; i < p.length; i += 3) {
             if (p[i] < minX) minX = p[i];
             if (p[i] > maxX) maxX = p[i];
+            if (p[i + 1] < minY) minY = p[i + 1];
+            if (p[i + 1] > maxY) maxY = p[i + 1];
             if (p[i + 2] < minZ) minZ = p[i + 2];
             if (p[i + 2] > maxZ) maxZ = p[i + 2];
           }
         });
-        if (!Number.isFinite(minX)) return { minX: -0.5, maxX: 0.5, minZ: -0.5, maxZ: 0.5 };
-        return { minX, maxX, minZ, maxZ };
+        if (!Number.isFinite(minX)) return { minX: -0.5, maxX: 0.5, minY: 0, maxY: 1, minZ: -0.5, maxZ: 0.5 };
+        return { minX, maxX, minY, maxY, minZ, maxZ };
       }
 
       const detailWoodDarkMat = new THREE.MeshStandardMaterial({ color: 0x563c27, roughness: 0.62 });
@@ -3001,6 +3757,7 @@
             if (o.isMesh) {
               o.userData.furnitureRoot = itemGrp;
               o.userData.onInteractiveClick = toggleCatalogFanLight;
+              o.userData.isLightToggle = true;
               interactiveHitMeshes.push(o);
             }
           });
@@ -3083,6 +3840,7 @@
           name: displayName,
           defaultOrigin: [def.origin[0], def.origin[1], def.origin[2]],
           localBounds: computeLocalBounds(def.meshes),
+          localSubBoxes: computeLocalSubBoxes(def.meshes),
           isClone
         };
         def.meshes.forEach((m) => addMeshAndEdges(itemGrp, m, itemGrp));
@@ -4053,6 +4811,16 @@
       const PLAY_SPAWN = { x: 536 / 12, z: -20 / 12, yaw: 0, pitch: -0.06 };
       const AVATAR_RADIUS = 0.72;
       const AVATAR_OBS = WALL_BOXES.filter((wb) => wb.length < 5 || wb[4] > 0.5);
+      // Add solid Kitchen Refrigerator, Upper Cabinets, Range Hood & Pantry Shelving colliders [x1, x2, z1, z2, topY, baseY]
+      AVATAR_OBS.push(
+        [26.48, 29.52, -37.25, -34.68, 6.00, 0.00], // Kitchen Refrigerator
+        [37.25, 40.00, -37.25, -34.96, 7.50, 4.50], // Kitchen North Upper Cabinets
+        [38.95, 40.00, -37.25, -32.50, 7.50, 4.50], // Kitchen East Upper Cabinets
+        [37.83, 40.00, -32.20, -29.30, 8.00, 4.83], // Kitchen Range Hood
+        [44.25, 45.42, -37.25, -28.33, 6.95, 4.65], // Pantry East Upper Shelves
+        [40.38, 41.38, -37.25, -28.50, 7.12, 0.00], // Pantry West Full-Height Shelves
+        [48.75, 50.25, -13.54,  -5.33, 5.96, 5.50]  // Foyer Coat Closet Upper Shelf
+      );
 
       const playHudEl = document.getElementById('play-hud');
       const playCamThirdBtn = document.getElementById('play-cam-third');
@@ -4092,11 +4860,17 @@
       };
       const avatar = {
         x: PLAY_SPAWN.x,
+        y: 0,
+        vy: 0,
         z: PLAY_SPAWN.z,
         yaw: PLAY_SPAWN.yaw,
         pitch: PLAY_SPAWN.pitch,
         thirdDist: 6.2,
         walkPhase: 0,
+        isSitting: false,
+        sitReturnPos: null,
+        sitSeatName: '',
+        interactAnim: { active: false, t: 0, duration: 0.44, triggered: false, pendingFn: null, targetY: 3.0 },
         camPos: new THREE.Vector3(),
         camTarget: new THREE.Vector3()
       };
@@ -4140,18 +4914,29 @@
         root.add(ring);
 
         const buildLeg = (xOff) => {
-          const pivot = new THREE.Group();
-          pivot.position.set(xOff, 2.75, 0);
-          root.add(pivot);
-          addPart(new THREE.CylinderGeometry(0.155, 0.135, 2.55, 14), pantsMat, pivot, 0, -1.275, 0);
-          addPart(new THREE.BoxGeometry(0.28, 0.20, 0.44), shoeMat, pivot, 0, -2.65, -0.10);
-          return pivot;
+          const hipPivot = new THREE.Group();
+          hipPivot.position.set(xOff, 2.75, 0);
+          root.add(hipPivot);
+          // Upper thigh (hip -> knee)
+          addPart(new THREE.CylinderGeometry(0.155, 0.145, 1.28, 14), pantsMat, hipPivot, 0, -0.64, 0);
+          // Articulated knee joint + lower shin + shoe
+          const kneePivot = new THREE.Group();
+          kneePivot.position.set(0, -1.28, 0);
+          hipPivot.add(kneePivot);
+          addPart(new THREE.CylinderGeometry(0.142, 0.132, 1.27, 14), pantsMat, kneePivot, 0, -0.635, 0);
+          addPart(new THREE.BoxGeometry(0.28, 0.20, 0.44), shoeMat, kneePivot, 0, -1.37, -0.10);
+          return { hipPivot, kneePivot };
         };
-        const leftLegPivot = buildLeg(-0.19);
-        const rightLegPivot = buildLeg(0.19);
+        const leftLeg = buildLeg(-0.19);
+        const rightLeg = buildLeg(0.19);
+        const leftLegPivot = leftLeg.hipPivot;
+        const rightLegPivot = rightLeg.hipPivot;
+        const leftKneePivot = leftLeg.kneePivot;
+        const rightKneePivot = rightLeg.kneePivot;
 
         const torsoGroup = new THREE.Group();
         root.add(torsoGroup);
+        addPart(new THREE.BoxGeometry(1.02, 0.38, 0.56), pantsMat, torsoGroup, 0, 2.72, 0); // pelvis / hips
         addPart(new THREE.BoxGeometry(1.15, 1.70, 0.62), jacketMat, torsoGroup, 0, 3.60, 0);
         addPart(new THREE.CylinderGeometry(0.24, 0.30, 0.12, 16), collarMat, torsoGroup, 0, 4.48, 0);
 
@@ -4181,7 +4966,7 @@
         addPart(new THREE.BoxGeometry(0.76, 0.48, 0.24), hairMat, headGroup, 0, -0.02, 0.31);
         addPart(new THREE.BoxGeometry(0.56, 0.13, 0.12), visorMat, headGroup, 0, 0.03, -0.39);
 
-        return { root, leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
+        return { root, headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftArmPivot, rightArmPivot };
       }
 
       const avatarRig = buildPlayAvatar();
@@ -4189,71 +4974,375 @@
       avatarGroup.scale.setScalar(0.84);
 
       function updateAvatarMesh(dt, moveSpeedNorm = 0) {
-        avatarGroup.position.set(avatar.x, 0, avatar.z);
+        avatarGroup.position.set(avatar.x, avatar.y, avatar.z);
         avatarGroup.rotation.y = avatar.yaw;
         avatarGroup.visible = (mode === 'walk' && walkStyle === 'third');
 
-        const { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = avatarRig;
-        if (moveSpeedNorm > 0.02) {
-          const amp = Math.min(1, moveSpeedNorm);
-          avatar.walkPhase += dt * (4.5 + amp * 5.5);
-          const legSwing = Math.sin(avatar.walkPhase) * 0.55 * amp;
-          const armSwing = Math.sin(avatar.walkPhase) * 0.42 * amp;
-          leftLegPivot.rotation.x = legSwing;
-          rightLegPivot.rotation.x = -legSwing;
-          leftArmPivot.rotation.x = -armSwing;
-          rightArmPivot.rotation.x = armSwing;
-        } else if (dt > 0) {
-          const relax = Math.exp(-12 * dt);
-          [leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot].forEach((p) => {
-            p.rotation.x *= relax;
-            if (Math.abs(p.rotation.x) < 1e-3) p.rotation.x = 0;
-          });
+        const { headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftArmPivot, rightArmPivot } = avatarRig;
+        if (headGroup) {
+          headGroup.rotation.x = THREE.MathUtils.clamp(avatar.pitch * 0.85, -0.72, 0.72);
+        }
+
+        if (avatar.isSitting) {
+          const onFloor = avatar.y < 0.85;
+          // Keep hips at seat height (or 0.32 ft above floor when sitting on floor) so legs NEVER sink underground
+          const hipWorldY = onFloor ? 0.32 : Math.max(1.15, avatar.y + 0.12);
+          avatarGroup.position.set(avatar.x, hipWorldY - 2.31, avatar.z);
+          if (onFloor) {
+            // Floor sit: legs stretched forward on top of the floor, slight V spread
+            leftLegPivot.rotation.set(1.52, 0, -0.18);
+            rightLegPivot.rotation.set(1.52, 0, 0.18);
+            if (leftKneePivot) leftKneePivot.rotation.x = -0.12;
+            if (rightKneePivot) rightKneePivot.rotation.x = -0.12;
+          } else {
+            // Chair / sofa / bed sit: thighs forward on cushion, knees bent 90 deg down to floor
+            leftLegPivot.rotation.set(1.48, 0, -0.12);
+            rightLegPivot.rotation.set(1.48, 0, 0.12);
+            if (leftKneePivot) leftKneePivot.rotation.x = -1.48;
+            if (rightKneePivot) rightKneePivot.rotation.x = -1.48;
+          }
+          leftArmPivot.rotation.x = 0.45;
+          rightArmPivot.rotation.x = 0.45;
         } else {
-          leftLegPivot.rotation.x = 0;
-          rightLegPivot.rotation.x = 0;
-          leftArmPivot.rotation.x = 0;
-          rightArmPivot.rotation.x = 0;
+          leftLegPivot.rotation.z = 0;
+          rightLegPivot.rotation.z = 0;
+          if (leftKneePivot) leftKneePivot.rotation.x = 0;
+          if (rightKneePivot) rightKneePivot.rotation.x = 0;
+          const airborne = avatar.y > getAvatarSupportY(avatar.x, avatar.z, avatar.y) + 0.08;
+          if (airborne) {
+            leftLegPivot.rotation.x = 0.36;
+            rightLegPivot.rotation.x = -0.28;
+            if (leftKneePivot) leftKneePivot.rotation.x = -0.45;
+            if (rightKneePivot) rightKneePivot.rotation.x = -0.25;
+            leftArmPivot.rotation.x = -0.55;
+            rightArmPivot.rotation.x = -0.55;
+          } else if (moveSpeedNorm > 0.02) {
+            const amp = Math.min(1, moveSpeedNorm);
+            avatar.walkPhase += dt * (4.5 + amp * 5.5);
+            const legSwing = Math.sin(avatar.walkPhase) * 0.55 * amp;
+            const armSwing = Math.sin(avatar.walkPhase) * 0.42 * amp;
+            leftLegPivot.rotation.x = legSwing;
+            rightLegPivot.rotation.x = -legSwing;
+            leftArmPivot.rotation.x = -armSwing;
+            rightArmPivot.rotation.x = armSwing;
+          } else if (dt > 0) {
+            const relax = Math.exp(-12 * dt);
+            [leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot].forEach((p) => {
+              p.rotation.x *= relax;
+              if (Math.abs(p.rotation.x) < 1e-3) p.rotation.x = 0;
+            });
+          } else {
+            leftLegPivot.rotation.x = 0;
+            rightLegPivot.rotation.x = 0;
+            leftArmPivot.rotation.x = 0;
+            rightArmPivot.rotation.x = 0;
+          }
+        }
+
+        // Animated right-hand reach (3rd-person arm + 1st-person visible hand)
+        const ia = avatar.interactAnim;
+        const isFirstPersonView = (mode === 'walk' && walkStyle === 'first');
+        if (ia && ia.active) {
+          ia.t += Math.max(dt, 0.001);
+          const half = ia.duration * 0.5;
+          if (!ia.triggered && ia.t >= half * 0.90) {
+            ia.triggered = true;
+            if (ia.pendingFn) ia.pendingFn();
+          }
+          if (ia.t >= ia.duration) {
+            ia.active = false;
+            ia.pendingFn = null;
+            rightArmPivot.rotation.z = 0;
+            fpHandGroup.visible = false;
+          } else {
+            const p = ia.t < half
+              ? Math.sin((ia.t / half) * Math.PI * 0.5)
+              : Math.cos(((ia.t - half) / half) * Math.PI * 0.5);
+            const reachAng = THREE.MathUtils.clamp(1.10 + (ia.targetY - avatar.y - 1.4) * 0.25, 0.92, 2.25);
+            rightArmPivot.rotation.x = reachAng * p;
+            rightArmPivot.rotation.z = -0.18 * p;
+
+            fpHandGroup.visible = isFirstPersonView;
+            if (isFirstPersonView) {
+              fpHandGroup.position.set(
+                0.50 - 0.32 * p,
+                -0.48 + 0.32 * p,
+                -0.42 - 0.62 * p
+              );
+              fpHandGroup.rotation.set(0.22 * p, 0.28 * (1 - p), -0.18 * p);
+            }
+          }
+        } else {
+          rightArmPivot.rotation.z = 0;
+          fpHandGroup.visible = false;
         }
       }
 
-      // Circular Wall-Sliding Collision for Play Avatar
-      function pushCircleOutOfWallBoxes(cx, cz, r = AVATAR_RADIUS) {
+      // Exact-Shape Sub-Box OBB Collision & Vertical Support for Every Furniture Object + Live Swinging Doors
+      function resolveCircleVsOBB(wx, wz, rad, ox, oz, rotY, minX, maxX, minZ, maxZ, forceSweepZ = 0) {
+        const c = Math.cos(rotY);
+        const s = Math.sin(rotY);
+        const rdx = wx - ox;
+        const rdz = wz - oz;
+        let lx = rdx * c - rdz * s;
+        let lz = rdx * s + rdz * c;
+        const qx = Math.max(minX, Math.min(lx, maxX));
+        const qz = Math.max(minZ, Math.min(lz, maxZ));
+        const dx = lx - qx;
+        const dz = lz - qz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= rad * rad) return null;
+
+        if (forceSweepZ !== 0) {
+          // Actively swinging door: ALWAYS push the person cleanly to the sweeping front side
+          // and slightly outward past the door tip so they step back out of the arc (never trapped behind the hinge!)
+          lz = forceSweepZ > 0 ? (maxZ + rad) : (minZ - rad);
+          const tipSign = Math.abs(maxX) >= Math.abs(minX) ? 1 : -1;
+          const span = maxX - minX;
+          const distFromHinge = Math.abs(lx);
+          if (distFromHinge < span + rad) {
+            lx += tipSign * Math.min(0.28, (span + rad - distFromHinge) * 0.35);
+          }
+        } else if (d2 > 1e-10) {
+          const d = Math.sqrt(d2);
+          const push = rad - d;
+          lx += (dx / d) * push;
+          lz += (dz / d) * push;
+        } else {
+          const dL = lx - minX, dR = maxX - lx, dT = lz - minZ, dB = maxZ - lz;
+          const m = Math.min(dL, dR, dT, dB);
+          if (m === dL) lx = minX - rad;
+          else if (m === dR) lx = maxX + rad;
+          else if (m === dT) lz = minZ - rad;
+          else lz = maxZ + rad;
+        }
+        return { x: ox + lx * c + lz * s, z: oz - lx * s + lz * c };
+      }
+
+      function pointInOBB(wx, wz, pad, ox, oz, rotY, minX, maxX, minZ, maxZ) {
+        const c = Math.cos(rotY);
+        const s = Math.sin(rotY);
+        const rdx = wx - ox;
+        const rdz = wz - oz;
+        const lx = rdx * c - rdz * s;
+        const lz = rdx * s + rdz * c;
+        return lx >= minX - pad && lx <= maxX + pad && lz >= minZ - pad && lz <= maxZ + pad;
+      }
+
+      function forEachFurnitureSubBox(cb) {
+        if (!furnitureRootGroup || !furnitureRootGroup.visible) return;
+        furnitureMap.forEach((itemGrp) => {
+          if (!itemGrp.visible) return;
+          const nm = (itemGrp.userData && itemGrp.userData.name) || '';
+          const srcId = (itemGrp.userData && itemGrp.userData.sourceId) || '';
+          if (/Rug$/i.test(nm) || srcId === 'cat_rotating_fan') return;
+          const subBoxes = itemGrp.userData && itemGrp.userData.localSubBoxes;
+          const ox = itemGrp.position.x;
+          const oy = itemGrp.position.y;
+          const oz = itemGrp.position.z;
+          const ry = itemGrp.rotation.y;
+          if (subBoxes && subBoxes.length > 0) {
+            for (let i = 0; i < subBoxes.length; i++) {
+              const sb = subBoxes[i];
+              cb(ox, oz, ry, sb.minX, sb.maxX, sb.minZ, sb.maxZ, oy + sb.maxY, oy + sb.minY);
+            }
+          } else {
+            const b = itemGrp.userData && itemGrp.userData.localBounds;
+            if (!b) return;
+            cb(ox, oz, ry, b.minX, b.maxX, b.minZ, b.maxZ, oy + (b.maxY || 1), oy + (b.minY || 0));
+          }
+        });
+      }
+
+      function getAvatarSupportY(x, z, curY) {
+        let supportY = 0;
+        const pad = 0.22;
+        for (let i = 0; i < AVATAR_OBS.length; i++) {
+          const b = AVATAR_OBS[i];
+          const topY = b.length >= 5 ? b[4] : 8.0;
+          if (topY >= 7.8) continue;
+          if (x >= b[0] - pad && x <= b[1] + pad && z >= b[2] - pad && z <= b[3] + pad) {
+            if (topY <= curY + 0.45 && topY > supportY) supportY = topY;
+          }
+        }
+        forEachFurnitureSubBox((ox, oz, ry, minX, maxX, minZ, maxZ, topY) => {
+          if (topY >= 7.8) return;
+          if (pointInOBB(x, z, pad, ox, oz, ry, minX, maxX, minZ, maxZ)) {
+            if (topY <= curY + 0.45 && topY > supportY) supportY = topY;
+          }
+        });
+        return supportY;
+      }
+
+      function getAvatarCeilingY(x, z, curY) {
+        let ceilY = 99;
+        const pad = 0.22;
+        const headClear = 4.75;
+        if (roofGroup && roofGroup.visible && x >= -0.8 && x <= 64.0 && z >= -38.6 && z <= 0.8) {
+          ceilY = Math.min(ceilY, 8.00 - headClear);
+        }
+        for (let i = 0; i < AVATAR_OBS.length; i++) {
+          const b = AVATAR_OBS[i];
+          const baseY = b.length >= 6 ? b[5] : 0;
+          if (baseY <= curY + 0.2) continue;
+          if (x >= b[0] - pad && x <= b[1] + pad && z >= b[2] - pad && z <= b[3] + pad) {
+            const maxFeetY = baseY - headClear;
+            if (maxFeetY < ceilY) ceilY = maxFeetY;
+          }
+        }
+        forEachFurnitureSubBox((ox, oz, ry, minX, maxX, minZ, maxZ, topY, baseY) => {
+          if (baseY <= curY + 0.2) return;
+          if (pointInOBB(x, z, pad, ox, oz, ry, minX, maxX, minZ, maxZ)) {
+            const maxFeetY = baseY - headClear;
+            if (maxFeetY < ceilY) ceilY = maxFeetY;
+          }
+        });
+        return ceilY;
+      }
+
+      // Circular Wall, Exact-Shape Furniture OBB & Live Swinging Door-Leaf Collision
+      let lastClosedDoorToastAt = 0;
+      function pushCircleOutOfWallBoxes(cx, cz, r = AVATAR_RADIUS, curY = avatar.y) {
         let x = cx;
         let z = cz;
+        let blockedDoorLabel = '';
+        const resolveBox = (bx1, bx2, bz1, bz2, rad) => {
+          const qx = Math.max(bx1, Math.min(x, bx2));
+          const qz = Math.max(bz1, Math.min(z, bz2));
+          const dx = x - qx;
+          const dz = z - qz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 1e-10) {
+            if (d2 < rad * rad) {
+              const d = Math.sqrt(d2);
+              const push = rad - d;
+              x += (dx / d) * push;
+              z += (dz / d) * push;
+              return true;
+            }
+          } else {
+            const dLeft = x - bx1;
+            const dRight = bx2 - x;
+            const dTop = z - bz1;
+            const dBottom = bz2 - z;
+            const minFace = Math.min(dLeft, dRight, dTop, dBottom);
+            if (minFace === dLeft) x = bx1 - rad;
+            else if (minFace === dRight) x = bx2 + rad;
+            else if (minFace === dTop) z = bz1 - rad;
+            else z = bz2 + rad;
+            return true;
+          }
+          return false;
+        };
+
+        const rFurn = Math.min(r, 0.42);
+        const rDoor = Math.min(r, 0.52);
         for (let pass = 0; pass < 4; pass++) {
           for (let i = 0; i < AVATAR_OBS.length; i++) {
             const b = AVATAR_OBS[i];
-            const bx1 = b[0], bx2 = b[1], bz1 = b[2], bz2 = b[3];
-            const qx = Math.max(bx1, Math.min(x, bx2));
-            const qz = Math.max(bz1, Math.min(z, bz2));
-            const dx = x - qx;
-            const dz = z - qz;
-            const d2 = dx * dx + dz * dz;
-            if (d2 > 1e-10) {
-              if (d2 < r * r) {
-                const d = Math.sqrt(d2);
-                const push = r - d;
-                x += (dx / d) * push;
-                z += (dz / d) * push;
+            const topY = b.length >= 5 ? b[4] : 8.0;
+            const baseY = b.length >= 6 ? b[5] : 0;
+            if (curY >= topY - 0.35 || curY + 4.75 <= baseY) continue;
+            resolveBox(b[0], b[1], b[2], b[3], r);
+          }
+          for (let i = 0; i < doorObstacles.length; i++) {
+            const d = doorObstacles[i];
+            if (curY >= 6.5) continue;
+            if (d.isHinged && d.getAngle) {
+              const ang = d.getAngle();
+              const dMinX = d.dirSign > 0 ? 0 : -d.width;
+              const dMaxX = d.dirSign > 0 ? d.width : 0;
+              const vel = d.getSwingVel ? d.getSwingVel() : 0;
+              // Local Z direction the door leaf is actively sweeping toward (-sign(vel * dirSign))
+              const forceSweepZ = Math.abs(vel) > 0.04 ? -Math.sign(vel * d.dirSign) : 0;
+              const pushed = resolveCircleVsOBB(x, z, rDoor, d.hx, d.hz, ang, dMinX, dMaxX, -0.09, 0.09, forceSweepZ);
+              if (pushed) {
+                x = pushed.x;
+                z = pushed.z;
+                if (d.isClosed()) blockedDoorLabel = d.label;
               }
-            } else {
-              const dLeft = x - bx1;
-              const dRight = bx2 - x;
-              const dTop = z - bz1;
-              const dBottom = bz2 - z;
-              const minFace = Math.min(dLeft, dRight, dTop, dBottom);
-              if (minFace === dLeft) x = bx1 - r;
-              else if (minFace === dRight) x = bx2 + r;
-              else if (minFace === dTop) z = bz1 - r;
-              else z = bz2 + r;
+            } else if (d.isClosed() && resolveBox(d.box[0], d.box[1], d.box[2], d.box[3], r)) {
+              blockedDoorLabel = d.label;
             }
+          }
+          forEachFurnitureSubBox((ox, oz, ry, minX, maxX, minZ, maxZ, topY, baseY) => {
+            if (curY >= topY - 0.32 || curY + 4.75 <= baseY) return;
+            const pushed = resolveCircleVsOBB(x, z, rFurn, ox, oz, ry, minX, maxX, minZ, maxZ);
+            if (pushed) {
+              x = pushed.x;
+              z = pushed.z;
+            }
+          });
+        }
+        if (blockedDoorLabel && mode === 'walk' && walkStyle !== 'fly') {
+          const now = performance.now();
+          if (now - lastClosedDoorToastAt > 1800) {
+            lastClosedDoorToastAt = now;
+            showToast(`${blockedDoorLabel} is closed — press O or click door to open`);
           }
         }
         return {
           x: Math.max(-8, Math.min(72, x)),
           z: Math.max(-48, Math.min(8, z))
         };
+      }
+
+      const openBoxTmp = new THREE.Box3();
+      const openCtrTmp = new THREE.Vector3();
+      function toggleOpenableInFrontOfAvatar() {
+        const fwdX = -Math.sin(avatar.yaw);
+        const fwdZ = -Math.cos(avatar.yaw);
+        const pitchTan = Math.tan(THREE.MathUtils.clamp(avatar.pitch, -0.95, 0.95));
+        let bestFn = null;
+        let bestY = 3.0;
+        let bestScore = Infinity;
+
+        const consider = (cx, cy, cz, fn) => {
+          const dx = cx - avatar.x;
+          const dz = cz - avatar.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 5.5) return;
+          const dot = dist > 1e-4 ? (dx * fwdX + dz * fwdZ) / dist : 1;
+          if (dot < 0.08 && dist > 2.2) return;
+          // Vertical aim: looking down favors bottom stacked items (freezer/lower cabinet); looking up favors top items (fridge/top drawer)
+          const aimY = THREE.MathUtils.clamp((avatar.y + 3.4) + pitchTan * Math.max(1.6, dist * 1.15), 0.4, 6.8);
+          const score = dist - dot * 1.4 + Math.abs(cy - aimY) * 1.25;
+          if (score < bestScore) {
+            bestScore = score;
+            bestFn = fn;
+            bestY = cy;
+          }
+        };
+
+        // Check all hinged & sliding doors
+        for (let i = 0; i < doorObstacles.length; i++) {
+          const d = doorObstacles[i];
+          if (d.toggle) consider(d.cx, 3.2, d.cz, d.toggle);
+        }
+
+        // Check all openable cabinets, drawers, fridge, freezer, oven, closets & toilet lids
+        const seenFns = new Set();
+        for (let i = 0; i < interactiveHitMeshes.length; i++) {
+          const m = interactiveHitMeshes[i];
+          const fn = m.userData && m.userData.onInteractiveClick;
+          if (!fn || m.userData.isLightToggle || seenFns.has(fn)) continue;
+          seenFns.add(fn);
+          openBoxTmp.setFromObject(m);
+          if (openBoxTmp.isEmpty()) continue;
+          openBoxTmp.getCenter(openCtrTmp);
+          consider(openCtrTmp.x, openCtrTmp.y, openCtrTmp.z, fn);
+        }
+
+        if (bestFn) {
+          const ia = avatar.interactAnim;
+          ia.active = true;
+          ia.t = 0;
+          ia.triggered = false;
+          ia.pendingFn = bestFn;
+          ia.targetY = bestY;
+        } else {
+          showToast('No door, cabinet, or appliance in front of you');
+        }
       }
 
       function resolveAvatarMove(fromX, fromZ, toX, toZ, r = AVATAR_RADIUS) {
@@ -4349,13 +5438,17 @@
         const showJoy = inWalk && (isTouchDevice || window.innerWidth <= 900 || forceTouchPad);
         playJoyToggleBtn.classList.toggle('active', showJoy);
         joyWrapEl.classList.toggle('visible', showJoy);
+        if (typeof tourMinimapEl !== 'undefined' && tourMinimapEl) {
+          tourMinimapEl.classList.toggle('visible', inWalk);
+          if (inWalk && typeof drawTourMinimap === 'function') drawTourMinimap();
+        }
       }
 
       function computeThirdPersonCam(outTarget, outPos) {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
         const fwdX = -Math.sin(avatar.yaw);
         const fwdZ = -Math.cos(avatar.yaw);
-        outTarget.set(avatar.x + fwdX * 1.8, 3.8, avatar.z + fwdZ * 1.8);
+        outTarget.set(avatar.x + fwdX * 1.8, 3.8 + avatar.y * 0.65, avatar.z + fwdZ * 1.8);
         const elev = THREE.MathUtils.clamp(0.24 - avatar.pitch * 0.65, 0.06, 1.15);
         const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 7.2) : avatar.thirdDist;
         outPos.set(
@@ -4371,25 +5464,136 @@
           camera.fov = walkStyle === 'third' ? (aspect < 0.85 ? 64 : 56) : 65;
           camera.updateProjectionMatrix();
           if (walkStyle === 'third') {
-            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Drag</b> Orbit View · <b>Scroll / Pinch</b> Zoom · <b>C</b> 1st Person · <b>V</b> Exit';
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Open/Close · <b>C</b> Roof · <b>V</b> Exit';
           } else if (walkStyle === 'first') {
-            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Drag</b> Look · <b>Q / E</b> Strafe · <b>C</b> 3rd Person · <b>V</b> Exit';
+            hintBar.innerHTML = '<b>Arrows / WASD</b> Walk &amp; Turn · <b>Space</b> Jump · <b>S</b> Sit · <b>O</b> Open/Close · <b>C</b> Roof · <b>V</b> Exit';
           } else {
-            hintBar.innerHTML = '<b>WASD / Arrows</b> Free Fly · <b>Drag</b> Look · <b>Q / E</b> Height · <b>V</b> Orbit · <b>M</b> Move Furniture';
+            hintBar.innerHTML = '<b>WASD / Arrows</b> Free Fly · <b>Drag</b> Look · <b>Q / E</b> Height · <b>C</b> Roof · <b>V</b> Orbit · <b>M</b> Move Furniture';
           }
         } else if (mode === 'edit') {
           camera.fov = 40;
           camera.updateProjectionMatrix();
-          hintBar.innerHTML = '<b>Click &amp; Drag</b> Move Furniture (<b>Shift</b> 6" snap) · <b>R</b> Rotate · <b>Arrows</b> Nudge · <b>Drag Empty</b> Orbit';
+          hintBar.innerHTML = '<b>Click &amp; Drag</b> Move Furniture (<b>Shift</b> 6" snap) · <b>R</b> Rotate · <b>C</b> Roof · <b>Arrows</b> Nudge · <b>Drag Empty</b> Orbit';
         } else {
           camera.fov = 40;
           camera.updateProjectionMatrix();
-          hintBar.innerHTML = '<b>Left-drag</b> Orbit · <b>Right-drag / Shift+drag</b> Pan · <b>Click Item</b> Select · <b>V</b> Play · <b>M</b> Move · <b>P</b> Panel';
+          hintBar.innerHTML = '<b>Left-drag</b> Orbit · <b>Right-drag / Shift+drag</b> Pan · <b>Click Item</b> Select · <b>C</b> Roof · <b>V</b> Play · <b>M</b> Move · <b>P</b> Panel';
+        }
+      }
+
+      function findNearestSeat(maxDist = 4.2) {
+        let best = null;
+        let bestDist = maxDist;
+        const SEAT_RE = /Chair|Sofa|Loveseat|Stool|Bench|Ottoman|Bed/i;
+        furnitureMap.forEach((itemGrp) => {
+          if (!itemGrp.visible) return;
+          const nm = (itemGrp.userData && itemGrp.userData.name) || '';
+          if (!SEAT_RE.test(nm)) return;
+          const subBoxes = itemGrp.userData && itemGrp.userData.localSubBoxes;
+          const ox = itemGrp.position.x;
+          const oy = itemGrp.position.y;
+          const oz = itemGrp.position.z;
+          const ry = itemGrp.rotation.y;
+          const c = Math.cos(ry);
+          const s = Math.sin(ry);
+
+          // Find closest actual seat cushion sub-box (so L-sofas, wide couches & beds sit ON the real cushion, never in empty air)
+          let matchedSub = false;
+          if (subBoxes && subBoxes.length > 0) {
+            const rdx = avatar.x - ox;
+            const rdz = avatar.z - oz;
+            const lx = rdx * c - rdz * s;
+            const lz = rdx * s + rdz * c;
+            for (let i = 0; i < subBoxes.length; i++) {
+              const sb = subBoxes[i];
+              const w = sb.maxX - sb.minX;
+              const d = sb.maxZ - sb.minZ;
+              // Cushion sub-boxes sit between 0.85 and 2.35 ft high and are wide enough to sit on
+              if (sb.maxY < 0.85 || sb.maxY > 2.35 || w < 0.8 || d < 0.8) continue;
+              matchedSub = true;
+              const padX = Math.min(0.45, w * 0.35);
+              const padZ = Math.min(0.45, d * 0.35);
+              const clx = Math.max(sb.minX + padX, Math.min(lx, sb.maxX - padX));
+              const clz = Math.max(sb.minZ + padZ, Math.min(lz, sb.maxZ - padZ));
+              const wx = ox + clx * c + clz * s;
+              const wz = oz - clx * s + clz * c;
+              const dist = Math.hypot(wx - avatar.x, wz - avatar.z);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = { x: wx, z: wz, y: oy + sb.maxY, name: nm };
+              }
+            }
+          }
+
+          if (!matchedSub) {
+            const dx = ox - avatar.x;
+            const dz = oz - avatar.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < bestDist) {
+              bestDist = dist;
+              const seatY = /Stool/i.test(nm) ? 2.10 : (/Bed/i.test(nm) ? 1.80 : 1.50);
+              best = { x: ox, z: oz, y: oy + seatY, name: nm };
+            }
+          }
+        });
+        // Also allow sitting on the 3 bathroom toilets
+        [
+          { name: 'Powder Rm Toilet', x: 39.67, z: -12.24, y: 1.48 },
+          { name: 'Bath #1 Toilet',   x: 13.85, z: -24.22, y: 1.48 },
+          { name: 'Bath #2 Toilet',   x: 48.67, z: -18.92, y: 1.48 }
+        ].forEach((t) => {
+          const dist = Math.hypot(t.x - avatar.x, t.z - avatar.z);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = t;
+          }
+        });
+        return best;
+      }
+
+      function standUpFromSeat() {
+        if (!avatar.isSitting) return;
+        avatar.isSitting = false;
+        if (avatar.sitReturnPos) {
+          const pushed = pushCircleOutOfWallBoxes(avatar.sitReturnPos.x, avatar.sitReturnPos.z, AVATAR_RADIUS, 0);
+          avatar.x = pushed.x;
+          avatar.z = pushed.z;
+        }
+        avatar.y = getAvatarSupportY(avatar.x, avatar.z, 0);
+        avatar.vy = 0;
+        avatar.sitReturnPos = null;
+        avatar.sitSeatName = '';
+        showToast('Stood up');
+      }
+
+      function toggleSitInPlayMode() {
+        if (avatar.isSitting) {
+          standUpFromSeat();
+          return;
+        }
+        const seat = findNearestSeat(4.2);
+        avatar.sitReturnPos = { x: avatar.x, z: avatar.z };
+        avatar.isSitting = true;
+        avatar.vy = 0;
+        if (seat) {
+          avatar.x = seat.x;
+          avatar.z = seat.z;
+          avatar.y = seat.y;
+          avatar.sitSeatName = seat.name;
+          showToast(`Sitting on ${seat.name} — press S or Space to stand`);
+        } else {
+          avatar.y = Math.max(0, avatar.y);
+          avatar.sitSeatName = 'Floor';
+          showToast('Sitting — press S or Space to stand');
         }
       }
 
       function respawnAtEntrance() {
-        const pushed = pushCircleOutOfWallBoxes(PLAY_SPAWN.x, PLAY_SPAWN.z, AVATAR_RADIUS);
+        avatar.isSitting = false;
+        avatar.sitReturnPos = null;
+        avatar.y = 0;
+        avatar.vy = 0;
+        const pushed = pushCircleOutOfWallBoxes(PLAY_SPAWN.x, PLAY_SPAWN.z, AVATAR_RADIUS, 0);
         avatar.x = pushed.x;
         avatar.z = pushed.z;
         avatar.yaw = PLAY_SPAWN.yaw;
@@ -4452,7 +5656,9 @@
       function walkPreset(xIn, yIn, yaw, pitch = -0.08) {
         setMode('walk');
         walkStyle = 'first';
-        const pushed = pushCircleOutOfWallBoxes(xIn / 12, -yIn / 12, AVATAR_RADIUS);
+        avatar.y = 0;
+        avatar.vy = 0;
+        const pushed = pushCircleOutOfWallBoxes(xIn / 12, -yIn / 12, AVATAR_RADIUS, 0);
         avatar.x = pushed.x;
         avatar.z = pushed.z;
         avatar.yaw = yaw;
@@ -4517,21 +5723,131 @@
         VIEWS[key] = () => walkPreset(xIn, yIn, yaw, pitch);
       });
 
-      const tourCamPts = [];
-      const tourLookPts = [];
-      ROOM_VIEW_ORDER.forEach((key) => {
-        const [xIn, yIn, yaw, pitch] = ROOM_WAYPOINTS[key];
-        const px = xIn / 12;
-        const py = 5.45;
-        const pz = -yIn / 12;
-        const pos = new THREE.Vector3(px, py, pz);
-        const cosP = Math.cos(pitch);
-        const fwd = new THREE.Vector3(-Math.sin(yaw) * cosP, Math.sin(pitch), -Math.cos(yaw) * cosP);
-        tourCamPts.push(pos);
-        tourLookPts.push(pos.clone().addScaledVector(fwd, 14));
-      });
-      const tourCamCurve = new THREE.CatmullRomCurve3(tourCamPts, true, 'centripetal', 0.5);
-      const tourLookCurve = new THREE.CatmullRomCurve3(tourLookPts, true, 'centripetal', 0.5);
+      // Doorway-Navigating Interactive First-Person Guided Tour (never walks through walls!)
+      const TOUR_STEPS = [
+        // 1. Covered Porch -> Front Entry Door -> Foyer
+        { type: 'walk', x: 44.67, z: -2.4,  lx: 44.67, ly: 4.5, lz: -5.0,  room: 'porch' },
+        { type: 'walk', x: 44.67, z: -3.4,  lx: 44.67, ly: 3.4, lz: -5.0,  room: 'porch' },
+        { type: 'act',  action: 'Front Entry Door', method: 'open',  lx: 44.67, ly: 3.4, lz: -5.0,  hold: 0.75 },
+        { type: 'walk', x: 44.67, z: -7.8,  lx: 44.67, ly: 4.6, lz: -11.5, room: 'entry' },
+        { type: 'act',  action: 'Front Entry Door', method: 'close', lx: 44.67, ly: 3.4, lz: -5.0,  hold: 0.65 },
+
+        // 2. Powder Room (open door -> enter -> toilet lid open/close -> exit -> close door)
+        { type: 'walk', x: 43.2,  z: -11.3, lx: 41.31, ly: 3.4, lz: -11.3, room: 'entry' },
+        { type: 'act',  action: 'Powder Room Door', method: 'open',  lx: 41.31, ly: 3.4, lz: -11.3, hold: 0.75 },
+        { type: 'walk', x: 39.7,  z: -10.2, lx: 39.67, ly: 2.0, lz: -12.46, room: 'powder' },
+        { type: 'act',  action: 'Powder Rm Toilet', method: 'open',  lx: 39.67, ly: 1.8, lz: -12.46, hold: 0.80 },
+        { type: 'act',  action: 'Powder Rm Toilet', method: 'close', lx: 39.67, ly: 1.8, lz: -12.46, hold: 0.65 },
+        { type: 'walk', x: 43.4,  z: -11.3, lx: 41.31, ly: 3.4, lz: -11.3, room: 'entry' },
+        { type: 'act',  action: 'Powder Room Door', method: 'close', lx: 41.31, ly: 3.4, lz: -11.3, hold: 0.65 },
+
+        // 3. Hallway -> Office (open door -> enter -> explore -> exit -> close door)
+        { type: 'walk', x: 45.2,  z: -15.4, lx: 52.5,  ly: 4.5, lz: -15.4, room: 'hall' },
+        { type: 'walk', x: 52.5,  z: -15.4, lx: 52.5,  ly: 3.4, lz: -13.81, room: 'hall' },
+        { type: 'act',  action: 'Office Door',      method: 'open',  lx: 52.5,  ly: 3.4, lz: -13.81, hold: 0.75 },
+        { type: 'walk', x: 54.5,  z: -10.5, lx: 58.8,  ly: 3.5, lz: -9.75, room: 'office' },
+        { type: 'walk', x: 52.5,  z: -15.4, lx: 52.5,  ly: 3.4, lz: -13.81, room: 'hall' },
+        { type: 'act',  action: 'Office Door',      method: 'close', lx: 52.5,  ly: 3.4, lz: -13.81, hold: 0.65 },
+
+        // 4. Bath #2 (open door -> enter -> toilet lid open/close -> exit -> close door)
+        { type: 'walk', x: 52.4,  z: -19.8, lx: 50.56, ly: 3.4, lz: -19.83, room: 'hall' },
+        { type: 'act',  action: 'Bath #2 Door',     method: 'open',  lx: 50.56, ly: 3.4, lz: -19.83, hold: 0.75 },
+        { type: 'walk', x: 47.0,  z: -20.5, lx: 48.67, ly: 1.8, lz: -18.70, room: 'bath2' },
+        { type: 'act',  action: 'Bath #2 Toilet',   method: 'open',  lx: 48.67, ly: 1.8, lz: -18.70, hold: 0.75 },
+        { type: 'act',  action: 'Bath #2 Toilet',   method: 'close', lx: 48.67, ly: 1.8, lz: -18.70, hold: 0.60 },
+        { type: 'walk', x: 52.4,  z: -19.8, lx: 50.56, ly: 3.4, lz: -19.83, room: 'hall' },
+        { type: 'act',  action: 'Bath #2 Door',     method: 'close', lx: 50.56, ly: 3.4, lz: -19.83, hold: 0.65 },
+
+        // 5. Master W.I.C. (open door -> enter -> explore -> exit -> close door)
+        { type: 'walk', x: 52.4,  z: -21.2, lx: 54.44, ly: 3.4, lz: -21.17, room: 'hall' },
+        { type: 'act',  action: 'Master W.I.C. Door', method: 'open', lx: 54.44, ly: 3.4, lz: -21.17, hold: 0.75 },
+        { type: 'walk', x: 57.5,  z: -20.5, lx: 59.5,  ly: 4.5, lz: -19.5, room: 'wic' },
+        { type: 'walk', x: 52.4,  z: -21.2, lx: 54.44, ly: 3.4, lz: -21.17, room: 'hall' },
+        { type: 'act',  action: 'Master W.I.C. Door', method: 'close',lx: 54.44, ly: 3.4, lz: -21.17, hold: 0.65 },
+
+        // 6. Master Suite (open door -> enter -> explore -> exit -> close door)
+        { type: 'walk', x: 52.5,  z: -23.6, lx: 52.5,  ly: 3.4, lz: -25.50, room: 'hall' },
+        { type: 'act',  action: 'Master Suite Door', method: 'open',  lx: 52.5,  ly: 3.4, lz: -25.50, hold: 0.75 },
+        { type: 'walk', x: 53.0,  z: -30.5, lx: 56.5,  ly: 3.8, lz: -32.0, room: 'master' },
+        { type: 'walk', x: 52.5,  z: -23.6, lx: 52.5,  ly: 3.4, lz: -25.50, room: 'hall' },
+        { type: 'act',  action: 'Master Suite Door', method: 'close', lx: 52.5,  ly: 3.4, lz: -25.50, hold: 0.65 },
+
+        // 7. Hall -> Dining -> Living Room
+        { type: 'walk', x: 52.4,  z: -15.6, lx: 44.0,  ly: 4.6, lz: -15.6, room: 'hall' },
+        { type: 'walk', x: 44.0,  z: -15.6, lx: 34.0,  ly: 4.6, lz: -15.6, room: 'hall' },
+        { type: 'walk', x: 35.8,  z: -15.6, lx: 30.5,  ly: 4.2, lz: -20.5, room: 'dining' },
+        { type: 'walk', x: 30.0,  z: -19.5, lx: 30.5,  ly: 3.5, lz: -21.5, room: 'dining' },
+        { type: 'walk', x: 24.5,  z: -14.0, lx: 24.5,  ly: 4.5, lz: -8.0,  room: 'living' },
+        { type: 'walk', x: 24.5,  z: -8.5,  lx: 32.5,  ly: 4.2, lz: -11.5, room: 'living' },
+
+        // 8. Kitchen (Fridge, Freezer, Stove Burners, Oven) & Pantry Door
+        { type: 'walk', x: 24.5,  z: -14.0, lx: 28.0,  ly: 4.5, lz: -28.0, room: 'dining' },
+        { type: 'walk', x: 28.0,  z: -32.2, lx: 28.0,  ly: 4.2, lz: -34.73, room: 'kitchen' },
+        { type: 'act',  action: 'Fridge',           method: 'open',  lx: 28.0,  ly: 4.2, lz: -34.73, hold: 0.90 },
+        { type: 'act',  action: 'Fridge',           method: 'close', lx: 28.0,  ly: 4.2, lz: -34.73, hold: 0.65 },
+        { type: 'act',  action: 'Freezer',          method: 'open',  lx: 28.0,  ly: 1.5, lz: -34.73, hold: 0.80 },
+        { type: 'act',  action: 'Freezer',          method: 'close', lx: 28.0,  ly: 1.5, lz: -34.73, hold: 0.60 },
+        { type: 'walk', x: 35.8,  z: -31.0, lx: 38.96, ly: 3.1, lz: -30.75, room: 'kitchen' },
+        { type: 'act',  action: 'Stove',            method: 'on',    lx: 38.96, ly: 3.1, lz: -30.75, hold: 0.80 },
+        { type: 'act',  action: 'Stove',            method: 'off',   lx: 38.96, ly: 3.1, lz: -30.75, hold: 0.50 },
+        { type: 'act',  action: 'Oven',             method: 'open',  lx: 38.5,  ly: 1.8, lz: -30.75, hold: 0.80 },
+        { type: 'act',  action: 'Oven',             method: 'close', lx: 38.5,  ly: 1.8, lz: -30.75, hold: 0.60 },
+
+        // Pantry Door -> Enter Stocked Pantry -> Exit -> Close Door
+        { type: 'walk', x: 38.2,  z: -27.0, lx: 40.19, ly: 3.4, lz: -27.0, room: 'kitchen' },
+        { type: 'act',  action: 'Pantry Door',      method: 'open',  lx: 40.19, ly: 3.4, lz: -27.0, hold: 0.75 },
+        { type: 'walk', x: 42.4,  z: -27.4, lx: 42.4,  ly: 4.0, lz: -33.0, room: 'pantry' },
+        { type: 'walk', x: 42.4,  z: -32.2, lx: 44.5,  ly: 3.8, lz: -33.0, room: 'pantry' },
+        { type: 'walk', x: 42.4,  z: -27.4, lx: 38.2,  ly: 4.0, lz: -27.0, room: 'pantry' },
+        { type: 'walk', x: 38.2,  z: -27.0, lx: 40.19, ly: 3.4, lz: -27.0, room: 'kitchen' },
+        { type: 'act',  action: 'Pantry Door',      method: 'close', lx: 40.19, ly: 3.4, lz: -27.0, hold: 0.65 },
+
+        // 9. 4-Season Room Sliding Door & Rear Deck Sliding Door
+        { type: 'walk', x: 21.0,  z: -31.5, lx: 18.92, ly: 3.6, lz: -31.5, room: 'kitchen' },
+        { type: 'act',  action: '4-Season Sliding Door', method: 'open',  lx: 18.92, ly: 3.6, lz: -31.5, hold: 0.75 },
+        { type: 'walk', x: 15.0,  z: -31.5, lx: 12.5,  ly: 3.8, lz: -32.5, room: 'fourSeason' },
+        { type: 'walk', x: 21.0,  z: -31.5, lx: 18.92, ly: 3.6, lz: -31.5, room: 'kitchen' },
+        { type: 'act',  action: '4-Season Sliding Door', method: 'close', lx: 18.92, ly: 3.6, lz: -31.5, hold: 0.65 },
+
+        { type: 'walk', x: 23.2,  z: -35.4, lx: 23.25, ly: 3.6, lz: -37.5, room: 'kitchen' },
+        { type: 'act',  action: 'Rear Deck Sliding Door', method: 'open',  lx: 23.25, ly: 3.6, lz: -37.5, hold: 0.75 },
+        { type: 'walk', x: 23.5,  z: -39.2, lx: 26.5,  ly: 3.4, lz: -40.8, room: 'rearDeck' },
+        { type: 'walk', x: 23.2,  z: -35.4, lx: 23.25, ly: 3.6, lz: -37.5, room: 'kitchen' },
+        { type: 'act',  action: 'Rear Deck Sliding Door', method: 'close', lx: 23.25, ly: 3.6, lz: -37.5, hold: 0.65 },
+
+        // 10. Bath #1, Bedroom #2 & Bedroom #1 (complete 17-room house tour!)
+        { type: 'walk', x: 24.5,  z: -20.0, lx: 18.0,  ly: 4.5, lz: -15.6, room: 'dining' },
+        { type: 'walk', x: 18.0,  z: -15.6, lx: 14.4,  ly: 4.2, lz: -15.6, room: 'dining' },
+        { type: 'walk', x: 14.4,  z: -15.6, lx: 14.42, ly: 3.4, lz: -17.27, room: 'dining' },
+        { type: 'act',  action: 'Bath #1 Door', method: 'open',  lx: 14.42, ly: 3.4, lz: -17.27, hold: 0.75 },
+        { type: 'walk', x: 15.0,  z: -21.2, lx: 13.65, ly: 1.8, lz: -24.22, room: 'bath1' },
+        { type: 'act',  action: 'Bath #1 Toilet', method: 'open',  lx: 13.65, ly: 1.8, lz: -24.22, hold: 0.75 },
+        { type: 'act',  action: 'Bath #1 Toilet', method: 'close', lx: 13.65, ly: 1.8, lz: -24.22, hold: 0.60 },
+        { type: 'walk', x: 14.4,  z: -15.6, lx: 14.42, ly: 3.4, lz: -17.27, room: 'dining' },
+        { type: 'act',  action: 'Bath #1 Door', method: 'close', lx: 14.42, ly: 3.4, lz: -17.27, hold: 0.65 },
+
+        // Bedroom #2 (via Bedroom #1 Door at 11.91, -13.81)
+        { type: 'walk', x: 11.9,  z: -15.6, lx: 11.91, ly: 3.4, lz: -13.81, room: 'bed1' },
+        { type: 'act',  action: 'Bedroom #1 Door', method: 'open',  lx: 11.91, ly: 3.4, lz: -13.81, hold: 0.75 },
+        { type: 'walk', x: 11.2,  z: -10.0, lx: 4.5,   ly: 3.8, lz: -7.2,   room: 'bed2' },
+        { type: 'walk', x: 9.2,   z: -7.4,  lx: 3.8,   ly: 3.5, lz: -7.2,   room: 'bed2' },
+        { type: 'walk', x: 11.2,  z: -10.0, lx: 11.91, ly: 3.4, lz: -13.81, room: 'bed2' },
+        { type: 'walk', x: 11.9,  z: -15.6, lx: 11.91, ly: 3.4, lz: -13.81, room: 'bed1' },
+        { type: 'act',  action: 'Bedroom #1 Door', method: 'close', lx: 11.91, ly: 3.4, lz: -13.81, hold: 0.65 },
+
+        // Bedroom #1 exploration
+        { type: 'walk', x: 7.0,   z: -15.6, lx: 5.5,   ly: 3.5, lz: -21.5,  room: 'bed1' },
+        { type: 'walk', x: 5.5,   z: -17.6, lx: 6.8,   ly: 3.4, lz: -21.8,  room: 'bed1' },
+        { type: 'walk', x: 7.0,   z: -15.6, lx: 18.0,  ly: 4.5, lz: -15.6,  room: 'bed1' },
+
+        // 11. Return to Hall/Foyer to finish tour cleanly
+        { type: 'walk', x: 35.8,  z: -15.6, lx: 44.67, ly: 4.5, lz: -15.4, room: 'hall' },
+        { type: 'walk', x: 44.67, z: -15.4, lx: 44.67, ly: 4.5, lz: -7.5,  room: 'hall' },
+        { type: 'walk', x: 44.67, z: -7.8,  lx: 44.67, ly: 3.5, lz: -5.0,  room: 'entry' }
+      ];
+
+      const tourCamPts = TOUR_STEPS.filter((s) => s.type === 'walk').map((s) => new THREE.Vector3(s.x, 5.33, s.z));
+      const tourCamCurve = new THREE.CatmullRomCurve3(tourCamPts, true, 'centripetal', 0.3);
       const tourCurPos = new THREE.Vector3();
       const tourCurLook = new THREE.Vector3();
       const tourGoalPos = new THREE.Vector3();
@@ -4540,7 +5856,10 @@
       let tourActive = false;
       let tourSpeed = 1.0;
       let tourT = 0;
-      const TOUR_LOOP_SEC = 54;
+      let tourStepIdx = 0;
+      let tourStepTimer = 0;
+      let tourActFired = false;
+      const TOUR_LOOP_SEC = 70;
       const tourBtnEl = document.getElementById('btn-room-tour');
       const playTourBtnEl = document.getElementById('play-tour-toggle');
       const playTourSpeedWrap = document.getElementById('play-tour-speed-wrap');
@@ -4551,6 +5870,9 @@
       const tourMinimapEl = document.getElementById('tour-minimap');
       const tourMinimapCanvas = document.getElementById('tour-minimap-canvas');
       const tourMinimapCtx = tourMinimapCanvas.getContext('2d');
+      const tourProgressWrapEl = document.getElementById('tour-progress-wrap');
+      const tourProgressPctEl = document.getElementById('tour-progress-pct');
+      const tourProgressFillEl = document.getElementById('tour-progress-fill');
 
       const minimapBounds = (() => {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -4585,22 +5907,7 @@
         bg.height = tourMinimapCanvas.height;
         const bctx = bg.getContext('2d');
 
-        // Subtle spline path
-        const pts = tourCamCurve.getPoints(120);
-        bctx.beginPath();
-        pts.forEach((p, idx) => {
-          const [px, py] = worldToMinimap(p.x, p.z);
-          if (idx === 0) bctx.moveTo(px, py);
-          else bctx.lineTo(px, py);
-        });
-        bctx.closePath();
-        bctx.strokeStyle = 'rgba(91, 164, 245, 0.28)';
-        bctx.lineWidth = 2.5;
-        bctx.setLineDash([5, 5]);
-        bctx.stroke();
-        bctx.setLineDash([]);
-
-        // Floor-plan walls
+        // Floor-plan walls (clean base; Google Maps route drawn dynamically during Tour)
         bctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
         for (let i = 0; i < WALL_BOXES.length; i++) {
           const [x0, x1, z0, z1] = WALL_BOXES[i];
@@ -4622,6 +5929,68 @@
         tourMinimapCtx.drawImage(minimapBgCanvas, 0, 0);
 
         const [mx, my] = worldToMinimap(avatar.x, avatar.z);
+
+        // Google Maps-style route overlay during Tour: gray completed path + blue upcoming route + destination pin
+        if (tourActive && TOUR_STEPS.length > 0) {
+          const completedPts = [];
+          const upcomingPts = [[mx, my]];
+          for (let i = 0; i < TOUR_STEPS.length; i++) {
+            const st = TOUR_STEPS[i];
+            if (st.type !== 'walk') continue;
+            const pt = worldToMinimap(st.x, st.z);
+            if (i < tourStepIdx) completedPts.push(pt);
+            else upcomingPts.push(pt);
+          }
+          completedPts.push([mx, my]);
+
+          tourMinimapCtx.save();
+          tourMinimapCtx.lineCap = 'round';
+          tourMinimapCtx.lineJoin = 'round';
+
+          // 1. Completed path (muted Google Maps slate gray)
+          if (completedPts.length >= 2) {
+            tourMinimapCtx.beginPath();
+            completedPts.forEach(([px, py], idx) => {
+              if (idx === 0) tourMinimapCtx.moveTo(px, py);
+              else tourMinimapCtx.lineTo(px, py);
+            });
+            tourMinimapCtx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+            tourMinimapCtx.lineWidth = 5.5;
+            tourMinimapCtx.stroke();
+          }
+
+          // 2. Remaining route ahead (Google Maps bright blue with dark blue casing)
+          if (upcomingPts.length >= 2) {
+            tourMinimapCtx.beginPath();
+            upcomingPts.forEach(([px, py], idx) => {
+              if (idx === 0) tourMinimapCtx.moveTo(px, py);
+              else tourMinimapCtx.lineTo(px, py);
+            });
+            tourMinimapCtx.strokeStyle = '#1d4ed8';
+            tourMinimapCtx.lineWidth = 8.0;
+            tourMinimapCtx.stroke();
+            tourMinimapCtx.strokeStyle = '#4f9cf9';
+            tourMinimapCtx.lineWidth = 4.6;
+            tourMinimapCtx.stroke();
+
+            // Destination pin at final tour waypoint
+            const [ex, ey] = upcomingPts[upcomingPts.length - 1];
+            tourMinimapCtx.beginPath();
+            tourMinimapCtx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+            tourMinimapCtx.fillStyle = '#ef4444';
+            tourMinimapCtx.fill();
+            tourMinimapCtx.lineWidth = 2;
+            tourMinimapCtx.strokeStyle = '#ffffff';
+            tourMinimapCtx.stroke();
+          }
+          tourMinimapCtx.restore();
+
+          // Update Tour completion percentage bar
+          const pct = Math.min(100, Math.max(0, Math.round((tourStepIdx / Math.max(1, TOUR_STEPS.length - 1)) * 100)));
+          if (tourProgressPctEl) tourProgressPctEl.textContent = `${pct}%`;
+          if (tourProgressFillEl) tourProgressFillEl.style.width = `${pct}%`;
+        }
+
         // Forward direction in world (fx, fz) = (-sin(yaw), -cos(yaw)); +Z maps to +Y on minimap
         const angle = Math.atan2(-Math.cos(avatar.yaw), -Math.sin(avatar.yaw));
         const fovHalf = 0.44;
@@ -4663,8 +6032,9 @@
         tourBtnEl.classList.toggle('danger', tourActive);
         playTourBtnEl.classList.toggle('active', tourActive);
         playTourSpeedWrap.classList.toggle('visible', tourActive);
-        tourMinimapEl.classList.toggle('visible', tourActive);
-        if (tourActive) drawTourMinimap();
+        tourMinimapEl.classList.toggle('visible', mode === 'walk');
+        if (tourProgressWrapEl) tourProgressWrapEl.classList.toggle('visible', tourActive);
+        if (mode === 'walk') drawTourMinimap();
       }
 
       function stopRoomTour() {
@@ -4674,17 +6044,29 @@
       }
 
       function startRoomTour() {
-        const curIdx = ROOM_VIEW_ORDER.indexOf(roomSelectEl.value);
-        tourT = curIdx >= 0 ? curIdx / ROOM_VIEW_ORDER.length : 0;
+        tourStepIdx = 0;
+        tourStepTimer = 0;
+        tourActFired = false;
         tourActive = true;
-        tourCamCurve.getPointAt(tourT, tourCurPos);
-        tourLookCurve.getPointAt(tourT, tourCurLook);
-        const startKey = ROOM_VIEW_ORDER[curIdx >= 0 ? curIdx : 0];
-        const [xIn, yIn, yaw, pitch] = ROOM_WAYPOINTS[startKey];
-        walkPreset(xIn, yIn, yaw, pitch);
-        roomSelectEl.value = startKey;
+        setMode('walk');
+        walkStyle = 'first';
+        const first = TOUR_STEPS[0];
+        avatar.x = first.x;
+        avatar.y = 0;
+        avatar.vy = 0;
+        avatar.z = first.z;
+        tourCurPos.set(first.x, 5.33, first.z);
+        tourCurLook.set(first.lx, first.ly, first.lz);
+        avatar.yaw = Math.atan2(-(first.lx - first.x), -(first.lz - first.z));
+        avatar.pitch = -0.06;
+        walk.pos.copy(tourCurPos);
+        walk.yaw = avatar.yaw;
+        walk.pitch = avatar.pitch;
+        syncPlayCameraProfile();
+        updatePlayHUD();
+        updateRoomBadge();
         syncTourUI();
-        showToast('Room Tour started — adjust speed anytime');
+        showToast('Interactive 1st-Person Tour started — doors, lights & fixtures!');
       }
 
       tourBtnEl.onclick = () => (tourActive ? stopRoomTour() : startRoomTour());
@@ -5001,7 +6383,7 @@
         if (mode === 'edit') {
           const hover = raycastFurniture(e.clientX, e.clientY);
           renderer.domElement.style.cursor = hover ? 'grab' : 'default';
-        } else if (mode === 'orbit' && interactiveHitMeshes.length) {
+        } else if ((mode === 'orbit' || mode === 'walk') && interactiveHitMeshes.length) {
           const rect = renderer.domElement.getBoundingClientRect();
           pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
           pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -5310,13 +6692,19 @@
           else enterPlayMode('third', true);
           return;
         }
-        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'c' && mode === 'walk') {
-          setWalkStyle(walkStyle === 'third' ? 'first' : 'third');
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'c') {
+          e.preventDefault();
+          setRoofVisible(!roofGroup.visible);
           return;
         }
         if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'x' && mode === 'walk') {
           cutawayWalls = !cutawayWalls;
           updatePlayHUD();
+          return;
+        }
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 'o' && mode === 'walk') {
+          e.preventDefault();
+          toggleOpenableInFrontOfAvatar();
           return;
         }
         if (k === 'm') {
@@ -5325,6 +6713,27 @@
         }
         if (k === 'escape') {
           selectFurniture(null);
+          return;
+        }
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && k === 's' && mode === 'walk' && (walkStyle === 'third' || walkStyle === 'first') && !e.repeat) {
+          e.preventDefault();
+          if (tourActive) stopRoomTour();
+          toggleSitInPlayMode();
+          return;
+        }
+        if (mode === 'walk' && (e.code === 'Space' || e.key === ' ')) {
+          e.preventDefault();
+          if (tourActive) stopRoomTour();
+          if (avatar.isSitting) {
+            standUpFromSeat();
+            return;
+          }
+          if (walkStyle === 'third' || walkStyle === 'first') {
+            const groundY = getAvatarSupportY(avatar.x, avatar.z, avatar.y);
+            if (avatar.y <= groundY + 0.08 && avatar.vy <= 0) {
+              avatar.vy = 13.8;
+            }
+          }
           return;
         }
         if (mode === 'walk' && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
@@ -6204,6 +7613,9 @@
         setShowDimensions(e.target.checked);
         autosaveLayout();
       };
+      document.getElementById('opt-roof').onchange = (e) => {
+        setRoofVisible(e.target.checked);
+      };
       document.getElementById('opt-edges').onchange = (e) => {
         showEdges = e.target.checked;
         allEdgeLines.forEach((l) => { l.visible = showEdges; });
@@ -6548,48 +7960,90 @@
             if (userInput) {
               stopRoomTour();
             } else {
-              tourT = (tourT + (dt * tourSpeed) / TOUR_LOOP_SEC) % 1;
-              tourCamCurve.getPointAt(tourT, tourGoalPos);
-              tourLookCurve.getPointAt(tourT, tourGoalLook);
+              const step = TOUR_STEPS[tourStepIdx];
+              let moveNorm = 0;
+              tourGoalLook.set(step.lx, step.ly, step.lz);
 
-              const posDamp = 1 - Math.exp(-9 * dt);
-              const lookDamp = 1 - Math.exp(-6.5 * dt);
-              tourCurPos.lerp(tourGoalPos, posDamp);
-              tourCurLook.lerp(tourGoalLook, lookDamp);
+              // Smooth, natural angular turn speed matched to walking pace
+              const targetYaw = Math.atan2(-(tourGoalLook.x - avatar.x), -(tourGoalLook.z - avatar.z));
+              const lookDistH = Math.max(0.25, Math.hypot(tourGoalLook.x - avatar.x, tourGoalLook.z - avatar.z));
+              const targetPitch = THREE.MathUtils.clamp(Math.atan2(tourGoalLook.y - 5.33, lookDistH), -0.85, 0.85);
+              const dYaw = Math.atan2(Math.sin(targetYaw - avatar.yaw), Math.cos(targetYaw - avatar.yaw));
+              const dPitch = targetPitch - avatar.pitch;
+              const maxYawStep = 1.95 * tourSpeed * dt;
+              const maxPitchStep = 1.35 * tourSpeed * dt;
+              avatar.yaw += THREE.MathUtils.clamp(dYaw * Math.min(1, 3.2 * tourSpeed * dt), -maxYawStep, maxYawStep);
+              avatar.pitch += THREE.MathUtils.clamp(dPitch * Math.min(1, 3.0 * tourSpeed * dt), -maxPitchStep, maxPitchStep);
 
-              avatar.x = tourCurPos.x;
-              avatar.z = tourCurPos.z;
-              avatar.yaw = Math.atan2(-(tourCurLook.x - tourCurPos.x), -(tourCurLook.z - tourCurPos.z));
-              const lookHoriz = Math.hypot(tourCurLook.x - tourCurPos.x, tourCurLook.z - tourCurPos.z);
-              avatar.pitch = THREE.MathUtils.clamp(Math.atan2(tourCurLook.y - tourCurPos.y, Math.max(0.1, lookHoriz)), -1.1, 1.1);
+              if (step.type === 'walk') {
+                const dx = step.x - avatar.x;
+                const dz = step.z - avatar.z;
+                const dist = Math.hypot(dx, dz);
+                const walkSpd = 5.4 * tourSpeed;
+                if (dist > 0.14) {
+                  const mv = Math.min(dist, walkSpd * dt);
+                  avatar.x += (dx / dist) * mv;
+                  avatar.z += (dz / dist) * mv;
+                  moveNorm = 0.85;
+                } else {
+                  avatar.x = step.x;
+                  avatar.z = step.z;
+                  tourStepIdx = (tourStepIdx + 1) % TOUR_STEPS.length;
+                  tourStepTimer = 0;
+                  tourActFired = false;
+                }
+                if (step.room) roomSelectEl.value = step.room;
+              } else if (step.type === 'act') {
+                // Wait until head has turned smoothly toward the door/object before reaching out
+                if (Math.abs(dYaw) < 0.20 || tourActFired) {
+                  tourStepTimer += dt * tourSpeed;
+                  if (!tourActFired && tourStepTimer >= 0.18) {
+                    tourActFired = true;
+                    const actObj = tourActions.get(step.action);
+                    const fn = actObj && (actObj[step.method] || actObj.toggle);
+                    if (fn) {
+                      const ia = avatar.interactAnim;
+                      ia.active = true;
+                      ia.t = 0;
+                      ia.duration = 0.56 / Math.max(0.6, Math.min(1.6, tourSpeed));
+                      ia.triggered = false;
+                      ia.pendingFn = fn;
+                      ia.targetY = step.ly || 3.2;
+                    }
+                  }
+                  if (tourStepTimer >= (step.hold || 0.7) + 0.50) {
+                    tourStepIdx = (tourStepIdx + 1) % TOUR_STEPS.length;
+                    tourStepTimer = 0;
+                    tourActFired = false;
+                  }
+                }
+              }
 
+              tourCurPos.set(avatar.x, 5.33, avatar.z);
               walk.pos.copy(tourCurPos);
               walk.yaw = avatar.yaw;
               walk.pitch = avatar.pitch;
-              const approxIdx = Math.floor(tourT * ROOM_VIEW_ORDER.length) % ROOM_VIEW_ORDER.length;
-              roomSelectEl.value = ROOM_VIEW_ORDER[approxIdx];
               updateRoomBadge();
-              updateAvatarMesh(dt, 0.85);
+              updateAvatarMesh(dt, moveNorm);
               drawTourMinimap();
 
               if (walkStyle === 'third') {
                 computeThirdPersonCam(desiredCamTarget, desiredCamPos);
-                const camDamp = 1 - Math.exp(-10 * dt);
+                const camDamp = 1 - Math.exp(-8 * dt);
                 avatar.camPos.lerp(desiredCamPos, camDamp);
                 avatar.camTarget.lerp(desiredCamTarget, camDamp);
                 camera.position.copy(avatar.camPos);
                 camera.lookAt(avatar.camTarget);
                 updateAutoXray();
               } else {
-                camera.position.copy(tourCurPos);
-                camera.lookAt(tourCurLook);
+                applyFirstPersonLook(tourCurPos, -Math.sin(avatar.yaw), -Math.cos(avatar.yaw), avatar.pitch);
               }
             }
           }
           if (!tourActive && (walkStyle === 'third' || walkStyle === 'first')) {
             const keys = walk.keys;
             const fwd = THREE.MathUtils.clamp(
-              ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['s'] || keys['arrowdown']) ? 1 : 0) + (-joyState.y),
+              ((keys['w'] || keys['arrowup']) ? 1 : 0) - ((keys['arrowdown']) ? 1 : 0) + (-joyState.y),
               -1, 1
             );
             const turn = THREE.MathUtils.clamp(
@@ -6598,34 +8052,69 @@
             );
             const strafe = (keys['e'] ? 1 : 0) - (keys['q'] ? 1 : 0);
 
-            avatar.yaw += turn * 2.2 * dt;
-
-            const fwdX = -Math.sin(avatar.yaw);
-            const fwdZ = -Math.cos(avatar.yaw);
-            const rightX = Math.cos(avatar.yaw);
-            const rightZ = -Math.sin(avatar.yaw);
-
-            const baseSpeed = keys['shift'] ? 11.5 : 7.0;
-            const fwdSpeed = fwd < 0 ? baseSpeed * 0.75 : baseSpeed;
-            const moveDx = (fwdX * fwd * fwdSpeed + rightX * strafe * baseSpeed * 0.85) * dt;
-            const moveDz = (fwdZ * fwd * fwdSpeed + rightZ * strafe * baseSpeed * 0.85) * dt;
-
-            let actualMoveSpeed = 0;
-            if (Math.abs(moveDx) > 1e-6 || Math.abs(moveDz) > 1e-6) {
-              const prevX = avatar.x;
-              const prevZ = avatar.z;
-              const res = resolveAvatarMove(prevX, prevZ, prevX + moveDx, prevZ + moveDz, AVATAR_RADIUS);
-              avatar.x = res.x;
-              avatar.z = res.z;
-              const actualDist = Math.hypot(avatar.x - prevX, avatar.z - prevZ);
-              actualMoveSpeed = dt > 1e-5 ? Math.min(1.5, actualDist / (7.0 * dt)) : 0;
+            if (avatar.isSitting && (Math.abs(fwd) > 0.1 || Math.abs(strafe) > 0.1)) {
+              standUpFromSeat();
             }
 
-            walk.pos.set(avatar.x, 5.33, avatar.z);
+            avatar.yaw += turn * 2.2 * dt;
+
+            let actualMoveSpeed = 0;
+            if (!avatar.isSitting) {
+              const fwdX = -Math.sin(avatar.yaw);
+              const fwdZ = -Math.cos(avatar.yaw);
+              const rightX = Math.cos(avatar.yaw);
+              const rightZ = -Math.sin(avatar.yaw);
+
+              const baseSpeed = keys['shift'] ? 11.5 : 7.0;
+              const fwdSpeed = fwd < 0 ? baseSpeed * 0.75 : baseSpeed;
+              const moveDx = (fwdX * fwd * fwdSpeed + rightX * strafe * baseSpeed * 0.85) * dt;
+              const moveDz = (fwdZ * fwd * fwdSpeed + rightZ * strafe * baseSpeed * 0.85) * dt;
+
+              if (Math.abs(moveDx) > 1e-6 || Math.abs(moveDz) > 1e-6) {
+                const prevX = avatar.x;
+                const prevZ = avatar.z;
+                const res = resolveAvatarMove(prevX, prevZ, prevX + moveDx, prevZ + moveDz, AVATAR_RADIUS);
+                avatar.x = res.x;
+                avatar.z = res.z;
+                const actualDist = Math.hypot(avatar.x - prevX, avatar.z - prevZ);
+                actualMoveSpeed = dt > 1e-5 ? Math.min(1.5, actualDist / (7.0 * dt)) : 0;
+              } else {
+                // Even while standing still, resolve live swinging doors so an opening door physically pushes the avatar
+                const pushed = pushCircleOutOfWallBoxes(avatar.x, avatar.z, AVATAR_RADIUS, avatar.y);
+                avatar.x = pushed.x;
+                avatar.z = pushed.z;
+              }
+
+              const curGroundY = getAvatarSupportY(avatar.x, avatar.z, avatar.y);
+              if (avatar.y > curGroundY || avatar.vy > 0) {
+                const prevY = avatar.y;
+                avatar.y += avatar.vy * dt;
+                avatar.vy -= 32.2 * dt;
+                if (avatar.vy > 0) {
+                  const maxY = getAvatarCeilingY(avatar.x, avatar.z, prevY);
+                  if (avatar.y > maxY) {
+                    avatar.y = maxY;
+                    avatar.vy = 0;
+                  }
+                }
+                const landY = getAvatarSupportY(avatar.x, avatar.z, Math.max(prevY, avatar.y));
+                if (avatar.y <= landY) {
+                  avatar.y = landY;
+                  avatar.vy = 0;
+                }
+              } else {
+                avatar.y = curGroundY;
+                avatar.vy = 0;
+              }
+            }
+
+            const eyeH = avatar.isSitting ? 3.55 : 5.33;
+            walk.pos.set(avatar.x, eyeH + (avatar.isSitting ? Math.max(0, avatar.y - 1.35) : avatar.y), avatar.z);
             walk.yaw = avatar.yaw;
             walk.pitch = avatar.pitch;
             updateRoomBadge();
             updateAvatarMesh(dt, actualMoveSpeed);
+            drawTourMinimap();
 
             if (walkStyle === 'third') {
               computeThirdPersonCam(desiredCamTarget, desiredCamPos);
