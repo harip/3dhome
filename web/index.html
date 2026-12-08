@@ -1472,10 +1472,11 @@
       </label>
       <div class="slider-wrap" style="margin-top:8px;">
         <div class="slider-header"><span>Time</span><span id="sun-label">10:08 AM</span></div>
-        <input type="range" id="sun-slider" min="-90" max="269" value="62" />
-        <div style="display:flex;justify-content:flex-end;margin-top:4px;">
-          <button type="button" class="act-btn" id="btn-set-now-time" style="padding:3px 8px;font-size:10.5px;">Set to Current Time</button>
-        </div>
+        <input type="range" id="sun-slider" min="-90" max="269" value="62" style="transition:opacity 0.15s ease,filter 0.15s ease;" />
+        <label style="display:flex;align-items:center;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--muted);cursor:pointer;">
+          <span>Current Time (Live)</span>
+          <input type="checkbox" id="chk-live-time" checked />
+        </label>
       </div>
       <div class="slider-wrap" style="margin-top:10px;">
         <div class="slider-header">
@@ -1548,6 +1549,18 @@
     <div class="joy-hint">Walk &amp; Turn</div>
   </div>
 
+  <div class="custom-modal-backdrop" id="play-revert-modal" role="dialog" aria-modal="true" aria-label="Revert Play Mode Changes">
+    <div class="custom-modal-card" style="width:min(310px,calc(100vw - 28px));">
+      <div style="font-size:14.5px;font-weight:700;">Revert changes?</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+        Reset any cars or items moved during Play Mode back to where they were before you entered Play Mode?
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button type="button" class="act-btn" id="btn-revert-no" style="padding:6px 14px;font-size:11.5px;">No</button>
+        <button type="button" class="act-btn primary" id="btn-revert-yes" style="padding:6px 16px;font-size:11.5px;">Yes</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
 
   <script src="./three.min.js"></script>
@@ -2427,21 +2440,53 @@
         return false;
       }
 
-      const SEASON_PARTICLE_COUNT = 420;
+      // Volumetric 3D Sky Clouds (kept outside layerGroups so STL export is unaffected)
+      const skyCloudsGroup = new THREE.Group();
+      skyCloudsGroup.name = 'Sky_Clouds';
+      scene.add(skyCloudsGroup);
+      const skyCloudMat = new THREE.MeshLambertMaterial({ color: 0xf4f7fb, transparent: true, opacity: 0.84 });
+      const skyCloudPuffs = [];
+      (() => {
+        const puffGeo = new THREE.SphereGeometry(1, 10, 8);
+        for (let c = 0; c < 34; c++) {
+          const cg = new THREE.Group();
+          const cx = -320 + ((c * 137) % 700);
+          const cz = -340 + ((c * 193) % 680);
+          const cy = 58 + (c % 5) * 4.5;
+          cg.position.set(cx, cy, cz);
+          const nPuffs = 4 + (c % 3);
+          for (let p = 0; p < nPuffs; p++) {
+            const m = new THREE.Mesh(puffGeo, skyCloudMat);
+            const r = 10 + ((c + p) % 4) * 4.5;
+            m.scale.set(r * 1.45, r * 0.42, r * 1.15);
+            m.position.set((p - (nPuffs - 1) * 0.5) * 14, (p % 2) * 2.4, ((p * 7) % 3 - 1) * 6);
+            cg.add(m);
+          }
+          skyCloudsGroup.add(cg);
+          skyCloudPuffs.push({ g: cg, speed: 0.7 + (c % 4) * 0.25 });
+        }
+      })();
+      animatedFixtures.push({
+        update(dt) {
+          for (let i = 0; i < skyCloudPuffs.length; i++) {
+            const c = skyCloudPuffs[i];
+            c.g.position.x += c.speed * dt;
+            if (c.g.position.x > 420) c.g.position.x = -380;
+          }
+        }
+      });
+
+      const SEASON_PARTICLE_COUNT = 1200;
+      const PARTICLE_SPAN = 340;
+      const CLOUD_SPAWN_Y = 60.0;
       const seasonPartPos = new Float32Array(SEASON_PARTICLE_COUNT * 3);
       const seasonPartDrift = new Float32Array(SEASON_PARTICLE_COUNT);
       for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
-        let px = -14 + Math.random() * 94;
-        let pz = -52 + Math.random() * 68;
-        let tries = 0;
-        while (isInsideHouseFootprint(px, pz) && tries < 12) {
-          px = -14 + Math.random() * 94;
-          pz = -52 + Math.random() * 68;
-          tries++;
-        }
+        const px = CENTER.x + (Math.random() - 0.5) * PARTICLE_SPAN;
+        const pz = CENTER.z + (Math.random() - 0.5) * PARTICLE_SPAN;
         const minY = isInsideHouseFootprint(px, pz) ? 14.5 : 0.3;
         seasonPartPos[i * 3]     = px;
-        seasonPartPos[i * 3 + 1] = minY + Math.random() * (24.0 - minY);
+        seasonPartPos[i * 3 + 1] = minY + Math.random() * (CLOUD_SPAWN_Y - minY);
         seasonPartPos[i * 3 + 2] = pz;
         seasonPartDrift[i] = Math.random() * Math.PI * 2;
       }
@@ -2449,14 +2494,15 @@
       seasonPartGeo.setAttribute('position', new THREE.BufferAttribute(seasonPartPos, 3));
       const seasonPartMat = new THREE.PointsMaterial({
         color: 0xffffff,
-        size: 0.42,
+        size: 0.46,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.86,
         depthWrite: false
       });
       const seasonParticles = new THREE.Points(seasonPartGeo, seasonPartMat);
       seasonParticles.name = 'Season_Particles';
       seasonParticles.visible = false;
+      seasonParticles.frustumCulled = false;
       scene.add(seasonParticles);
 
       let seasonFallSpeed = 0;
@@ -2465,13 +2511,22 @@
           if (!seasonParticles.visible || seasonFallSpeed <= 0) return;
           const arr = seasonPartGeo.attributes.position.array;
           const roofFloorY = (roofGroup.visible && roofStyle === 'pitched') ? 13.8 : 8.75;
+          const refX = camera.position.x;
+          const refZ = camera.position.z;
+          const halfSpan = PARTICLE_SPAN * 0.5;
           for (let i = 0; i < SEASON_PARTICLE_COUNT; i++) {
             const xi = i * 3;
             arr[xi + 1] -= seasonFallSpeed * dt;
-            arr[xi] += Math.sin(elapsed * 1.4 + seasonPartDrift[i]) * 0.65 * dt;
+            arr[xi] += Math.sin(elapsed * 1.4 + seasonPartDrift[i]) * 0.75 * dt;
+            // Seamlessly wrap particles around camera/player so snow/leaves fall everywhere from the clouds
+            if (arr[xi] - refX > halfSpan) arr[xi] -= PARTICLE_SPAN;
+            else if (arr[xi] - refX < -halfSpan) arr[xi] += PARTICLE_SPAN;
+            if (arr[xi + 2] - refZ > halfSpan) arr[xi + 2] -= PARTICLE_SPAN;
+            else if (arr[xi + 2] - refZ < -halfSpan) arr[xi + 2] += PARTICLE_SPAN;
+
             const minAllowedY = isInsideHouseFootprint(arr[xi], arr[xi + 2]) ? roofFloorY : 0.2;
             if (arr[xi + 1] < minAllowedY) {
-              arr[xi + 1] = 24.0;
+              arr[xi + 1] = CLOUD_SPAWN_Y - Math.random() * 6.0;
             }
           }
           seasonPartGeo.attributes.position.needsUpdate = true;
@@ -2619,9 +2674,18 @@
       const seasonZipInputEl = document.getElementById('season-zip');
       const costZipSyncEl = document.getElementById('cost-zip');
       const sunSliderEl = document.getElementById('sun-slider');
-      const btnSetNowTime = document.getElementById('btn-set-now-time');
+      const chkLiveTimeEl = document.getElementById('chk-live-time');
       const btnSetNowDate = document.getElementById('btn-set-now-date');
       const btnZipLocate = document.getElementById('btn-zip-locate');
+      let liveTimeEnabled = true;
+
+      function syncLiveTimeUI() {
+        if (chkLiveTimeEl) chkLiveTimeEl.checked = liveTimeEnabled;
+        if (sunSliderEl) {
+          sunSliderEl.style.opacity = liveTimeEnabled ? '0.45' : '1';
+          sunSliderEl.style.filter = liveTimeEnabled ? 'grayscale(0.85)' : 'none';
+        }
+      }
 
       function saveZipPreference(rawZip) {
         const clean = String(rawZip || '').replace(/\D/g, '').slice(0, 5);
@@ -2754,17 +2818,35 @@
           updateSeason(seasonSliderEl ? Number(seasonSliderEl.value) : 66, e.target.value);
         });
       }
-      if (btnSetNowTime) btnSetNowTime.onclick = () => setTimeToNow(false);
+      if (chkLiveTimeEl) {
+        chkLiveTimeEl.onchange = () => {
+          liveTimeEnabled = chkLiveTimeEl.checked;
+          syncLiveTimeUI();
+          if (liveTimeEnabled) setTimeToNow(false);
+        };
+      }
+      if (sunSliderEl) {
+        sunSliderEl.addEventListener('pointerdown', () => {
+          if (liveTimeEnabled) {
+            liveTimeEnabled = false;
+            syncLiveTimeUI();
+          }
+        });
+      }
+      setInterval(() => {
+        if (liveTimeEnabled) setTimeToNow(true);
+      }, 15000);
       if (btnSetNowDate) btnSetNowDate.onclick = () => setSeasonToCurrentDate(false);
       if (btnZipLocate) btnZipLocate.onclick = detectZipFromLocation;
 
-      // Restore previously user-saved ZIP only (never auto-detect ZIP on startup); always initialize to current date + time
+      // Restore previously user-saved ZIP only (never auto-detect ZIP on startup); always initialize to live current date + time
       let savedZip = '';
       try { savedZip = (localStorage.getItem(ZIP_STORAGE_KEY) || '').replace(/\D/g, '').slice(0, 5); } catch (_) {}
       if (savedZip.length === 5) {
         if (seasonZipInputEl) seasonZipInputEl.value = savedZip;
         if (costZipSyncEl) costZipSyncEl.value = savedZip;
       }
+      syncLiveTimeUI();
       setSeasonToCurrentDate(true);
       setTimeToNow(true);
 
@@ -7998,6 +8080,49 @@
         return true;
       }
 
+      // Play Mode Snapshot & "Revert changes?" Prompt on Exit
+      let playModeSnapshot = null;
+      const playRevertModalEl = document.getElementById('play-revert-modal');
+      function capturePlaySnapshot() {
+        const snap = new Map();
+        furnitureMap.forEach((grp, id) => {
+          snap.set(id, {
+            x: grp.position.x, y: grp.position.y, z: grp.position.z,
+            ry: grp.rotation.y,
+            sx: grp.scale.x, sy: grp.scale.y, sz: grp.scale.z
+          });
+        });
+        return snap;
+      }
+      function restorePlaySnapshot() {
+        if (!playModeSnapshot) return;
+        playModeSnapshot.forEach((st, id) => {
+          const grp = furnitureMap.get(id);
+          if (!grp) return;
+          grp.position.set(st.x, st.y, st.z);
+          grp.rotation.y = st.ry;
+          grp.scale.set(st.sx, st.sy, st.sz);
+        });
+        autosaveLayout();
+        showToast('Reverted Play Mode changes');
+      }
+      const btnRevertYes = document.getElementById('btn-revert-yes');
+      const btnRevertNo = document.getElementById('btn-revert-no');
+      if (btnRevertYes) {
+        btnRevertYes.onclick = () => {
+          playRevertModalEl.classList.remove('open');
+          restorePlaySnapshot();
+          playModeSnapshot = null;
+        };
+      }
+      if (btnRevertNo) {
+        btnRevertNo.onclick = () => {
+          playRevertModalEl.classList.remove('open');
+          autosaveLayout();
+          playModeSnapshot = null;
+        };
+      }
+
       function setMode(nextMode) {
         const prevMode = mode;
         mode = nextMode;
@@ -8022,6 +8147,7 @@
         renderer.domElement.style.cursor = pendingPlaceCatalogItem ? 'crosshair' : (mode === 'cost' && costTool === 'rect' ? 'crosshair' : 'default');
 
         if (mode === 'walk' && prevMode !== 'walk') {
+          playModeSnapshot = capturePlaySnapshot();
           if (!sidebarEl.classList.contains('collapsed')) {
             setSidebarCollapsed(true, false);
           }
@@ -8031,8 +8157,16 @@
           }
         }
         if (prevMode === 'walk' && mode !== 'walk') {
+          if (avatar.drivingCar) {
+            avatar.drivingCar = null;
+            avatar.carSpeed = 0;
+            avatar.isSitting = false;
+          }
           resetJoystick();
           walk.keys = {};
+          if (playModeSnapshot && playRevertModalEl) {
+            playRevertModalEl.classList.add('open');
+          }
         }
 
         syncPlayCameraProfile();
@@ -9553,7 +9687,13 @@
         sun.castShadow = e.target.checked;
         autosaveLayout();
       };
-      document.getElementById('sun-slider').oninput = (e) => updateSun(Number(e.target.value));
+      document.getElementById('sun-slider').oninput = (e) => {
+        if (liveTimeEnabled) {
+          liveTimeEnabled = false;
+          syncLiveTimeUI();
+        }
+        updateSun(Number(e.target.value));
+      };
       document.getElementById('sun-slider').onchange = autosaveLayout;
 
       window.addEventListener('resize', () => {
@@ -10151,12 +10291,12 @@
               -1, 1
             );
             const turbo = !!(keys['r'] || keys['shift']);
-            const maxFwd = turbo ? 48.0 : 28.0;
-            const maxRev = -14.0;
+            const maxFwd = turbo ? 82.0 : 48.0;
+            const maxRev = -24.0;
             if (throttle > 0) {
-              avatar.carSpeed = Math.min(maxFwd, (avatar.carSpeed || 0) + (turbo ? 46 : 32) * throttle * dt);
+              avatar.carSpeed = Math.min(maxFwd, (avatar.carSpeed || 0) + (turbo ? 85 : 54) * throttle * dt);
             } else if (throttle < 0) {
-              avatar.carSpeed = Math.max(maxRev, (avatar.carSpeed || 0) + 38 * throttle * dt);
+              avatar.carSpeed = Math.max(maxRev, (avatar.carSpeed || 0) + 56 * throttle * dt);
             } else {
               // Smooth rolling friction
               avatar.carSpeed = (avatar.carSpeed || 0) * Math.exp(-3.2 * dt);
@@ -10273,7 +10413,7 @@
               const rightZ = -Math.sin(avatar.yaw);
 
               const isFast = !!(keys['r'] || keys['shift']);
-              const baseSpeed = isFast ? 17.5 : 7.0;
+              const baseSpeed = isFast ? 12.5 : 7.0;
               const fwdSpeed = fwd < 0 ? baseSpeed * 0.75 : baseSpeed;
               const moveDx = (fwdX * fwd * fwdSpeed + rightX * strafe * baseSpeed * 0.85) * dt;
               const moveDz = (fwdZ * fwd * fwdSpeed + rightZ * strafe * baseSpeed * 0.85) * dt;
