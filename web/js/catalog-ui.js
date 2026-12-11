@@ -908,6 +908,7 @@ function animate() {
   }
 
   updateCompassHUD();
+  if (typeof updatePianoPerformance === 'function') updatePianoPerformance(dt);
   if (typeof updateMultiFloorFrame === 'function') updateMultiFloorFrame();
   renderer.render(scene, camera);
 }

@@ -945,12 +945,47 @@ seasonParticles.visible = false;
 seasonParticles.frustumCulled = false;
 scene.add(seasonParticles);
 
+function isInsideAnyFloorFootprint(x, z) {
+  if (isInsideHouseFootprint(x, z)) return true;
+  if (mfInitialized && typeof mfState !== 'undefined') {
+    for (const rec of mfState.floors.values()) {
+      const ox = rec.offsetX || 0;
+      const oz = rec.offsetZ || 0;
+      if ((ox !== 0 || oz !== 0) && isInsideHouseFootprint(x - ox, z - oz)) return true;
+      if (Array.isArray(rec.rooms)) {
+        for (let i = 0; i < rec.rooms.length; i++) {
+          const rm = rec.rooms[i];
+          const rx = rm.x + ox, rz = rm.z + oz;
+          if (x >= rx - rm.w * 0.5 - 0.6 && x <= rx + rm.w * 0.5 + 0.6 && z >= rz - rm.d * 0.5 - 0.6 && z <= rz + rm.d * 0.5 + 0.6) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function getHousePrecipitationCeilingY() {
+  let baseTop = (roofGroup.visible && roofStyle === 'pitched') ? 14.5 : 8.85;
+  if (mfInitialized && typeof mfState !== 'undefined' && typeof FLOOR_HEIGHT !== 'undefined') {
+    if (mfState.viewMode === 'full' || mfState.viewMode === 'build') {
+      let topFl = 0;
+      mfState.floors.forEach((rec) => { if (rec.num > topFl) topFl = rec.num; });
+      const stackedTop = (topFl + 1) * FLOOR_HEIGHT + (mfState.viewMode === 'full' ? 6.8 : 0.75);
+      if (stackedTop > baseTop) baseTop = stackedTop;
+    }
+  }
+  return baseTop;
+}
+
 let seasonFallSpeed = 0;
 animatedFixtures.push({
   update(dt, elapsed) {
     if (!seasonParticles.visible || seasonFallSpeed <= 0) return;
     const arr = seasonPartGeo.attributes.position.array;
-    const roofFloorY = (roofGroup.visible && roofStyle === 'pitched') ? 13.8 : 8.75;
+    const roofFloorY = getHousePrecipitationCeilingY();
+    const spawnTopY = Math.max(CLOUD_SPAWN_Y, roofFloorY + 28.0);
     const refX = camera.position.x;
     const refZ = camera.position.z;
     const halfSpan = PARTICLE_SPAN * 0.5;
@@ -964,9 +999,9 @@ animatedFixtures.push({
       if (arr[xi + 2] - refZ > halfSpan) arr[xi + 2] -= PARTICLE_SPAN;
       else if (arr[xi + 2] - refZ < -halfSpan) arr[xi + 2] += PARTICLE_SPAN;
 
-      const minAllowedY = isInsideHouseFootprint(arr[xi], arr[xi + 2]) ? roofFloorY : 0.2;
+      const minAllowedY = isInsideAnyFloorFootprint(arr[xi], arr[xi + 2]) ? roofFloorY : 0.2;
       if (arr[xi + 1] < minAllowedY) {
-        arr[xi + 1] = CLOUD_SPAWN_Y - Math.random() * 6.0;
+        arr[xi + 1] = spawnTopY - Math.random() * 6.0;
       }
     }
     seasonPartGeo.attributes.position.needsUpdate = true;

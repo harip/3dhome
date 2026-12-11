@@ -186,18 +186,21 @@ function buildPlayAvatar() {
     // Upper thigh (hip -> knee)
     addPart(new THREE.SphereGeometry(0.165, 12, 10), pantsMat, hipPivot, 0, -0.02, 0);
     addPart(new THREE.CylinderGeometry(0.162, 0.140, 1.28, 16), pantsMat, hipPivot, 0, -0.64, 0);
-    // Articulated knee joint + tapered calf + sneaker
+    // Articulated knee joint + tapered calf + articulated ankle/sneaker (for piano pedals!)
     const kneePivot = new THREE.Group();
     kneePivot.position.set(0, -1.28, 0);
     hipPivot.add(kneePivot);
     addPart(new THREE.SphereGeometry(0.138, 12, 10), pantsMat, kneePivot, 0, 0, 0);
     addPart(new THREE.CylinderGeometry(0.138, 0.112, 1.22, 16), pantsMat, kneePivot, 0, -0.61, 0);
+    const anklePivot = new THREE.Group();
+    anklePivot.position.set(0, -1.22, 0);
+    kneePivot.add(anklePivot);
     // Sneaker with white rubber midsole & rounded toe
-    addPart(new THREE.BoxGeometry(0.27, 0.16, 0.36), shoeMat, kneePivot, 0, -1.32, -0.05);
-    const toe = addPart(new THREE.SphereGeometry(0.132, 12, 10), shoeMat, kneePivot, 0, -1.34, -0.23);
+    addPart(new THREE.BoxGeometry(0.27, 0.16, 0.36), shoeMat, anklePivot, 0, -0.10, -0.05);
+    const toe = addPart(new THREE.SphereGeometry(0.132, 12, 10), shoeMat, anklePivot, 0, -0.12, -0.23);
     toe.scale.set(1.02, 0.62, 1.15);
-    addPart(new THREE.BoxGeometry(0.29, 0.06, 0.50), soleMat, kneePivot, 0, -1.42, -0.10);
-    return { hipPivot, kneePivot };
+    addPart(new THREE.BoxGeometry(0.29, 0.06, 0.50), soleMat, anklePivot, 0, -0.20, -0.10);
+    return { hipPivot, kneePivot, anklePivot };
   };
   const leftLeg = buildLeg(-0.20);
   const rightLeg = buildLeg(0.20);
@@ -205,6 +208,8 @@ function buildPlayAvatar() {
   const rightLegPivot = rightLeg.hipPivot;
   const leftKneePivot = leftLeg.kneePivot;
   const rightKneePivot = rightLeg.kneePivot;
+  const leftAnklePivot = leftLeg.anklePivot;
+  const rightAnklePivot = rightLeg.anklePivot;
 
   // Sculpted Torso (rounded chest, tapered waist, belt + buckle, shirt collar & jacket placket)
   const torsoGroup = new THREE.Group();
@@ -226,38 +231,59 @@ function buildPlayAvatar() {
   const collar = addPart(new THREE.CylinderGeometry(0.22, 0.29, 0.16, 18), collarMat, torsoGroup, 0, 4.50, -0.01);
   collar.scale.set(1.05, 1.0, 0.92);
 
-  // Articulated Arms + Realistic Hands (palm, angled thumb, 4 fingers)
+  // Articulated Arms + Elbows + Wrists + 5 Individual Fingers (1=thumb..5=pinky)
   const buildArm = (xOff, sideSign) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(xOff, 4.32, 0);
-    root.add(pivot);
-    // Upper arm + elbow + forearm + cuff
-    addPart(new THREE.CylinderGeometry(0.132, 0.115, 0.86, 14), jacketMat, pivot, 0, -0.43, 0);
-    addPart(new THREE.SphereGeometry(0.114, 12, 10), jacketMat, pivot, 0, -0.86, 0);
-    addPart(new THREE.CylinderGeometry(0.112, 0.095, 0.72, 14), jacketMat, pivot, 0, -1.22, 0);
-    addPart(new THREE.CylinderGeometry(0.102, 0.102, 0.07, 14), jacketDarkMat, pivot, 0, -1.56, 0);
-    // Wrist + sculpted hand (palm, thumb, 4 fingers)
-    addPart(new THREE.CylinderGeometry(0.072, 0.068, 0.12, 12), skinMat, pivot, 0, -1.64, 0);
+    const shoulderPivot = new THREE.Group();
+    shoulderPivot.position.set(xOff, 4.32, 0);
+    root.add(shoulderPivot);
+    // Upper arm
+    addPart(new THREE.CylinderGeometry(0.132, 0.115, 0.86, 14), jacketMat, shoulderPivot, 0, -0.43, 0);
+    // Articulated elbow joint + forearm + cuff
+    const elbowPivot = new THREE.Group();
+    elbowPivot.position.set(0, -0.86, 0);
+    shoulderPivot.add(elbowPivot);
+    addPart(new THREE.SphereGeometry(0.114, 12, 10), jacketMat, elbowPivot, 0, 0, 0);
+    addPart(new THREE.CylinderGeometry(0.112, 0.095, 0.72, 14), jacketMat, elbowPivot, 0, -0.36, 0);
+    addPart(new THREE.CylinderGeometry(0.102, 0.102, 0.07, 14), jacketDarkMat, elbowPivot, 0, -0.70, 0);
+    // Articulated wrist + sleek rounded anatomical palm + 5 individually-pivoted tapered fingers (1=thumb..5=pinky)
+    const wristPivot = new THREE.Group();
+    wristPivot.position.set(0, -0.78, 0);
+    elbowPivot.add(wristPivot);
+    addPart(new THREE.CylinderGeometry(0.084, 0.080, 0.14, 12), skinMat, wristPivot, 0, 0, 0);
     const hand = new THREE.Group();
-    hand.position.set(0, -1.76, 0);
-    pivot.add(hand);
-    const palm = addPart(new THREE.BoxGeometry(0.10, 0.16, 0.15), skinMat, hand, 0, 0, 0);
-    palm.scale.set(0.95, 1.0, 1.0);
-    // 4 fingers slightly curved inward
-    for (let f = 0; f < 4; f++) {
-      const fz = -0.054 + f * 0.036;
-      const fLen = (f === 1 || f === 2) ? 0.135 : (f === 0 ? 0.12 : 0.105);
-      const finger = addPart(new THREE.CylinderGeometry(0.015, 0.013, fLen, 8), skinMat, hand, -sideSign * 0.012, -0.08 - fLen * 0.45, fz);
-      finger.rotation.z = sideSign * 0.12;
-    }
-    // Angled thumb facing forward (-Z)
-    const thumb = addPart(new THREE.CylinderGeometry(0.018, 0.015, 0.11, 8), skinMat, hand, -sideSign * 0.03, -0.03, -0.09);
-    thumb.rotation.x = 0.55;
-    thumb.rotation.z = sideSign * 0.35;
-    return pivot;
+    hand.position.set(0, -0.14, 0);
+    wristPivot.add(hand);
+    // Rounded sculpted palm + smooth knuckle bridge (avoids boxy paddle look)
+    const palm = addPart(new THREE.SphereGeometry(0.145, 14, 10), skinMat, hand, 0, -0.01, 0);
+    palm.scale.set(0.86, 0.90, 0.36);
+    const knuckleBar = addPart(new THREE.CylinderGeometry(0.042, 0.042, 0.21, 12), skinMat, hand, 0, -0.11, 0);
+    knuckleBar.rotation.z = Math.PI * 0.5;
+    knuckleBar.scale.set(1.0, 1.0, 0.72);
+
+    const fingers = {};
+    // Finger 1 (thumb) on medial side (-sideSign * X), fingers 2..5 spread across palm X
+    const fingerSpecs = [
+      { idx: 1, x: -sideSign * 0.135, y: -0.03, z: -0.012, len: 0.185, r: 0.023, restRx: 0.22, restRz: -sideSign * 0.32 },
+      { idx: 2, x: -sideSign * 0.078, y: -0.115, z: -0.008, len: 0.225, r: 0.019, restRx: 0.14, restRz: 0 },
+      { idx: 3, x:  0.000,            y: -0.118, z: -0.008, len: 0.245, r: 0.019, restRx: 0.14, restRz: 0 },
+      { idx: 4, x:  sideSign * 0.076, y: -0.115, z: -0.008, len: 0.228, r: 0.019, restRx: 0.14, restRz: 0 },
+      { idx: 5, x:  sideSign * 0.138, y: -0.110, z: -0.008, len: 0.185, r: 0.017, restRx: 0.14, restRz: 0 }
+    ];
+    fingerSpecs.forEach((fs) => {
+      const fPivot = new THREE.Group();
+      fPivot.position.set(fs.x, fs.y, fs.z);
+      fPivot.rotation.set(fs.restRx, 0, fs.restRz);
+      addPart(new THREE.CylinderGeometry(fs.r, fs.r * 0.78, fs.len, 10), skinMat, fPivot, 0, -fs.len * 0.5, 0);
+      addPart(new THREE.SphereGeometry(fs.r * 0.80, 8, 6), skinMat, fPivot, 0, -fs.len, 0);
+      hand.add(fPivot);
+      fingers[fs.idx] = { pivot: fPivot, restRx: fs.restRx, restRz: fs.restRz, xOff: fs.x, yOff: fs.y, len: fs.len };
+    });
+    return { shoulderPivot, elbowPivot, wristPivot, hand, palm, fingers, sideSign };
   };
-  const leftArmPivot = buildArm(-0.70, -1);
-  const rightArmPivot = buildArm(0.70, 1);
+  const leftArm = buildArm(-0.70, -1);
+  const rightArm = buildArm(0.70, 1);
+  const leftArmPivot = leftArm.shoulderPivot;
+  const rightArmPivot = rightArm.shoulderPivot;
 
   // Realistic Sculpted Head (eyes + irises + eyebrows + nose + lips + ears + layered hair)
   const headGroup = new THREE.Group();
@@ -325,21 +351,55 @@ function buildPlayAvatar() {
   bangs2.scale.set(1.15, 0.48, 0.78);
   bangs2.rotation.z = -0.22;
 
-  return { root, headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftArmPivot, rightArmPivot };
+  return {
+    root, headGroup,
+    leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftAnklePivot, rightAnklePivot,
+    leftArmPivot, rightArmPivot, leftArm, rightArm
+  };
 }
 
 const avatarRig = buildPlayAvatar();
 const avatarGroup = avatarRig.root;
 avatarGroup.scale.setScalar(0.84);
 
+let thirdCamTooClose = false;
 function updateAvatarMesh(dt, moveSpeedNorm = 0) {
   avatarGroup.position.set(avatar.x, avatar.y, avatar.z);
   avatarGroup.rotation.y = avatar.yaw;
-  avatarGroup.visible = (mode === 'walk' && walkStyle === 'third');
+  avatarGroup.visible = (mode === 'walk' && walkStyle === 'third' && !thirdCamTooClose);
 
-  const { headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot, leftArmPivot, rightArmPivot } = avatarRig;
+  const {
+    headGroup, leftLegPivot, rightLegPivot, leftKneePivot, rightKneePivot,
+    leftAnklePivot, rightAnklePivot, leftArmPivot, rightArmPivot, leftArm, rightArm
+  } = avatarRig;
+  const atPianoBench = avatar.isSitting && avatar.sitSeatName === 'Piano Bench';
+  avatarGroup.visible = (mode === 'walk' && ((walkStyle === 'third' && !thirdCamTooClose) || (walkStyle === 'first' && atPianoBench)));
   if (headGroup) {
+    headGroup.visible = !(walkStyle === 'first' && atPianoBench);
     headGroup.rotation.x = THREE.MathUtils.clamp(avatar.pitch * 0.85, -0.72, 0.72);
+  }
+
+  // Reset extra piano joints to neutral before applying normal or piano animation
+  if (!atPianoBench) {
+    [leftArm, rightArm].forEach((arm) => {
+      if (!arm) return;
+      arm.shoulderPivot.rotation.set(arm.shoulderPivot.rotation.x, 0, 0);
+      arm.elbowPivot.rotation.set(0, 0, 0);
+      arm.wristPivot.rotation.set(0, 0, 0);
+      if (arm.hand) {
+        arm.hand.rotation.set(0, arm.sideSign * Math.PI * 0.5, 0); // Palms face inward naturally while walking
+        arm.hand.scale.set(0.72, 0.78, 1.0); // Compact natural scale at sides; full piano span at keyboard
+      }
+      for (let f = 1; f <= 5; f++) {
+        const fg = arm.fingers[f];
+        if (fg) {
+          fg.pivot.position.x = fg.xOff;
+          fg.pivot.rotation.set(fg.restRx, 0, fg.restRz);
+        }
+      }
+    });
+    if (leftAnklePivot) leftAnklePivot.rotation.set(0, 0, 0);
+    if (rightAnklePivot) rightAnklePivot.rotation.set(0, 0, 0);
   }
 
   if (avatar.isSitting) {
@@ -354,14 +414,18 @@ function updateAvatarMesh(dt, moveSpeedNorm = 0) {
       if (leftKneePivot) leftKneePivot.rotation.x = -0.12;
       if (rightKneePivot) rightKneePivot.rotation.x = -0.12;
     } else {
-      // Chair / sofa / bed sit: thighs forward on cushion, knees bent 90 deg down to floor
-      leftLegPivot.rotation.set(1.48, 0, -0.12);
-      rightLegPivot.rotation.set(1.48, 0, 0.12);
-      if (leftKneePivot) leftKneePivot.rotation.x = -1.48;
-      if (rightKneePivot) rightKneePivot.rotation.x = -1.48;
+      // Chair / sofa / bed / piano bench sit: thighs forward on cushion, knees bent down to floor/pedals
+      leftLegPivot.rotation.set(1.48, 0, atPianoBench ? -0.05 : -0.12);
+      rightLegPivot.rotation.set(1.48, 0, atPianoBench ? 0.05 : 0.12);
+      if (leftKneePivot) leftKneePivot.rotation.x = atPianoBench ? -1.26 : -1.48;
+      if (rightKneePivot) rightKneePivot.rotation.x = atPianoBench ? -1.26 : -1.48;
     }
-    leftArmPivot.rotation.x = 0.45;
-    rightArmPivot.rotation.x = 0.45;
+    if (atPianoBench && typeof applyPianoAvatarPose === 'function') {
+      applyPianoAvatarPose(avatarRig, dt);
+    } else {
+      leftArmPivot.rotation.x = 0.45;
+      rightArmPivot.rotation.x = 0.45;
+    }
   } else {
     leftLegPivot.rotation.z = 0;
     rightLegPivot.rotation.z = 0;
@@ -432,7 +496,7 @@ function updateAvatarMesh(dt, moveSpeedNorm = 0) {
       }
     }
   } else {
-    rightArmPivot.rotation.z = 0;
+    if (!atPianoBench) rightArmPivot.rotation.z = 0;
     fpHandGroup.visible = false;
   }
 }
@@ -680,6 +744,10 @@ function pushCircleOutOfWallBoxes(cx, cz, r = AVATAR_RADIUS, curY = avatar.y) {
 const openBoxTmp = new THREE.Box3();
 const openCtrTmp = new THREE.Vector3();
 function toggleOpenableInFrontOfAvatar() {
+  if (avatar.isSitting && avatar.sitSeatName === 'Piano Bench' && typeof togglePianoPerformance === 'function') {
+    togglePianoPerformance();
+    return;
+  }
   if (avatar.drivingCar && avatar.drivingCar.userData && avatar.drivingCar.userData.toggleCarLights) {
     avatar.drivingCar.userData.toggleCarLights();
     return;
@@ -760,12 +828,18 @@ function resolveAvatarMove(fromX, fromZ, toX, toZ, r = AVATAR_RADIUS) {
 function updateRoomBadge() {
   let nextName = '';
   const curFl = (typeof getCurrentPlayFloor === 'function') ? getCurrentPlayFloor() : 0;
+  const x = avatar.x, z = avatar.z;
+  const insideInterior =
+    (x >= 0.45 && x <= 37.72 && z >= -25.30 && z <= -0.45) ||
+    (x >= 8.62 && x <= 62.72 && z >= -37.30 && z <= -25.25) ||
+    (x >= 38.12 && x <= 62.72 && z >= -25.30 && z <= -5.15);
+
   if (curFl !== 0 && typeof getCustomFloorRoomName === 'function') {
-    nextName = getCustomFloorRoomName(curFl, avatar.x, avatar.z);
+    nextName = insideInterior ? getCustomFloorRoomName(curFl, x, z) : 'Outside';
   } else {
     let bestArea = Infinity;
     for (const [rmName, fp] of Object.entries(ROOM_FOOTPRINT_OVERRIDES)) {
-      if (avatar.x >= fp.minX && avatar.x <= fp.maxX && avatar.z >= fp.minZ && avatar.z <= fp.maxZ) {
+      if (x >= fp.minX && x <= fp.maxX && z >= fp.minZ && z <= fp.maxZ) {
         const area = (fp.maxX - fp.minX) * (fp.maxZ - fp.minZ);
         if (area < bestArea) {
           bestArea = area;
@@ -773,18 +847,9 @@ function updateRoomBadge() {
         }
       }
     }
+    // Never fall back to the nearest room center: show "Corridor" inside interior passages and "Outside" outdoors!
     if (!nextName) {
-      let bestDistSq = Infinity;
-      for (let i = 0; i < ROOMS.length; i++) {
-        const rm = ROOMS[i];
-        const rx = rm.x / 12;
-        const rz = -rm.y / 12;
-        const d2 = (avatar.x - rx) * (avatar.x - rx) + (avatar.z - rz) * (avatar.z - rz);
-        if (d2 < bestDistSq) {
-          bestDistSq = d2;
-          nextName = rm.name;
-        }
-      }
+      nextName = insideInterior ? 'Corridor' : 'Outside';
     }
   }
   if (nextName && (nextName !== currentRoomName || playRoomBadgeEl.textContent !== nextName)) {
@@ -869,66 +934,125 @@ function rayVsAABB2D(ox, oz, dx, dz, minX, maxX, minZ, maxZ) {
   return tmin > 0.001 ? tmin : null;
 }
 
+let camCurDist = 6.2;
+let camCurElev = 0.24;
+
+function castThirdPersonCamRay(dx, dz, headY, rawY, pad = 0.26) {
+  const segLen = Math.hypot(dx, dz);
+  let minT = 1.0;
+  if (segLen <= 0.1) return 1.0;
+  const groundActiveCam = (typeof isGroundFloorActiveAtY === 'function') ? isGroundFloorActiveAtY(avatar.y) : true;
+  if (groundActiveCam) {
+    for (let i = 0; i < AVATAR_OBS.length; i++) {
+      const b = AVATAR_OBS[i];
+      const topY = b.length >= 5 ? b[4] : 8.0;
+      const baseY = b.length >= 6 ? b[5] : 0;
+      if (topY < headY + 0.5 || baseY > rawY + 0.5) continue;
+      const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
+      if (t !== null && t < minT) minT = t;
+    }
+  }
+  if (typeof mfActiveWallBoxes !== 'undefined') {
+    for (let i = 0; i < mfActiveWallBoxes.length; i++) {
+      const b = mfActiveWallBoxes[i];
+      if (b[4] < headY + 0.5 || b[5] > rawY + 0.5) continue;
+      const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
+      if (t !== null && t < minT) minT = t;
+    }
+  }
+  if (groundActiveCam) {
+    for (let i = 0; i < doorObstacles.length; i++) {
+      const d = doorObstacles[i];
+      if (!d.isClosed || !d.isClosed()) continue;
+      const b = d.box;
+      const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
+      if (t !== null && t < minT) minT = t;
+    }
+  }
+  return minT;
+}
+
+// 3-ray camera frustum clearance check (center + left/right offsets) so wall edges never get sliced
+function castFrustumCamClearance(dx, dz, headY, rawY) {
+  const segLen = Math.hypot(dx, dz);
+  if (segLen <= 0.1) return 1.0;
+  const rx = -dz / segLen;
+  const rz = dx / segLen;
+  const sideOff = 0.55;
+  let minT = castThirdPersonCamRay(dx, dz, headY, rawY, 0.30);
+  const tL = castThirdPersonCamRay(dx + rx * sideOff, dz + rz * sideOff, headY, rawY, 0.24);
+  const tR = castThirdPersonCamRay(dx - rx * sideOff, dz - rz * sideOff, headY, rawY, 0.24);
+  if (tL < minT) minT = tL;
+  if (tR < minT) minT = tR;
+  return minT;
+}
+
 function computeThirdPersonCam(outTarget, outPos) {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   const fwdX = -Math.sin(avatar.yaw);
   const fwdZ = -Math.cos(avatar.yaw);
   const headY = (avatar.isSitting ? 3.2 : 3.8) + avatar.y;
   outTarget.set(avatar.x + fwdX * 1.8, headY, avatar.z + fwdZ * 1.8);
-  const elev = THREE.MathUtils.clamp(0.24 - avatar.pitch * 0.65, 0.06, 1.15);
-  const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 7.2) : avatar.thirdDist;
-  const rawX = avatar.x - fwdX * Math.cos(elev) * baseDist;
-  let rawY = headY + Math.sin(elev) * baseDist;
-  const rawZ = avatar.z - fwdZ * Math.cos(elev) * baseDist;
 
-  // Pull camera inside the room whenever a wall or closed door lies between avatar and camera
-  const dx = rawX - avatar.x;
-  const dz = rawZ - avatar.z;
-  const segLen = Math.hypot(dx, dz);
-  let minT = 1.0;
-  const pad = 0.22;
-  if (segLen > 0.1) {
-    const groundActiveCam = (typeof isGroundFloorActiveAtY === 'function') ? isGroundFloorActiveAtY(avatar.y) : true;
-    if (groundActiveCam) {
-      for (let i = 0; i < AVATAR_OBS.length; i++) {
-        const b = AVATAR_OBS[i];
-        const topY = b.length >= 5 ? b[4] : 8.0;
-        const baseY = b.length >= 6 ? b[5] : 0;
-        if (topY < headY + 0.5 || baseY > rawY + 0.5) continue;
-        const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
-        if (t !== null && t < minT) minT = t;
-      }
-    }
-    if (typeof mfActiveWallBoxes !== 'undefined') {
-      for (let i = 0; i < mfActiveWallBoxes.length; i++) {
-        const b = mfActiveWallBoxes[i];
-        if (b[4] < headY + 0.5 || b[5] > rawY + 0.5) continue;
-        const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
-        if (t !== null && t < minT) minT = t;
-      }
-    }
-    if (groundActiveCam) {
-      for (let i = 0; i < doorObstacles.length; i++) {
-        const d = doorObstacles[i];
-        if (!d.isClosed || !d.isClosed()) continue;
-        const b = d.box;
-        const t = rayVsAABB2D(avatar.x, avatar.z, dx, dz, b[0] - pad, b[1] + pad, b[2] - pad, b[3] + pad);
-        if (t !== null && t < minT) minT = t;
-      }
-    }
-  }
-  const safeT = minT < 1.0 ? Math.max(0.16, minT - 0.45 / Math.max(0.5, segLen)) : 1.0;
+  const baseElev = THREE.MathUtils.clamp(0.24 - avatar.pitch * 0.65, 0.08, 1.15);
+  const baseDist = aspect < 0.85 ? Math.max(avatar.thirdDist, 7.2) : avatar.thirdDist;
   const curFlNum = (typeof getCurrentPlayFloor === 'function') ? getCurrentPlayFloor() : 0;
   const inStairCam = (typeof isPointInAnyStairHole === 'function') && isPointInAnyStairHole(avatar.x, avatar.z, avatar.y);
-  if (!inStairCam && (roofGroup.visible || (typeof mfState !== 'undefined' && mfState.viewMode === 'full') || curFlNum < 0)) {
-    const floorCeilY = curFlNum * (typeof FLOOR_HEIGHT !== 'undefined' ? FLOOR_HEIGHT : 8.5) + 7.55;
-    rawY = Math.min(rawY, floorCeilY);
-  }
-  outPos.set(
-    avatar.x + dx * safeT,
-    headY + (rawY - headY) * safeT,
-    avatar.z + dz * safeT
+  const hasCeilingOverhead = !inStairCam && (
+    roofGroup.visible ||
+    (typeof mfState !== 'undefined' && mfState.viewMode === 'full') ||
+    curFlNum < 0
   );
+
+  // Check straight behind the avatar (no ±75° sideways jumps into other rooms!)
+  const rawDx = -fwdX * Math.cos(baseElev) * baseDist;
+  const rawDz = -fwdZ * Math.cos(baseElev) * baseDist;
+  const rawY0 = headY + Math.sin(baseElev) * baseDist;
+  const clearT = castFrustumCamClearance(rawDx, rawDz, headY, rawY0);
+
+  let targetDist = baseDist;
+  let targetElev = baseElev;
+
+  if (!hasCeilingOverhead) {
+    // Open-top view (roof OFF): if a wall is behind the avatar at this zoom distance,
+    // smoothly lift the camera ABOVE the 8' wall tops instead of zooming in or slicing walls!
+    if (clearT < 0.98) {
+      const floorBaseY = curFlNum * (typeof FLOOR_HEIGHT !== 'undefined' ? FLOOR_HEIGHT : 8.5);
+      const minClearY = floorBaseY + 9.2; // Safely above 8' wall tops
+      const neededSin = THREE.MathUtils.clamp((minClearY - headY) / Math.max(2.5, baseDist), 0, 0.92);
+      const boomElev = Math.asin(neededSin);
+      targetElev = Math.max(baseElev, boomElev);
+    }
+    targetDist = baseDist;
+  } else {
+    // Ceiling ON: keep camera inside the room using 3-ray frustum clearance + gentle shoulder lift
+    if (clearT < 1.0) {
+      const safeT = Math.max(0.24, clearT - 0.55 / Math.max(0.5, baseDist));
+      targetDist = baseDist * safeT;
+      if (safeT < 0.70) {
+        targetElev = Math.min(0.62, baseElev + (0.70 - safeT) * 0.45);
+      }
+    }
+  }
+
+  // Smooth damping (fast pull-in / lift, gentle return) prevents any jarring snaps
+  const distAlpha = targetDist < camCurDist ? 0.35 : 0.16;
+  const elevAlpha = targetElev > camCurElev ? 0.28 : 0.14;
+  camCurDist += (targetDist - camCurDist) * distAlpha;
+  camCurElev += (targetElev - camCurElev) * elevAlpha;
+
+  const horiz = Math.cos(camCurElev) * camCurDist;
+  const dx = -fwdX * horiz;
+  const dz = -fwdZ * horiz;
+  let finalY = headY + Math.sin(camCurElev) * camCurDist;
+
+  if (hasCeilingOverhead) {
+    const floorCeilY = curFlNum * (typeof FLOOR_HEIGHT !== 'undefined' ? FLOOR_HEIGHT : 8.5) + 7.55;
+    finalY = Math.min(finalY, floorCeilY);
+  }
+
+  thirdCamTooClose = horiz < 1.40;
+  outPos.set(avatar.x + dx, finalY, avatar.z + dz);
 }
 
 function syncPlayCameraProfile() {
@@ -984,10 +1108,12 @@ function findNearestSeat(maxDist = 4.2) {
         // Cushion sub-boxes sit between 0.85 and 2.35 ft high and are wide enough to sit on
         if (sb.maxY < 0.85 || sb.maxY > 2.35 || w < 0.8 || d < 0.8) continue;
         matchedSub = true;
+        const isPianoSeat = /Piano/i.test(nm);
         const padX = Math.min(0.45, w * 0.35);
         const padZ = Math.min(0.45, d * 0.35);
-        const clx = Math.max(sb.minX + padX, Math.min(lx, sb.maxX - padX));
-        const clz = Math.max(sb.minZ + padZ, Math.min(lz, sb.maxZ - padZ));
+        // Always sit dead-center on the Piano Bench (w * 0.52) so elbows hang naturally beside the waist instead of folding backward
+        const clx = isPianoSeat ? (sb.minX + w * 0.52) : Math.max(sb.minX + padX, Math.min(lx, sb.maxX - padX));
+        const clz = isPianoSeat ? (sb.minZ + sb.maxZ) * 0.5 : Math.max(sb.minZ + padZ, Math.min(lz, sb.maxZ - padZ));
         const wx = ox + clx * c + clz * s;
         const wz = oz - clx * s + clz * c;
         const dist = Math.hypot(wx - avatar.x, wz - avatar.z);
@@ -997,8 +1123,9 @@ function findNearestSeat(maxDist = 4.2) {
             x: wx,
             z: wz,
             y: oy + sb.maxY,
-            name: /Piano/i.test(nm) ? 'Piano Bench' : nm,
-            faceYaw: /Piano/i.test(nm) ? (ry + Math.PI * 0.5) : undefined
+            name: isPianoSeat ? 'Piano Bench' : nm,
+            faceYaw: isPianoSeat ? (ry + Math.PI * 0.5) : undefined,
+            pianoItem: isPianoSeat ? itemGrp : null
           };
         }
       }
@@ -1097,6 +1224,7 @@ function standUpFromSeat() {
     return;
   }
   if (!avatar.isSitting) return;
+  if (typeof stopPianoPerformance === 'function') stopPianoPerformance();
   const seatX = avatar.x;
   const seatZ = avatar.z;
   const seatY = avatar.y;
@@ -1213,7 +1341,12 @@ function toggleSitInPlayMode() {
       avatar.yaw = Math.atan2(-dxOut, -dzOut);
     }
     avatar.seatBaseYaw = avatar.yaw;
-    showToast(`Sitting on ${seat.name} — press S or Space to stand`);
+    if (seat.name === 'Piano Bench' && seat.pianoItem && typeof startPianoPerformance === 'function') {
+      startPianoPerformance(seat.pianoItem);
+      showToast('Playing Für Elise — press O to stop, S or Space to stand');
+    } else {
+      showToast(`Sitting on ${seat.name} — press S or Space to stand`);
+    }
   } else {
     avatar.y = Math.max(0, avatar.y);
     avatar.sitSeatName = 'Floor';
@@ -1738,47 +1871,36 @@ function goToView(key) {
   return true;
 }
 
-// Play Mode Snapshot & "Revert changes?" Prompt on Exit
-let playModeSnapshot = null;
-const playRevertModalEl = document.getElementById('play-revert-modal');
-function capturePlaySnapshot() {
+// Play Mode Car Position Snapshot (auto-resets driven cars on exit; keeps doors, TVs, lights, etc.)
+let playCarSnapshot = null;
+function capturePlayCarSnapshot() {
   const snap = new Map();
   furnitureMap.forEach((grp, id) => {
+    if (grp.userData.sourceId !== 'cat_car') return;
     snap.set(id, {
       x: grp.position.x, y: grp.position.y, z: grp.position.z,
-      ry: grp.rotation.y,
-      sx: grp.scale.x, sy: grp.scale.y, sz: grp.scale.z
+      ry: grp.rotation.y
     });
   });
   return snap;
 }
-function restorePlaySnapshot() {
-  if (!playModeSnapshot) return;
-  playModeSnapshot.forEach((st, id) => {
+function restorePlayCarSnapshot() {
+  if (!playCarSnapshot) return;
+  let movedAnyCar = false;
+  playCarSnapshot.forEach((st, id) => {
     const grp = furnitureMap.get(id);
     if (!grp) return;
-    grp.position.set(st.x, st.y, st.z);
-    grp.rotation.y = st.ry;
-    grp.scale.set(st.sx, st.sy, st.sz);
+    const moved = Math.hypot(grp.position.x - st.x, grp.position.z - st.z) > 0.01
+      || Math.abs(grp.position.y - st.y) > 0.01
+      || Math.abs(grp.rotation.y - st.ry) > 0.005;
+    if (moved) {
+      grp.position.set(st.x, st.y, st.z);
+      grp.rotation.y = st.ry;
+      movedAnyCar = true;
+    }
   });
-  autosaveLayout();
-  showToast('Reverted Play Mode changes');
-}
-const btnRevertYes = document.getElementById('btn-revert-yes');
-const btnRevertNo = document.getElementById('btn-revert-no');
-if (btnRevertYes) {
-  btnRevertYes.onclick = () => {
-    playRevertModalEl.classList.remove('open');
-    restorePlaySnapshot();
-    playModeSnapshot = null;
-  };
-}
-if (btnRevertNo) {
-  btnRevertNo.onclick = () => {
-    playRevertModalEl.classList.remove('open');
-    autosaveLayout();
-    playModeSnapshot = null;
-  };
+  playCarSnapshot = null;
+  if (movedAnyCar) autosaveLayout();
 }
 
 function setMode(nextMode) {
@@ -1805,7 +1927,7 @@ function setMode(nextMode) {
   renderer.domElement.style.cursor = pendingPlaceCatalogItem ? 'crosshair' : (mode === 'cost' && costTool === 'rect' ? 'crosshair' : 'default');
 
   if (mode === 'walk' && prevMode !== 'walk') {
-    playModeSnapshot = capturePlaySnapshot();
+    playCarSnapshot = capturePlayCarSnapshot();
     if (!sidebarEl.classList.contains('collapsed')) {
       setSidebarCollapsed(true, false);
     }
@@ -1815,6 +1937,7 @@ function setMode(nextMode) {
     }
   }
   if (prevMode === 'walk' && mode !== 'walk') {
+    if (typeof stopPianoPerformance === 'function') stopPianoPerformance();
     if (avatar.drivingCar) {
       avatar.drivingCar = null;
       avatar.carSpeed = 0;
@@ -1822,9 +1945,7 @@ function setMode(nextMode) {
     }
     resetJoystick();
     walk.keys = {};
-    if (playModeSnapshot && playRevertModalEl) {
-      playRevertModalEl.classList.add('open');
-    }
+    restorePlayCarSnapshot();
   }
 
   syncPlayCameraProfile();

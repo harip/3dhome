@@ -200,167 +200,197 @@
       <div class="section-title" style="margin:0">Controls</div>
       <button class="act-btn" id="btn-collapse-sidebar" title="Hide control panel (P)" style="padding:3px 8px;font-size:11px;">Hide &#x25B8;</button>
     </div>
-    <div class="section">
-      <div class="section-title">File &amp; Export</div>
-      <div class="action-grid">
-        <button class="act-btn primary" id="btn-save" title="Save layout JSON (Cmd/Ctrl+S)">Save</button>
-        <button class="act-btn" id="btn-open" title="Open saved layout JSON">Open</button>
-        <button class="act-btn" id="btn-undo" title="Undo last furniture edit (Cmd/Ctrl+Z)" disabled>Undo</button>
-        <button class="act-btn danger" id="btn-reset-all" title="Reset all furniture to original layout">Reset All</button>
+    <details class="section ctrl-section">
+      <summary class="section-title">File &amp; Export</summary>
+      <div class="ctrl-section-body">
+        <div class="action-grid">
+          <button class="act-btn primary" id="btn-save" title="Save layout JSON (Cmd/Ctrl+S)">Save</button>
+          <button class="act-btn" id="btn-open" title="Open saved layout JSON">Open</button>
+          <button class="act-btn" id="btn-undo" title="Undo last furniture edit (Cmd/Ctrl+Z)" disabled>Undo</button>
+          <button class="act-btn danger" id="btn-reset-all" title="Reset all furniture to original layout">Reset All</button>
+        </div>
+        <div class="stl-row">
+          <select id="stl-scale" class="ui-select" title="Export STL Scale">
+            <option value="3.048" data-slug="1to100_print" selected>1:100 (Print ~7.5")</option>
+            <option value="2.032" data-slug="1to150_print">1:150 (Print ~5")</option>
+            <option value="6.096" data-slug="1to50_print">1:50 (Print ~15")</option>
+            <option value="12" data-slug="1to1_inches">1:1 (Inches)</option>
+            <option value="304.8" data-slug="1to1_mm">1:1 (mm)</option>
+          </select>
+          <button class="act-btn primary" id="btn-export-stl" title="Export visible model as Binary STL">Export STL</button>
+        </div>
+        <button class="act-btn primary" id="btn-export-blueprint" title="Download high-resolution 2D architectural blueprint PNG" style="width:100%;margin-top:6px;">📐 Export as Blueprint</button>
+        <input type="file" id="file-open-input" accept=".json,application/json" style="display:none" />
       </div>
-      <div class="stl-row">
-        <select id="stl-scale" class="ui-select" title="Export STL Scale">
-          <option value="3.048" data-slug="1to100_print" selected>1:100 (Print ~7.5")</option>
-          <option value="2.032" data-slug="1to150_print">1:150 (Print ~5")</option>
-          <option value="6.096" data-slug="1to50_print">1:50 (Print ~15")</option>
-          <option value="12" data-slug="1to1_inches">1:1 (Inches)</option>
-          <option value="304.8" data-slug="1to1_mm">1:1 (mm)</option>
-        </select>
-        <button class="act-btn primary" id="btn-export-stl" title="Export visible model as Binary STL">Export STL</button>
-      </div>
-      <input type="file" id="file-open-input" accept=".json,application/json" style="display:none" />
-    </div>
+    </details>
 
-    <div class="section">
-      <div class="section-title">Camera Views</div>
-      <div class="overview-grid">
-        <button class="view-btn active" data-view="isoFront">Iso Front</button>
-        <button class="view-btn" data-view="isoRear">Iso Rear</button>
-        <button class="view-btn" data-view="topPlan">Top Plan</button>
+    <details class="section ctrl-section">
+      <summary class="section-title">Camera Views</summary>
+      <div class="ctrl-section-body">
+        <div class="overview-grid">
+          <button class="view-btn active" data-view="isoFront">Iso Front</button>
+          <button class="view-btn" data-view="isoRear">Iso Rear</button>
+          <button class="view-btn" data-view="topPlan">Top Plan</button>
+        </div>
+        <div class="room-nav-row">
+          <button class="act-btn" id="btn-prev-room" title="Previous Room" style="padding:5px 8px;">◀</button>
+          <select id="room-view-select" class="ui-select" title="Jump to any room">
+            <option value="">Jump to Room...</option>
+            <optgroup label="Main Living">
+              <option value="entry">Foyer / Entry</option>
+              <option value="living">Living Room</option>
+              <option value="livingDining">Living → Dining</option>
+              <option value="dining">Dining Room</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="pantry">Pantry</option>
+              <option value="fourSeason">4-Season Room</option>
+              <option value="powder">Powder Room</option>
+            </optgroup>
+            <optgroup label="Master Wing">
+              <option value="master">Master Suite</option>
+              <option value="wic">Master W.I.C.</option>
+              <option value="office">Office</option>
+            </optgroup>
+            <optgroup label="Bedrooms &amp; Baths">
+              <option value="bed1">Bedroom #1</option>
+              <option value="bed2">Bedroom #2</option>
+              <option value="bath1">Bath #1</option>
+              <option value="bath2">Bath #2</option>
+              <option value="hall">Hallway</option>
+            </optgroup>
+            <optgroup label="Exterior">
+              <option value="porch">Covered Porch</option>
+              <option value="rearDeck">Rear Deck</option>
+            </optgroup>
+          </select>
+          <button class="act-btn" id="btn-next-room" title="Next Room" style="padding:5px 8px;">▶</button>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:6px;">
+          <button class="act-btn primary" id="btn-room-tour" style="flex:1;" title="Animated tour through every room">▶ Room Tour</button>
+        </div>
+        <div class="slider-wrap" style="margin-top:6px;">
+          <div class="slider-header"><span>Tour Speed</span><span id="tour-speed-label">1.0x</span></div>
+          <input type="range" id="tour-speed-slider" min="0.5" max="3.0" step="0.1" value="1.0" />
+        </div>
       </div>
-      <div class="room-nav-row">
-        <button class="act-btn" id="btn-prev-room" title="Previous Room" style="padding:5px 8px;">◀</button>
-        <select id="room-view-select" class="ui-select" title="Jump to any room">
-          <option value="">Jump to Room...</option>
-          <optgroup label="Main Living">
-            <option value="entry">Foyer / Entry</option>
-            <option value="living">Living Room</option>
-            <option value="livingDining">Living → Dining</option>
-            <option value="dining">Dining Room</option>
-            <option value="kitchen">Kitchen</option>
-            <option value="pantry">Pantry</option>
-            <option value="fourSeason">4-Season Room</option>
-            <option value="powder">Powder Room</option>
-          </optgroup>
-          <optgroup label="Master Wing">
-            <option value="master">Master Suite</option>
-            <option value="wic">Master W.I.C.</option>
-            <option value="office">Office</option>
-          </optgroup>
-          <optgroup label="Bedrooms &amp; Baths">
-            <option value="bed1">Bedroom #1</option>
-            <option value="bed2">Bedroom #2</option>
-            <option value="bath1">Bath #1</option>
-            <option value="bath2">Bath #2</option>
-            <option value="hall">Hallway</option>
-          </optgroup>
-          <optgroup label="Exterior">
-            <option value="porch">Covered Porch</option>
-            <option value="rearDeck">Rear Deck</option>
-          </optgroup>
-        </select>
-        <button class="act-btn" id="btn-next-room" title="Next Room" style="padding:5px 8px;">▶</button>
-      </div>
-      <div style="margin-top:8px;display:flex;gap:6px;">
-        <button class="act-btn primary" id="btn-room-tour" style="flex:1;" title="Animated tour through every room">▶ Room Tour</button>
-      </div>
-      <div class="slider-wrap" style="margin-top:6px;">
-        <div class="slider-header"><span>Tour Speed</span><span id="tour-speed-label">1.0x</span></div>
-        <input type="range" id="tour-speed-slider" min="0.5" max="3.0" step="0.1" value="1.0" />
-      </div>
-    </div>
+    </details>
 
-    <div class="section">
-      <div class="section-title">Floors &amp; Stories</div>
-      <label class="toggle-row">
-        <span>Show Floor Number</span>
-        <input type="checkbox" id="opt-show-floors" />
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
-        <button class="act-btn primary" id="btn-add-floor" style="padding:5px 6px;font-size:11px;">+ Add Floor</button>
-        <button class="act-btn" id="btn-add-room" style="padding:5px 6px;font-size:11px;" title="Add a room to the current floor">+ Add Room</button>
+    <details class="section ctrl-section">
+      <summary class="section-title">Floors &amp; Stories</summary>
+      <div class="ctrl-section-body">
+        <label class="toggle-row">
+          <span>Show Floor Number</span>
+          <input type="checkbox" id="opt-show-floors" />
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+          <button class="act-btn primary" id="btn-add-floor" style="padding:5px 6px;font-size:11px;">+ Add Floor</button>
+          <button class="act-btn" id="btn-add-room" style="padding:5px 6px;font-size:11px;" title="Add a room to the current floor">+ Add Room</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+          <button class="act-btn" id="btn-build-house" style="padding:5px 6px;font-size:11px;">Build House</button>
+          <button class="act-btn" id="btn-full-house" style="padding:5px 6px;font-size:11px;">Show Full House</button>
+        </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
-        <button class="act-btn" id="btn-build-house" style="padding:5px 6px;font-size:11px;">Build House</button>
-        <button class="act-btn" id="btn-full-house" style="padding:5px 6px;font-size:11px;">Show Full House</button>
-      </div>
-    </div>
+    </details>
 
-    <div class="section">
-      <div class="section-title">Tags / Layers</div>
-      <label class="toggle-row">
-        <span class="toggle-left"><span class="swatch" style="background:#eeeae0"></span>Existing</span>
-        <input type="checkbox" id="tag-existing" checked />
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-left"><span class="swatch" style="background:#cddce8"></span>Proposed</span>
-        <input type="checkbox" id="tag-proposed" checked />
-      </label>
-      <label class="toggle-row">
-        <span class="toggle-left"><span class="swatch" style="background:#7c5b3e"></span>Furniture</span>
-        <input type="checkbox" id="tag-furniture" checked />
-      </label>
-    </div>
-
-    <div class="section">
-      <div class="section-title">Display</div>
-      <label class="toggle-row">
-        <span>Room Labels</span>
-        <input type="checkbox" id="opt-labels" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Dimensions</span>
-        <input type="checkbox" id="opt-dimensions" />
-      </label>
-      <label class="toggle-row">
-        <span>Roof / Ceiling (C)</span>
-        <input type="checkbox" id="opt-roof" />
-      </label>
-      <div style="display:flex;gap:6px;margin:2px 0 8px;">
-        <button class="act-btn" id="btn-ctrl-roof-pitched" style="flex:1;padding:4px 6px;font-size:11px;">Pitched Roof</button>
-        <button class="act-btn" id="btn-ctrl-roof-flat" style="flex:1;padding:4px 6px;font-size:11px;">Flat Roof</button>
-      </div>
-      <label class="toggle-row">
-        <span>Edge Lines</span>
-        <input type="checkbox" id="opt-edges" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Shadows</span>
-        <input type="checkbox" id="opt-shadows" checked />
-      </label>
-      <label class="toggle-row">
-        <span>Clouds</span>
-        <input type="checkbox" id="opt-clouds" />
-      </label>
-      <div class="slider-wrap" style="margin-top:8px;">
-        <div class="slider-header"><span>Time</span><span id="sun-label">10:08 AM</span></div>
-        <input type="range" id="sun-slider" min="-90" max="269" value="62" style="transition:opacity 0.15s ease,filter 0.15s ease;" />
-        <label style="display:flex;align-items:center;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--muted);cursor:pointer;">
-          <span>Current Time (Live)</span>
-          <input type="checkbox" id="chk-live-time" checked />
+    <details class="section ctrl-section">
+      <summary class="section-title">Tags / Layers</summary>
+      <div class="ctrl-section-body">
+        <label class="toggle-row">
+          <span class="toggle-left"><span class="swatch" style="background:#eeeae0"></span>Existing</span>
+          <input type="checkbox" id="tag-existing" checked />
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-left"><span class="swatch" style="background:#cddce8"></span>Proposed</span>
+          <input type="checkbox" id="tag-proposed" checked />
+        </label>
+        <label class="toggle-row">
+          <span class="toggle-left"><span class="swatch" style="background:#7c5b3e"></span>Furniture</span>
+          <input type="checkbox" id="tag-furniture" checked />
         </label>
       </div>
-      <div class="slider-wrap" style="margin-top:10px;">
-        <div class="slider-header">
-          <span>Season</span>
-          <span id="season-label">Season</span>
+    </details>
+
+    <details class="section ctrl-section">
+      <summary class="section-title">Display</summary>
+      <div class="ctrl-section-body">
+        <label class="toggle-row">
+          <span>Room Labels</span>
+          <input type="checkbox" id="opt-labels" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Dimensions</span>
+          <input type="checkbox" id="opt-dimensions" />
+        </label>
+        <label class="toggle-row">
+          <span>Roof / Ceiling (C)</span>
+          <input type="checkbox" id="opt-roof" />
+        </label>
+        <div style="display:flex;gap:6px;margin:2px 0 8px;">
+          <button class="act-btn" id="btn-ctrl-roof-pitched" style="flex:1;padding:4px 6px;font-size:11px;">Pitched Roof</button>
+          <button class="act-btn" id="btn-ctrl-roof-flat" style="flex:1;padding:4px 6px;font-size:11px;">Flat Roof</button>
         </div>
-        <input type="range" id="season-slider" min="0" max="100" value="66" />
-        <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);margin-top:2px;">
-          <span>Winter</span><span>Spring</span><span>Summer</span><span>Fall</span>
+        <label class="toggle-row">
+          <span>Edge Lines</span>
+          <input type="checkbox" id="opt-edges" checked />
+        </label>
+      </div>
+    </details>
+
+    <details class="section ctrl-section">
+      <summary class="section-title">Weather</summary>
+      <div class="ctrl-section-body">
+        <label class="toggle-row">
+          <span>Shadows</span>
+          <input type="checkbox" id="opt-shadows" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Clouds</span>
+          <input type="checkbox" id="opt-clouds" />
+        </label>
+        <div class="slider-wrap" style="margin-top:8px;">
+          <div class="slider-header"><span>Time</span><span id="sun-label">10:08 AM</span></div>
+          <input type="range" id="sun-slider" min="-90" max="269" value="62" style="transition:opacity 0.15s ease,filter 0.15s ease;" />
+          <label style="display:flex;align-items:center;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--muted);cursor:pointer;">
+            <span>Current Time (Live)</span>
+            <input type="checkbox" id="chk-live-time" checked />
+          </label>
         </div>
-        <div style="display:flex;justify-content:flex-end;margin-top:4px;">
-          <button type="button" class="act-btn" id="btn-set-now-date" style="padding:3px 8px;font-size:10.5px;">Set to Current Date</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:5px;margin-top:6px;">
-          <span style="font-size:11px;color:var(--muted);">ZIP Climate:</span>
-          <input type="text" id="season-zip" class="cost-zip-input" inputmode="numeric" maxlength="5" value="" placeholder="ZIP" style="width:62px;padding:3px 6px;font-size:11px;" />
-          <button type="button" class="act-btn" id="btn-zip-locate" title="Detect ZIP code from current location" style="padding:3px 7px;font-size:10.5px;white-space:nowrap;">&#x1F4CD; Locate</button>
+        <div class="slider-wrap" style="margin-top:10px;">
+          <div class="slider-header">
+            <span>Season</span>
+            <span id="season-label">Season</span>
+          </div>
+          <input type="range" id="season-slider" min="0" max="100" value="66" />
+          <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);margin-top:2px;">
+            <span>Winter</span><span>Spring</span><span>Summer</span><span>Fall</span>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+            <button type="button" class="act-btn" id="btn-set-now-date" style="padding:3px 8px;font-size:10.5px;">Set to Current Date</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;margin-top:6px;">
+            <span style="font-size:11px;color:var(--muted);">ZIP Climate:</span>
+            <input type="text" id="season-zip" class="cost-zip-input" inputmode="numeric" maxlength="5" value="" placeholder="ZIP" style="width:62px;padding:3px 6px;font-size:11px;" />
+            <button type="button" class="act-btn" id="btn-zip-locate" title="Detect ZIP code from current location" style="padding:3px 7px;font-size:10.5px;white-space:nowrap;">&#x1F4CD; Locate</button>
+          </div>
         </div>
       </div>
-    </div>
+    </details>
   </aside>
   <button class="sidebar-expand-btn" id="btn-expand-sidebar" title="Show control panel (P)" aria-label="Show Controls">&#x25C2; Controls</button>
+
+  <!-- Bottom-Left Live Architectural Blueprint Preview -->
+  <div class="blueprint-preview-card" id="blueprint-preview-card" aria-label="Blueprint Preview">
+    <div class="blueprint-preview-head">
+      <span id="blueprint-preview-title">📐 Blueprint Preview</span>
+      <div style="display:flex;gap:4px;">
+        <button type="button" class="act-btn primary" id="btn-bp-preview-dl" title="Download high-res 3000×2100 Blueprint PNG" style="padding:2px 7px;font-size:10px;">⬇ PNG</button>
+        <button type="button" class="act-btn" id="btn-bp-preview-hide" title="Minimize blueprint preview" style="padding:2px 6px;font-size:10px;">✕</button>
+      </div>
+    </div>
+    <canvas id="blueprint-preview-canvas" width="500" height="350" title="Click to refresh preview"></canvas>
+  </div>
+  <button type="button" class="blueprint-preview-pill" id="btn-bp-preview-show" title="Show Blueprint Preview">📐 Blueprint</button>
 
   <!-- Selected Furniture Inspector -->
   <div class="inspector" id="furn-inspector">
@@ -411,18 +441,6 @@
     <div class="joy-hint">Walk &amp; Turn</div>
   </div>
 
-  <div class="custom-modal-backdrop" id="play-revert-modal" role="dialog" aria-modal="true" aria-label="Revert Play Mode Changes">
-    <div class="custom-modal-card" style="width:min(310px,calc(100vw - 28px));">
-      <div style="font-size:14.5px;font-weight:700;">Revert changes?</div>
-      <div style="font-size:12px;color:var(--muted);line-height:1.45;">
-        Reset any cars or items moved during Play Mode back to where they were before you entered Play Mode?
-      </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
-        <button type="button" class="act-btn" id="btn-revert-no" style="padding:6px 14px;font-size:11.5px;">No</button>
-        <button type="button" class="act-btn primary" id="btn-revert-yes" style="padding:6px 16px;font-size:11.5px;">Yes</button>
-      </div>
-    </div>
-  </div>
   <!-- Multi-Floor Indicator & Quick Switcher (shown once user enables/adds floors) -->
   <div class="floor-hud" id="floor-hud">
     <div class="floor-badge-title">
@@ -437,6 +455,14 @@
       <button type="button" class="act-btn" id="hud-full-house" style="padding:3px 7px;font-size:10.5px;">Full House</button>
       <button type="button" class="act-btn" id="hud-show-basements" style="padding:3px 7px;font-size:10.5px;display:none;" title="Show underground basements">Show Basements</button>
     </div>
+  </div>
+
+  <!-- Interactive Piano Progress Bar HUD (shown while seated at piano) -->
+  <div class="piano-player-hud" id="piano-player-hud">
+    <button type="button" class="act-btn primary" id="btn-piano-playpause" style="padding:4px 9px;font-size:11px;white-space:nowrap;">⏸ Pause</button>
+    <div style="font-weight:700;white-space:nowrap;">🎹 Für Elise</div>
+    <input type="range" id="piano-progress-slider" min="0" max="1000" value="0" aria-label="Für Elise progress" />
+    <span class="piano-player-meta" id="piano-progress-meta">Pg 1–2/5 · 0%</span>
   </div>
 
   <!-- Build House Assembly HUD (align stacked floors + place stairs) -->
@@ -526,9 +552,12 @@
   <script src="./js/interactive.js"></script>
   <script src="./js/furniture.js"></script>
   <script src="./js/playmode.js"></script>
+  <script src="./js/fur_elise_score.js"></script>
+  <script src="./js/piano.js"></script>
   <script src="./js/editor.js"></script>
   <script src="./js/cost.js"></script>
   <script src="./js/catalog-ui.js"></script>
   <script src="./js/multifloor.js"></script>
+  <script src="./js/blueprint.js"></script>
 </body>
 </html>

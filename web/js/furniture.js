@@ -258,6 +258,7 @@ function attachFurnitureDetails(displayName, itemGrp) {
     const inkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
 
     const kbGroup = new THREE.Group();
+    kbGroup.position.y = 0.03; // Clear the cabinet front lip so white keys never Z-fight
     const totalW = 4.334; // 52 inches exact standard 88-key span along Z
     const nWhite = 52;
     const wPitch = totalW / nWhite;
@@ -280,13 +281,33 @@ function attachFurnitureDetails(displayName, itemGrp) {
     felt.position.set(-0.405, 2.495, 0);
     kbGroup.add(felt);
 
-    // 52 individual white keys
+    // 52 individual hinged white keys + 36 hinged black keys indexed by MIDI (21=A0 .. 108=C8)
+    const WHITE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+    const whiteIdxToMidi = (idx) => {
+      if (idx === 0) return 21;
+      if (idx === 1) return 23;
+      const oct = Math.floor((idx - 2) / 7) + 1;
+      return 12 * (oct + 1) + WHITE_SEMITONES[(idx - 2) % 7];
+    };
+    const pianoKeys = new Map();
     const whiteKeyGeo = new THREE.BoxGeometry(0.60, 0.065, wPitch - 0.009);
     for (let i = 0; i < nWhite; i++) {
       const zc = zStart - (i + 0.5) * wPitch;
+      const midi = whiteIdxToMidi(i);
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.395, 2.462, zc);
       const wk = new THREE.Mesh(whiteKeyGeo, ivoryMat);
-      wk.position.set(-0.095, 2.462, zc);
-      kbGroup.add(wk);
+      wk.position.set(0.30, 0, 0);
+      pivot.add(wk);
+      kbGroup.add(pivot);
+      pianoKeys.set(midi, {
+        pivot,
+        axis: 'z',
+        pressAngle: -0.092,
+        isBlack: false,
+        strikeLocal: new THREE.Vector3(0.09, 2.528, zc),
+        amount: 0
+      });
     }
 
     // 36 black keys in exact 88-key pattern: A#0 + 7 octaves of (2 + 3)
@@ -300,9 +321,21 @@ function attachFurnitureDetails(displayName, itemGrp) {
     for (let i = 0; i < nWhite - 1; i++) {
       if (!hasBlackAfter(i)) continue;
       const zc = zStart - (i + 1) * wPitch;
+      const midi = whiteIdxToMidi(i) + 1;
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.390, 2.515, zc);
       const bk = new THREE.Mesh(blackKeyGeo, ebonyMat);
-      bk.position.set(-0.205, 2.515, zc);
-      kbGroup.add(bk);
+      bk.position.set(0.185, 0, 0);
+      pivot.add(bk);
+      kbGroup.add(pivot);
+      pianoKeys.set(midi, {
+        pivot,
+        axis: 'z',
+        pressAngle: -0.098,
+        isBlack: true,
+        strikeLocal: new THREE.Vector3(-0.06, 2.578, zc),
+        amount: 0
+      });
     }
 
     // Subtle brass nameplate above center of fallboard
@@ -310,33 +343,63 @@ function attachFurnitureDetails(displayName, itemGrp) {
     emblem.position.set(-0.535, 2.66, 0);
     kbGroup.add(emblem);
 
-    // Open sheet music resting on the music stand
-    [-0.24, 0.24].forEach((pz) => {
-      const page = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.58, 0.42), paperMat);
-      page.position.set(-0.32, 3.16, pz);
-      page.rotation.z = 0.08;
-      kbGroup.add(page);
-      for (let s = 0; s < 5; s++) {
-        const staff = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.016, 0.30), inkMat);
-        staff.position.set(-0.315, 2.98 + s * 0.09, pz);
-        staff.rotation.z = 0.08;
-        kbGroup.add(staff);
-      }
-    });
+    // Open 4-page Für Elise sheet music booklet resting on the music stand (CanvasTexture pages 1-2 & 3-4)
+    const sheetStackMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.9 });
+    const sheetLeftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+    const sheetRightMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+    // Stacked booklet backing (shifted +0.06' forward to completely clear the piano's built-in music ledge)
+    const bookletBack = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.72, 1.12), sheetStackMat);
+    bookletBack.position.set(-0.265, 3.24, 0);
+    bookletBack.rotation.z = 0.08;
+    kbGroup.add(bookletBack);
+    // Left open page (+Z = player's left: Page 1 or Page 3) & Right open page (-Z = player's right: Page 2 or Page 4)
+    const leftPageMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.70), sheetLeftMat);
+    leftPageMesh.position.set(-0.246, 3.24, 0.275);
+    leftPageMesh.rotation.set(0, Math.PI * 0.5, 0);
+    leftPageMesh.rotateX(-0.08);
+    kbGroup.add(leftPageMesh);
+    const rightPageMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.53, 0.70), sheetRightMat);
+    rightPageMesh.position.set(-0.246, 3.24, -0.275);
+    rightPageMesh.rotation.set(0, Math.PI * 0.5, 0);
+    rightPageMesh.rotateX(-0.08);
+    kbGroup.add(rightPageMesh);
 
-    // 3 polished brass pedals (Soft, Sostenuto, Sustain) + pedal box plate
+    // 3 polished hinged brass pedals (Soft=+Z/left, Sostenuto=0, Sustain=-Z/right)
     const pedalPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.96), detailPullBrassMat);
     pedalPlate.position.set(-0.53, 0.22, 0);
     kbGroup.add(pedalPlate);
-    [-0.28, 0.0, 0.28].forEach((pz) => {
+    const pianoPedals = {};
+    [
+      ['soft', 0.28],
+      ['sostenuto', 0.0],
+      ['sustain', -0.28]
+    ].forEach(([keyName, pz]) => {
+      const pPivot = new THREE.Group();
+      pPivot.position.set(-0.53, 0.18, pz);
+      pPivot.rotation.z = -0.08;
       const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.038, 0.075), detailPullBrassMat);
-      pedal.position.set(-0.42, 0.18, pz);
-      pedal.rotation.z = -0.08;
-      kbGroup.add(pedal);
+      pedal.position.set(0.11, 0, 0);
+      pPivot.add(pedal);
+      kbGroup.add(pPivot);
+      pianoPedals[keyName] = {
+        pivot: pPivot,
+        axis: 'z',
+        restAngle: -0.08,
+        pressDelta: -0.24,
+        footLocal: new THREE.Vector3(-0.34, 0.20, pz),
+        amount: 0
+      };
     });
 
     kbGroup.traverse((o) => { if (o.isMesh) o.userData.furnitureRoot = itemGrp; });
     itemGrp.add(kbGroup);
+    itemGrp.userData.pianoRig = {
+      keys: pianoKeys,
+      pedals: pianoPedals,
+      sheetMusic: { leftMat: sheetLeftMat, rightMat: sheetRightMat },
+      keyAxisLocal: new THREE.Vector3(0, 0, -1), // Bass -> Treble direction
+      frontNormalLocal: new THREE.Vector3(1, 0, 0) // Player side (+X)
+    };
     return;
   }
   if (displayName === 'Living TV Wall') {
@@ -825,7 +888,14 @@ function attachFurnitureDetails(displayName, itemGrp) {
     mir.userData.furnitureRoot = itemGrp;
     itemGrp.add(mir);
   } else if (itemGrp.userData.sourceId === 'cat_upright_piano') {
-    // 88-key keyboard + brass pedals on catalog Upright Piano (faces +Z)
+    // 88-key hinged keyboard + hinged brass pedals on catalog Upright Piano (faces +Z)
+    const WHITE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+    const whiteIdxToMidi = (idx) => {
+      if (idx === 0) return 21;
+      if (idx === 1) return 23;
+      const oct = Math.floor((idx - 2) / 7) + 1;
+      return 12 * (oct + 1) + WHITE_SEMITONES[(idx - 2) % 7];
+    };
     const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.22 });
     const ebonyMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.18 });
     const kbGrp = new THREE.Group();
@@ -835,27 +905,76 @@ function attachFurnitureDetails(displayName, itemGrp) {
     const xStart = -totalW * 0.5;
     const wGeo = new THREE.BoxGeometry(wPitch - 0.009, 0.06, 0.56);
     const bGeo = new THREE.BoxGeometry(wPitch * 0.62, 0.055, 0.34);
+    const pianoKeys = new Map();
     for (let i = 0; i < nWhite; i++) {
+      const xc = xStart + (i + 0.5) * wPitch;
+      const midi = whiteIdxToMidi(i);
+      const pivot = new THREE.Group();
+      pivot.position.set(xc, 2.45, 0.44);
       const wk = new THREE.Mesh(wGeo, ivoryMat);
-      wk.position.set(xStart + (i + 0.5) * wPitch, 2.45, 0.72);
-      kbGrp.add(wk);
+      wk.position.set(0, 0, 0.28);
+      pivot.add(wk);
+      kbGrp.add(pivot);
+      pianoKeys.set(midi, {
+        pivot,
+        axis: 'x',
+        pressAngle: 0.092,
+        isBlack: false,
+        strikeLocal: new THREE.Vector3(xc, 2.485, 0.88),
+        amount: 0
+      });
       if (i < nWhite - 1) {
         const posInOct = (i - 2) % 7;
         const hasB = i === 0 || (i >= 2 && (posInOct === 0 || posInOct === 1 || posInOct === 3 || posInOct === 4 || posInOct === 5));
         if (hasB) {
+          const bxc = xStart + (i + 1) * wPitch;
+          const bpiv = new THREE.Group();
+          bpiv.position.set(bxc, 2.50, 0.43);
           const bk = new THREE.Mesh(bGeo, ebonyMat);
-          bk.position.set(xStart + (i + 1) * wPitch, 2.50, 0.60);
-          kbGrp.add(bk);
+          bk.position.set(0, 0, 0.17);
+          bpiv.add(bk);
+          kbGrp.add(bpiv);
+          pianoKeys.set(midi + 1, {
+            pivot: bpiv,
+            axis: 'x',
+            pressAngle: 0.098,
+            isBlack: true,
+            strikeLocal: new THREE.Vector3(bxc, 2.535, 0.72),
+            amount: 0
+          });
         }
       }
     }
-    [-0.28, 0, 0.28].forEach((px) => {
+    const pianoPedals = {};
+    [
+      ['soft', -0.28],
+      ['sostenuto', 0.0],
+      ['sustain', 0.28]
+    ].forEach(([keyName, px]) => {
+      const pPivot = new THREE.Group();
+      pPivot.position.set(px, 0.18, 0.46);
+      pPivot.rotation.x = 0.08;
       const ped = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.038, 0.24), detailPullBrassMat);
-      ped.position.set(px, 0.18, 0.58);
-      kbGrp.add(ped);
+      ped.position.set(0, 0, 0.12);
+      pPivot.add(ped);
+      kbGrp.add(pPivot);
+      pianoPedals[keyName] = {
+        pivot: pPivot,
+        axis: 'x',
+        restAngle: 0.08,
+        pressDelta: 0.24,
+        footLocal: new THREE.Vector3(px, 0.20, 0.66),
+        amount: 0
+      };
     });
     kbGrp.traverse((o) => { if (o.isMesh) o.userData.furnitureRoot = itemGrp; });
     itemGrp.add(kbGrp);
+    itemGrp.userData.pianoRig = {
+      keys: pianoKeys,
+      pedals: pianoPedals,
+      keyAxisLocal: new THREE.Vector3(1, 0, 0),
+      frontNormalLocal: new THREE.Vector3(0, 0, 1)
+    };
   } else if (itemGrp.userData.sourceId === 'cat_washer_dryer') {
     const drumMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.6 });
     const glassRingMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.45, roughness: 0.1 });
@@ -1724,7 +1843,7 @@ const INTERACTIVE_CATALOG_IDS = new Set([
   'standing_fan', 'air_purifier', 'mini_fridge',
   'table_lamp', 'electric_fireplace', 'smart_speaker',
   'washer_dryer', 'dishwasher', 'treadmill',
-  'car', 'garage_room'
+  'car', 'garage_room', 'upright_piano'
 ]);
 
 const SWATCH_WOOD = [

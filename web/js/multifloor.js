@@ -161,31 +161,59 @@ function addCeilingPlanesWithHoles(parentGrp, baseRects, yPos, holes) {
   }
 }
 
+let mfCustomPointLights = [];
 function addCustomFloorLights(parentGrp, floorY, ox, oz) {
+  const isBasement = floorY < -0.5;
   [[20, -14], [48, -22]].forEach(([lx, lz]) => {
-    const pt = new THREE.PointLight(0xffe6bd, 1.15, 48, 1.4);
-    pt.position.set(lx + ox, floorY + 7.1, lz + oz);
+    const pt = new THREE.PointLight(0xffe6bd, isBasement ? 0.55 : 0.30, 28, 2.0);
+    pt.position.set(lx + ox, floorY + 6.4, lz + oz);
     parentGrp.add(pt);
+    mfCustomPointLights.push(pt);
   });
 }
 
 function buildCopiedGroundArch(fNum, floorY, ox, oz, parentGrp, stairHoles, ceilHoles) {
+  const hideClonedFloorSlabs = stairHoles.length > 0;
   const cloneLayer = (srcGrp) => {
     if (!srcGrp) return;
     const cl = srcGrp.clone(true);
     cl.visible = true;
     cl.position.set(ox, floorY, oz);
+    if (hideClonedFloorSlabs) {
+      cl.children.forEach((child) => {
+        if (!child.geometry) return;
+        if (!child.geometry.boundingBox) child.geometry.computeBoundingBox();
+        const bb = child.geometry.boundingBox;
+        if (bb && bb.max.y <= 0.06 && bb.min.y >= -0.60) {
+          child.visible = false;
+        }
+      });
+    }
     parentGrp.add(cl);
   };
   cloneLayer(layerGroups['Home_Existing']);
   cloneLayer(layerGroups['Home_Proposed']);
-  // Register floor slabs (respecting stairwell holes) & all interior/exterior walls at this floor's Y
+  if (typeof recessedLightsGroup !== 'undefined' && recessedLightsGroup) {
+    const lightsCl = recessedLightsGroup.clone(true);
+    lightsCl.visible = true;
+    lightsCl.position.set(ox, floorY, oz);
+    lightsCl.traverse((obj) => {
+      if (obj.isPointLight) {
+        obj.intensity = Math.min(obj.intensity, fNum < 0 ? 0.65 : 0.45);
+        mfCustomPointLights.push(obj);
+      }
+    });
+    parentGrp.add(lightsCl);
+  }
+  // Register floor slabs (respecting stairwell holes) & cut real open stairwell holes through copied floor slabs!
   const slabs = HOUSE_SHELL_SLABS.map(([x0, x1, z0, z1]) => [x0 + ox, x1 + ox, z0 + oz, z1 + oz]);
-  let cutSlabs = slabs;
-  stairHoles.forEach((h) => { cutSlabs = subtractHoleFromRects(cutSlabs, h); });
-  cutSlabs.forEach(([x0, x1, z0, z1]) => {
-    mfActiveFloorSlabs.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, y: floorY });
-  });
+  if (hideClonedFloorSlabs) {
+    addSlabsWithHoles(parentGrp, slabs, floorY - 0.25, 0.50, mfGroundCutFloorMat, stairHoles, floorY);
+  } else {
+    slabs.forEach(([x0, x1, z0, z1]) => {
+      mfActiveFloorSlabs.push({ minX: x0, maxX: x1, minZ: z0, maxZ: z1, y: floorY });
+    });
+  }
   for (let i = 0; i < AVATAR_OBS.length; i++) {
     const b = AVATAR_OBS[i];
     const wx0 = b[0] + ox, wx1 = b[1] + ox, wz0 = b[2] + oz, wz1 = b[3] + oz;
@@ -193,9 +221,9 @@ function buildCopiedGroundArch(fNum, floorY, ox, oz, parentGrp, stairHoles, ceil
     const hBase = (b.length >= 6 ? b[5] : 0);
     mfActiveWallBoxes.push([wx0, wx1, wz0, wz1, floorY + Math.min(hTop, 7.92), floorY + hBase]);
   }
-  // Bright drywall interior ceiling (facing down) + warm basement/floor lighting
+  // Bright drywall interior ceiling (facing down) + warm fill for basements
   addCeilingPlanesWithHoles(parentGrp, slabs, floorY + 7.88, ceilHoles);
-  addCustomFloorLights(parentGrp, floorY, ox, oz);
+  if (fNum < 0) addCustomFloorLights(parentGrp, floorY, ox, oz);
 }
 
 function buildEmptyHouseShell(fNum, floorY, ox, oz, parentGrp, stairHoles, ceilHoles = []) {
@@ -425,17 +453,17 @@ function buildStaircase3D(st) {
     tread.receiveShadow = true;
     g.add(tread);
   }
-  // Clean left & right handrails anchored directly onto first, middle, and top steps
-  [-stairW * 0.5 + 0.08, stairW * 0.5 - 0.08].forEach((rx) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, slopeLen), mfStairRailMat);
-    rail.position.set(rx, FLOOR_HEIGHT * 0.5 + 2.65, 0);
+  // Clean left & right handrails anchored directly onto first, middle, and top steps (inset to avoid wall/ceiling clipping)
+  [-stairW * 0.5 + 0.14, stairW * 0.5 - 0.14].forEach((rx) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, slopeLen), mfStairRailMat);
+    rail.position.set(rx, FLOOR_HEIGHT * 0.5 + 2.35, 0);
     rail.rotation.x = -slopeAng;
     g.add(rail);
     [0, 0.5, 1].forEach((frac) => {
       const py = frac * FLOOR_HEIGHT;
       const pz = -runLen * 0.5 + frac * runLen;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.65, 0.10), mfStairRailMat);
-      post.position.set(rx, py + 1.325, pz);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.35, 0.09), mfStairRailMat);
+      post.position.set(rx, py + 1.175, pz);
       g.add(post);
     });
   });
@@ -465,6 +493,7 @@ function rebuildMultiFloorScene() {
   while (mfRoofsGroup.children.length) mfRoofsGroup.remove(mfRoofsGroup.children[0]);
   mfActiveWallBoxes = [];
   mfActiveFloorSlabs = [];
+  mfCustomPointLights = [];
 
   const isStacked = (mfState.viewMode === 'build' || mfState.viewMode === 'full');
   const showGroundBase = isStacked || mfState.activeFloor === 0;
@@ -529,7 +558,7 @@ function rebuildMultiFloorScene() {
           floorY + 8.05, 6.6
         );
         mfRoofsGroup.add(hip);
-      } else if (fNum !== -1) {
+      } else if (fNum !== -1 && !mfState.floors.has(fNum + 1)) {
         const roofRects = HOUSE_SHELL_SLABS.map(([x0, x1, z0, z1]) => [x0 + rec.offsetX, x1 + rec.offsetX, z0 + rec.offsetZ, z1 + rec.offsetZ]);
         addSlabsWithHoles(mfRoofsGroup, roofRects, floorY + 8.24, 0.42, mfFlatRoofMat, ceilHoles, null);
       }
@@ -551,9 +580,11 @@ function rebuildMultiFloorScene() {
       applyRoofStyle('pitched');
       roofGroup.visible = true;
     } else if (topFloorNum > 0) {
-      roofGroup.visible = false; // Replaced by hole-cut flat separator slab so stairs pass cleanly from 0 -> 1!
-      const gCeilHoles = mfState.stairs.filter((st) => st.fromFloor === 0).map(getStairHoleRect);
-      addSlabsWithHoles(mfRoofsGroup, HOUSE_SHELL_SLABS, 8.24, 0.42, mfFlatRoofMat, gCeilHoles, null);
+      roofGroup.visible = false; // Floor 1's own hole-cut slab forms the separator; add flat cap only if Floor 1 is absent
+      if (!mfState.floors.has(1)) {
+        const gCeilHoles = mfState.stairs.filter((st) => st.fromFloor === 0).map(getStairHoleRect);
+        addSlabsWithHoles(mfRoofsGroup, HOUSE_SHELL_SLABS, 8.24, 0.42, mfFlatRoofMat, gCeilHoles, null);
+      }
     }
   } else if (mfState.viewMode === 'build') {
     roofGroup.visible = false;
@@ -580,6 +611,7 @@ function rebuildMultiFloorScene() {
   }
 
   syncMultiFloorUI();
+  if (typeof refreshBlueprintPreview === 'function') refreshBlueprintPreview();
 }
 
 function getMultiFloorSupportY(x, z, curY) {
@@ -600,7 +632,8 @@ function getMultiFloorSupportY(x, z, curY) {
       const lz = rdx * s + rdz * c;
       if (Math.abs(lx) <= 2.15 && lz >= -5.6 && lz <= 5.6) {
         const t = THREE.MathUtils.clamp((lz + 5.25) / 10.5, 0, 1);
-        const stairY = baseY + t * FLOOR_HEIGHT;
+        // Align avatar feet cleanly ON TOP of each step tread (never sinking mid-shin into the steps)
+        const stairY = baseY + Math.min(FLOOR_HEIGHT, (t + 0.65 / 14) * FLOOR_HEIGHT);
         const diff = Math.abs(stairY - curY);
         if (stairY <= curY + 1.8 && diff < bestStairDiff) {
           bestStairDiff = diff;
