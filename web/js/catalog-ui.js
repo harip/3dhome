@@ -844,6 +844,9 @@ function animate() {
       avatar.x = walk.pos.x;
       avatar.z = walk.pos.z;
       avatar.yaw = walk.yaw;
+      updateRoomBadge();
+      drawTourMinimap();
+      avatar.yaw = walk.yaw;
       avatar.pitch = walk.pitch;
       updateRoomBadge();
       updateAvatarMesh(dt, 0);

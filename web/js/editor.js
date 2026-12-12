@@ -42,6 +42,90 @@ let draggingCamera = false;
 let draggingFurniture = false;
 let dragMoved = false;
 let pendingDragUndo = null;
+let draggingSwitchRoot = null;
+let draggingSwitchClickFn = null;
+let switchDragMoved = false;
+const _swNormalMat = new THREE.Matrix3();
+const _swWorldNormal = new THREE.Vector3();
+const _swPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -4.0);
+const _swHit = new THREE.Vector3();
+
+function raycastLightSwitch(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const swMeshes = interactiveHitMeshes.filter((m) => {
+    if (!m.userData || !m.userData.isLightSwitch) return false;
+    for (let p = m; p; p = p.parent) { if (!p.visible) return false; }
+    return true;
+  });
+  const hits = raycaster.intersectObjects(swMeshes, false);
+  return hits.length > 0 ? hits[0] : null;
+}
+
+function snapSwitchToWallAtPointer(swRoot, clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+
+  // 1. Direct raycast against visible vertical wall faces
+  const visWalls = (typeof structWallMeshes !== 'undefined')
+    ? structWallMeshes.filter((m) => {
+        for (let p = m; p; p = p.parent) { if (!p.visible) return false; }
+        return true;
+      })
+    : [];
+  const wallHits = raycaster.intersectObjects(visWalls, false);
+  for (let i = 0; i < wallHits.length; i++) {
+    const h = wallHits[i];
+    if (!h.face) continue;
+    _swNormalMat.getNormalMatrix(h.object.matrixWorld);
+    _swWorldNormal.copy(h.face.normal).applyMatrix3(_swNormalMat).normalize();
+    if (Math.abs(_swWorldNormal.y) < 0.35) {
+      const lenXZ = Math.hypot(_swWorldNormal.x, _swWorldNormal.z) || 1;
+      const nx = _swWorldNormal.x / lenXZ;
+      const nz = _swWorldNormal.z / lenXZ;
+      const clampedY = THREE.MathUtils.clamp(h.point.y, 1.8, 6.6);
+      swRoot.position.set(h.point.x + nx * 0.018, clampedY, h.point.z + nz * 0.018);
+      swRoot.rotation.y = Math.atan2(nx, nz);
+      return true;
+    }
+  }
+
+  // 2. Fallback: project onto nearest full-height WALL_BOXES face
+  _swPlane.constant = -swRoot.position.y;
+  if (raycaster.ray.intersectPlane(_swPlane, _swHit) && typeof WALL_BOXES !== 'undefined') {
+    let bestD = Infinity, bx = swRoot.position.x, bz = swRoot.position.z, bnx = 0, bnz = 1;
+    for (let i = 0; i < WALL_BOXES.length; i++) {
+      const wb = WALL_BOXES[i];
+      if ((wb[4] || 0) < 6.5) continue;
+      const x0 = wb[0], x1 = wb[1], z0 = wb[2], z1 = wb[3];
+      const cx = THREE.MathUtils.clamp(_swHit.x, x0, x1);
+      const cz = THREE.MathUtils.clamp(_swHit.z, z0, z1);
+      const cands = [
+        [x0, cz, -1, 0],
+        [x1, cz,  1, 0],
+        [cx, z0,  0, -1],
+        [cx, z1,  0,  1]
+      ];
+      for (let c = 0; c < cands.length; c++) {
+        const [px, pz, nx, nz] = cands[c];
+        const d = Math.hypot(_swHit.x - px, _swHit.z - pz);
+        if (d < bestD) {
+          bestD = d; bx = px; bz = pz; bnx = nx; bnz = nz;
+        }
+      }
+    }
+    if (bestD < 12) {
+      swRoot.position.set(bx + bnx * 0.018, swRoot.position.y, bz + bnz * 0.018);
+      swRoot.rotation.y = Math.atan2(bnx, bnz);
+      return true;
+    }
+  }
+  return false;
+}
 let movedBeyondClick = false;
 let pointerDownX = 0, pointerDownY = 0;
 let dragButton = 0;
@@ -81,6 +165,9 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
 
   if (activePointers.size === 2) {
     finishFurnitureDrag();
+    draggingSwitchRoot = null;
+    draggingSwitchClickFn = null;
+    switchDragMoved = false;
     draggingCamera = true;
     movedBeyondClick = true;
     const m = getTwoPointerMetrics();
@@ -97,6 +184,17 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
   dragButton = e.button;
+
+  if ((mode === 'orbit' || mode === 'edit') && !pendingPlaceCatalogItem && e.button === 0 && !e.shiftKey) {
+    const swHit = raycastLightSwitch(e.clientX, e.clientY);
+    if (swHit && swHit.object.userData.switchRoot) {
+      draggingSwitchRoot = swHit.object.userData.switchRoot;
+      draggingSwitchClickFn = swHit.object.userData.onInteractiveClick || null;
+      switchDragMoved = false;
+      renderer.domElement.style.cursor = 'grabbing';
+      return;
+    }
+  }
 
   if (mode === 'edit' && !pendingPlaceCatalogItem && e.button === 0 && !e.shiftKey) {
     const hit = raycastFurniture(e.clientX, e.clientY);
@@ -175,6 +273,15 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     movedBeyondClick = true;
   }
 
+  if (draggingSwitchRoot) {
+    if (movedBeyondClick) {
+      if (snapSwitchToWallAtPointer(draggingSwitchRoot, e.clientX, e.clientY)) {
+        switchDragMoved = true;
+      }
+    }
+    return;
+  }
+
   if (draggingFurniture && selectedItem) {
     const isCtr = isCountertopItem(selectedItem);
     if (isCtr) {
@@ -245,7 +352,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   }
 
   if (mode === 'edit') {
-    const hover = raycastFurniture(e.clientX, e.clientY);
+    const hover = raycastLightSwitch(e.clientX, e.clientY) || raycastFurniture(e.clientX, e.clientY);
     renderer.domElement.style.cursor = hover ? 'grab' : 'default';
   } else if ((mode === 'orbit' || mode === 'walk') && interactiveHitMeshes.length) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -253,7 +360,11 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointerNDC, camera);
     const ih = raycaster.intersectObjects(interactiveHitMeshes, false);
-    renderer.domElement.style.cursor = ih.length ? 'pointer' : 'default';
+    if (ih.length && mode === 'orbit' && ih[0].object.userData && ih[0].object.userData.isLightSwitch) {
+      renderer.domElement.style.cursor = 'grab';
+    } else {
+      renderer.domElement.style.cursor = ih.length ? 'pointer' : 'default';
+    }
   }
 });
 
@@ -274,7 +385,21 @@ function handleCanvasPointerEnd(e, isCancel) {
     return;
   }
 
-  if (costBoxDragging) {
+  if (draggingSwitchRoot) {
+    const sw = draggingSwitchRoot;
+    const fn = draggingSwitchClickFn;
+    const moved = switchDragMoved;
+    draggingSwitchRoot = null;
+    draggingSwitchClickFn = null;
+    switchDragMoved = false;
+    renderer.domElement.style.cursor = 'default';
+    if (!moved && !isCancel && !hadMulti && fn) {
+      fn();
+    } else if (moved) {
+      if (typeof saveLightSwitchPositions === 'function') saveLightSwitchPositions();
+      showToast(`Moved ${sw.userData.switchLabel || ''} Light Switch`);
+    }
+  } else if (costBoxDragging) {
     costBoxDragging = false;
     costMarqueeEl.style.display = 'none';
     if (!isCancel && !hadMulti) {
@@ -540,19 +665,37 @@ try {
 const sidebarEl = document.getElementById('sidebar');
 const collapseSidebarBtn = document.getElementById('btn-collapse-sidebar');
 const expandSidebarBtn = document.getElementById('btn-expand-sidebar');
+function syncMinimapSidebarOffset() {
+  const mm = document.getElementById('tour-minimap');
+  if (!mm || !sidebarEl) return;
+  if (sidebarEl.classList.contains('collapsed')) {
+    mm.classList.remove('sidebar-open');
+    return;
+  }
+  const sbRect = sidebarEl.getBoundingClientRect();
+  // Estimate minimap top edge (bottom: 54px, height ~148px-180px depending on tour progress bar)
+  const mmHeight = mm.offsetHeight || 148;
+  const mmTop = window.innerHeight - 54 - mmHeight;
+  const overlapsVertically = (sbRect.bottom + 12) >= mmTop;
+  mm.classList.toggle('sidebar-open', overlapsVertically);
+}
+
 function setSidebarCollapsed(collapsed, persist = true) {
   sidebarEl.classList.toggle('collapsed', collapsed);
   expandSidebarBtn.classList.toggle('visible', collapsed);
   collapseSidebarBtn.setAttribute('aria-expanded', String(!collapsed));
   expandSidebarBtn.setAttribute('aria-expanded', String(!collapsed));
-  const mm = document.getElementById('tour-minimap');
-  if (mm) mm.classList.toggle('sidebar-open', !collapsed);
+  requestAnimationFrame(syncMinimapSidebarOffset);
   if (persist) {
     try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (_) {}
   }
 }
 collapseSidebarBtn.onclick = () => setSidebarCollapsed(true);
 expandSidebarBtn.onclick = () => setSidebarCollapsed(false);
+sidebarEl.querySelectorAll('details.ctrl-section').forEach((det) => {
+  det.addEventListener('toggle', () => requestAnimationFrame(syncMinimapSidebarOffset));
+});
+window.addEventListener('resize', syncMinimapSidebarOffset);
 try {
   setSidebarCollapsed(localStorage.getItem(SIDEBAR_KEY) !== '0', false);
 } catch (_) {

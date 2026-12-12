@@ -66,3 +66,10 @@ Use this skill when adding or updating the **New Construction Cost Estimator** (
 - [ ] Entering a 5-digit ZIP (e.g., `02138`) updates `#cost-zip-loc` with metro label and multiplier (`1.18x`).
 - [ ] Selecting a single calibrated room (e.g., `4-Season Room`) reports exact `sq ft` (`~120 sq ft`), and `Box Select` + `Element` multi-selection highlights and deduplicates properly.
 - [ ] Clicking **Estimate Cost** opens the modal with live `EstimationPro.ai` EPCI + Low/Mid/High breakdown, soft costs, and attribution.
+- [ ] **Multi-Floor Integration (`web/js/cost.js`):** Include added basements, upper floors, custom rooms, and staircases in the cost estimate, and automatically hide `#floor-hud` (and `#blueprint-preview-card`) while `mode === 'cost'` so panels never overlap.
+
+
+---
+
+## Privacy Rule (Mandatory)
+- **Never add any personal or location information ever** (no names, street addresses, cities, states, ZIP codes, firm names, or identifying project numbers) in generated code, UI labels, exported files, or documentation.

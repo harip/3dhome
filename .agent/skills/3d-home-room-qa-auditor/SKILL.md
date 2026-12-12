@@ -20,9 +20,9 @@ Use this skill on **any** 3D floor-plan viewer project to dynamically discover e
 Before spawning any room agents, run a lightweight discovery script/inspection on the target project (`web/index.html`, `web/model_data.js`, and optional source floor-plan PDF) to build a **per-room manifest** automatically:
 
 1. **Discover Viewer & Data Files:**
-   - Locate the viewer HTML (`web/index.html`), 3D data bundle (`web/model_data.js`), local dev server URL, and optional reference floor-plan PDF.
+   - Locate the viewer HTML (`web/index.html`), stylesheet (`web/css/styles.css`), modular JS files (`web/js/*.js`), 3D data bundle (`web/model_data.js`), local dev server URL, and optional reference floor-plan PDF.
 2. **Discover Rooms & Footprints:**
-   - Parse the room registry (`ROOMS`, `ROOM_FOOTPRINT_OVERRIDES`, and/or `ROOM_VIEW_ORDER` / `VIEWS`) from `web/index.html`.
+   - Parse the room registry (`ROOMS`, `ROOM_FOOTPRINT_OVERRIDES`, and/or `ROOM_VIEW_ORDER` / `VIEWS`) from `web/js/playmode.js`, `web/js/cost.js`, and `web/js/scene.js` (or `web/index.html` for single-file viewers).
    - For any room lacking explicit overrides, infer its 2D footprint from enclosing `wallBoxes` (flagging open-concept or doorway-adjacent spans for calibration review).
    - Auto-classify each room's **applicable audit modules** from its name and discovered fixtures (e.g., *Kitchen/Pantry* → appliances & cabinets; *Bath/Powder* → toilet/sink/shower; *Sunroom/Porch/Deck* → sliding/exterior doors; *Closet/Office* → built-in shelving/bookcases).
 3. **Discover Per-Room Element Inventory:**
@@ -79,7 +79,8 @@ Each room agent audits every category applicable to its discovered manifest:
 
 ### F. Walkability & Play Mode Passage
 - [ ] **Doorway & Pathway Clearance:** Play Mode avatar can enter and navigate the room with `>= 24"` clear walkways between furniture and walls.
-- [ ] **Back-Wall X-Ray:** In `3rd Person` Play mode (`X` enabled), only walls behind the avatar turn X-Ray—never the wall in front.
+- [ ] **Room Badge & Minimap Accuracy:** `#play-room-badge` uses exact room-box containment (showing `"Corridor"` in interior passages and `"Outside"` outdoors — never nearest room center); `#tour-minimap` smoothly fades out when the player moves outside its visible borders.
+- [ ] **Back-Wall X-Ray & Camera Framing:** In `3rd Person` Play mode, walls never slice open or vanish unexpectedly, and the camera uses an overhead boom when Roof is off and 3-ray frustum clearance when Roof is on.
 
 ### G. Dimensions & Cost-Takeoff Accuracy
 - [ ] **Calibrated `W × D`:** With the Dimensions toggle checked, the room's badge matches the architectural plan callouts (no doorway ray-overshoot).
@@ -98,5 +99,11 @@ Each room agent audits every category applicable to its discovered manifest:
 
 - **Do NOT write defect reports, markdown tables, or new documentation files.**
 - Each room agent returns only a minimal list of concrete issues found (element name, what's wrong, exact coordinates/fix needed) — or `OK` if clean.
-- Immediately fix every issue directly in `web/index.html` (or `web/model_data.js` if structural).
+- Immediately fix every issue directly in the relevant modular file (`web/js/*.js`, `web/css/styles.css`, `web/index.html`, or `web/model_data.js` if structural) and verify all JS modules with `node --check`.
 - Re-verify only the rooms that had fixes until every discovered room passes cleanly with `0` console errors, then summarize the fixes in 2–4 bullets.
+
+
+---
+
+## Privacy Rule (Mandatory)
+- **Never add any personal or location information ever** (no names, street addresses, cities, states, ZIP codes, firm names, or identifying project numbers) in generated code, UI labels, exported files, or documentation.

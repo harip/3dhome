@@ -11,7 +11,7 @@
   <meta property="og:url" content="https://harip.github.io/3dhome/web/" />
   <meta property="og:image" content="https://harip.github.io/3dhome/docs/preview_iso_front.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=cad3" />
 </head>
 <body>
   <div id="canvas-wrap"></div>
@@ -388,9 +388,24 @@
         <button type="button" class="act-btn" id="btn-bp-preview-hide" title="Minimize blueprint preview" style="padding:2px 6px;font-size:10px;">✕</button>
       </div>
     </div>
-    <canvas id="blueprint-preview-canvas" width="500" height="350" title="Click to refresh preview"></canvas>
+    <canvas id="blueprint-preview-canvas" width="540" height="360" title="Click to enlarge blueprint"></canvas>
   </div>
   <button type="button" class="blueprint-preview-pill" id="btn-bp-preview-show" title="Show Blueprint Preview">📐 Blueprint</button>
+
+  <div id="bp-zoom-modal" class="bp-zoom-modal" aria-hidden="true">
+    <div class="bp-zoom-dialog">
+      <div class="bp-zoom-head">
+        <span id="bp-zoom-title">Architectural CAD Blueprint · Sheet A-101</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="act-btn primary" id="btn-bp-zoom-dl">⬇ Download High-Res PNG</button>
+          <button type="button" class="act-btn" id="btn-bp-zoom-close">✕ Close</button>
+        </div>
+      </div>
+      <div class="bp-zoom-body">
+        <img id="bp-zoom-img" alt="Architectural CAD Blueprint Preview" />
+      </div>
+    </div>
+  </div>
 
   <!-- Selected Furniture Inspector -->
   <div class="inspector" id="furn-inspector">
@@ -558,6 +573,6 @@
   <script src="./js/cost.js"></script>
   <script src="./js/catalog-ui.js"></script>
   <script src="./js/multifloor.js"></script>
-  <script src="./js/blueprint.js"></script>
+  <script src="./js/blueprint.js?v=cad5"></script>
 </body>
 </html>

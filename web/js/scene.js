@@ -377,6 +377,86 @@ const RECESSED_LIGHT_DEFS = [
 ];
 
 const recessedLightItems = [];
+const lightSwitchRoots = [];
+const SWITCH_POS_KEY = 'home3d_switches_v1';
+
+// Exact interior wall-mounted switch defaults [x, y, z, rotY] keyed by RECESSED_LIGHT_DEFS label
+const LIGHT_SWITCH_DEFS = {
+  'Living Room':      [18.80, 4.0, -13.63, 0],
+  'Living Room West': [19.20, 4.0, -13.63, 0],
+  'Kitchen':          [38.60, 4.0, -25.75, Math.PI],
+  'Kitchen Island':   [39.00, 4.0, -25.75, Math.PI],
+  'Dining':           [37.50, 4.0, -18.20, -Math.PI * 0.5],
+  'Master Suite':     [55.10, 4.0, -25.75, Math.PI],
+  'Master W.I.C.':    [54.63, 4.0, -18.85, Math.PI * 0.5],
+  'Bedroom #1':       [9.60,  4.0, -14.00, Math.PI],
+  'Bedroom #2':       [9.60,  4.0, -13.63, 0],
+  'Bath #1':          [12.63, 4.0, -18.40, Math.PI * 0.5],
+  '4-Season Room':    [18.67, 4.0, -27.50, -Math.PI * 0.5],
+  'Pantry':           [40.38, 4.0, -29.05, Math.PI * 0.5],
+  'Office':           [54.80, 4.0, -13.63, 0],
+  'Foyer / Entry':    [46.80, 4.0, -5.25,  Math.PI],
+  'Covered Porch':    [47.20, 4.0, -5.25,  Math.PI],
+  'Foyer / Hall':     [45.00, 4.0, -17.17, 0],
+  'Bath #2':          [50.38, 4.0, -21.95, -Math.PI * 0.5],
+  'Powder Rm':        [41.13, 4.0, -9.00,  -Math.PI * 0.5]
+};
+
+const switchPlateMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.42, metalness: 0.04 });
+const switchBezelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.48, metalness: 0.06 });
+const switchRockerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.05 });
+const switchScrewMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.65 });
+const switchPlateGeo = new THREE.BoxGeometry(0.28, 0.44, 0.035);
+const switchBezelGeo = new THREE.BoxGeometry(0.14, 0.26, 0.042);
+const switchRockerGeo = new THREE.BoxGeometry(0.11, 0.21, 0.045);
+const switchScrewGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.04, 8);
+const switchLedGeo = new THREE.SphereGeometry(0.014, 8, 8);
+
+function saveLightSwitchPositions() {
+  try {
+    const out = {};
+    for (let i = 0; i < lightSwitchRoots.length; i++) {
+      const sw = lightSwitchRoots[i];
+      out[sw.userData.switchLabel] = {
+        x: +sw.position.x.toFixed(4),
+        y: +sw.position.y.toFixed(4),
+        z: +sw.position.z.toFixed(4),
+        rotY: +sw.rotation.y.toFixed(5)
+      };
+    }
+    localStorage.setItem(SWITCH_POS_KEY, JSON.stringify(out));
+  } catch (_) {}
+}
+
+function loadLightSwitchPositions() {
+  try {
+    const raw = localStorage.getItem(SWITCH_POS_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return;
+    for (let i = 0; i < lightSwitchRoots.length; i++) {
+      const sw = lightSwitchRoots[i];
+      const saved = data[sw.userData.switchLabel];
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && Number.isFinite(saved.z)) {
+        sw.position.set(saved.x, saved.y, saved.z);
+        if (Number.isFinite(saved.rotY)) sw.rotation.y = saved.rotY;
+      }
+    }
+  } catch (_) {}
+}
+
+function resetLightSwitchPositions() {
+  for (let i = 0; i < lightSwitchRoots.length; i++) {
+    const sw = lightSwitchRoots[i];
+    const d = sw.userData.defaultSwitchPos;
+    if (d) {
+      sw.position.set(d.x, d.y, d.z);
+      sw.rotation.y = d.rotY;
+    }
+  }
+  try { localStorage.removeItem(SWITCH_POS_KEY); } catch (_) {}
+}
+
 let lastRecessFactor = 0;
 const beamCanvas = document.createElement('canvas');
 beamCanvas.width = 1;
@@ -401,6 +481,15 @@ function syncRecessedItem(item) {
   item.beamMat.opacity = 0.02 * eff;
   item.beam.visible = eff > 0.01;
   if (item.light) item.light.intensity = item.baseIntensity * eff;
+  const isOn = eff > 0.25;
+  if (item.switchRocker) {
+    item.switchRocker.rotation.x = isOn ? -0.22 : 0.22;
+  }
+  if (item.switchLedMat) {
+    item.switchLedMat.color.setHex(isOn ? 0x4ade80 : 0x94a3b8);
+    item.switchLedMat.emissive.setHex(isOn ? 0x22c55e : 0xf59e0b);
+    item.switchLedMat.emissiveIntensity = isOn ? 1.1 : 0.35;
+  }
 }
 
 const ceilingFanMetalMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.35, metalness: 0.45 });
@@ -520,7 +609,70 @@ RECESSED_LIGHT_DEFS.forEach(([xIn, yIn, zFt, hasLight, baseIntensity, distance, 
     m.userData.isLightToggle = true;
     interactiveHitMeshes.push(m);
   });
+
+  // Wall-mounted Light Switch for this room light (interactive via O key, click, and draggable in Orbit mode)
+  const swDef = LIGHT_SWITCH_DEFS[label];
+  if (swDef) {
+    const [sx, sy, sz, rotY] = swDef;
+    const nx = Math.sin(rotY);
+    const nz = Math.cos(rotY);
+    const px = sx + nx * 0.018;
+    const pz = sz + nz * 0.018;
+
+    const switchRoot = new THREE.Group();
+    switchRoot.name = `LightSwitch_${label}`;
+    switchRoot.position.set(px, sy, pz);
+    switchRoot.rotation.y = rotY;
+    switchRoot.userData.isLightSwitchRoot = true;
+    switchRoot.userData.switchLabel = label;
+    switchRoot.userData.defaultSwitchPos = { x: px, y: sy, z: pz, rotY };
+    fixtureGroup.add(switchRoot);
+    lightSwitchRoots.push(switchRoot);
+
+    const plate = new THREE.Mesh(switchPlateGeo, switchPlateMat);
+    plate.position.set(0, 0, 0.018);
+    plate.castShadow = true;
+    plate.receiveShadow = true;
+
+    const bezel = new THREE.Mesh(switchBezelGeo, switchBezelMat);
+    bezel.position.set(0, 0, 0.024);
+
+    const rocker = new THREE.Mesh(switchRockerGeo, switchRockerMat);
+    rocker.position.set(0, 0, 0.042);
+    rocker.rotation.x = 0.22;
+
+    const screwTop = new THREE.Mesh(switchScrewGeo, switchScrewMat);
+    screwTop.rotation.x = Math.PI * 0.5;
+    screwTop.position.set(0, 0.165, 0.022);
+
+    const screwBot = new THREE.Mesh(switchScrewGeo, switchScrewMat);
+    screwBot.rotation.x = Math.PI * 0.5;
+    screwBot.position.set(0, -0.165, 0.022);
+
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.35,
+      roughness: 0.3
+    });
+    const ledDot = new THREE.Mesh(switchLedGeo, ledMat);
+    ledDot.position.set(0.085, 0.165, 0.036);
+
+    switchRoot.add(plate, bezel, rocker, screwTop, screwBot, ledDot);
+    item.switchRoot = switchRoot;
+    item.switchRocker = rocker;
+    item.switchLedMat = ledMat;
+
+    [plate, bezel, rocker, ledDot].forEach((m) => {
+      m.userData.onInteractiveClick = toggleLight;
+      m.userData.isLightSwitch = true;
+      m.userData.switchRoot = switchRoot;
+      m.userData.switchLabel = label;
+      interactiveHitMeshes.push(m);
+    });
+  }
 });
+loadLightSwitchPositions();
 
 // Toggleable House Roof / Ceiling Cap (Shortcut: C in View & Play modes, excluded from STL export)
 const ROOF_STYLE_KEY = 'home3d_roof_style_v1';
@@ -749,7 +901,7 @@ function getZipLatitude(rawZip) {
   if (p2 >= 75 && p2 <= 79) return 31.5; // TX
   if (p2 >= 70 && p2 <= 74) return 33.5; // LA / AR / OK
   if (p1 === 0) return 42.4; // New England
-  if (p1 === 1) return 41.1; // NY / PA (e.g. 10510)
+  if (p1 === 1) return 41.1; // Northeast US
   if (p1 === 2) return 37.5; // DC / MD / VA / NC / SC
   if (p1 === 3) return 33.8; // GA / AL / TN / MS
   if (p1 === 4) return 41.8; // MI / OH / IN / KY

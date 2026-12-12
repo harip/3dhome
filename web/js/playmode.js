@@ -759,7 +759,7 @@ function toggleOpenableInFrontOfAvatar() {
   let bestY = 3.0;
   let bestScore = Infinity;
 
-  const consider = (cx, cy, cz, fn) => {
+  const consider = (cx, cy, cz, fn, scoreBias = 0) => {
     const dx = cx - avatar.x;
     const dz = cz - avatar.z;
     const dist = Math.hypot(dx, dz);
@@ -768,7 +768,7 @@ function toggleOpenableInFrontOfAvatar() {
     if (dot < 0.08 && dist > 2.2) return;
     // Vertical aim: looking down favors bottom stacked items (freezer/lower cabinet); looking up favors top items (fridge/top drawer)
     const aimY = THREE.MathUtils.clamp((avatar.y + 3.4) + pitchTan * Math.max(1.6, dist * 1.15), 0.4, 6.8);
-    const score = dist - dot * 1.4 + Math.abs(cy - aimY) * 1.25;
+    const score = dist - dot * 1.4 + Math.abs(cy - aimY) * 1.25 + scoreBias;
     if (score < bestScore) {
       bestScore = score;
       bestFn = fn;
@@ -782,16 +782,39 @@ function toggleOpenableInFrontOfAvatar() {
     if (d.toggle) consider(d.cx, 3.2, d.cz, d.toggle);
   }
 
-  // Check all openable cabinets, drawers, fridge, freezer, oven, closets & toilet lids
+  // Check all openable cabinets, drawers, fridge, freezer, oven, closets, toilet lids & wall light switches
   const seenFns = new Set();
   for (let i = 0; i < interactiveHitMeshes.length; i++) {
     const m = interactiveHitMeshes[i];
     const fn = m.userData && m.userData.onInteractiveClick;
     if (!fn || m.userData.isLightToggle || seenFns.has(fn)) continue;
+    // Skip hidden fixtures (e.g. Existing/Proposed filter)
+    let vis = true;
+    for (let p = m; p; p = p.parent) { if (!p.visible) { vis = false; break; } }
+    if (!vis) continue;
     seenFns.add(fn);
     openBoxTmp.setFromObject(m);
     if (openBoxTmp.isEmpty()) continue;
     openBoxTmp.getCenter(openCtrTmp);
+
+    if (m.userData.isLightSwitch && m.userData.switchRoot) {
+      const swRoot = m.userData.switchRoot;
+      const dx = openCtrTmp.x - avatar.x;
+      const dz = openCtrTmp.z - avatar.z;
+      const dist = Math.hypot(dx, dz);
+      // Must be within reach, on the same floor, facing the switch, and on the front side of its wall
+      if (dist > 4.8 || Math.abs(openCtrTmp.y - (avatar.y + 4.0)) > 4.0) continue;
+      const dot = dist > 1e-4 ? (dx * fwdX + dz * fwdZ) / dist : 1;
+      if (dot < 0.45) continue;
+      const nx = Math.sin(swRoot.rotation.y);
+      const nz = Math.cos(swRoot.rotation.y);
+      const frontSide = (avatar.x - openCtrTmp.x) * nx + (avatar.z - openCtrTmp.z) * nz;
+      if (frontSide < -0.15) continue;
+      const bias = (dot >= 0.65 && dist <= 4.2) ? -0.9 : -0.25;
+      consider(openCtrTmp.x, openCtrTmp.y, openCtrTmp.z, fn, bias);
+      continue;
+    }
+
     consider(openCtrTmp.x, openCtrTmp.y, openCtrTmp.z, fn);
   }
 
@@ -1709,6 +1732,12 @@ function drawTourMinimap() {
   }
 
   const [mx, my] = worldToMinimap(avatar.x, avatar.z);
+  const outsideMinimap = mx < 8 || mx > cw - 8 || my < 8 || my > ch - 8;
+  if (tourMinimapEl) {
+    tourMinimapEl.classList.toggle('out-of-bounds', outsideMinimap);
+    tourMinimapEl.style.transition = 'right 0.18s ease, opacity 0.35s ease';
+    tourMinimapEl.style.opacity = outsideMinimap ? '0' : '1';
+  }
 
   // Google Maps-style route overlay during Tour: gray completed path + blue upcoming route + destination pin
   if (tourActive && TOUR_STEPS.length > 0) {

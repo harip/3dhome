@@ -841,8 +841,10 @@ input[type="range"] {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
   overflow: hidden;
   pointer-events: none;
-  transition: right 0.18s ease;
+  opacity: 1;
+  transition: right 0.18s ease, opacity 0.35s ease;
 }
+.tour-minimap.out-of-bounds { opacity: 0; }
 .tour-minimap.sidebar-open { right: 288px; }
 .tour-minimap.visible { display: flex; }
 .tour-minimap canvas { width: 100%; height: 136px; display: block; }
@@ -1316,18 +1318,18 @@ details.ctrl-section > summary.section-title:hover {
   margin-top: 8px;
 }
 
-/* Bottom-Left Live Blueprint Preview Card */
+/* Bottom-Left Live Blueprint Preview Card (Monochrome CAD style) */
 .blueprint-preview-card {
   position: fixed;
   left: 14px;
   bottom: 54px;
-  width: 256px;
+  width: 268px;
   z-index: 16;
-  background: rgba(11, 25, 48, 0.92);
-  border: 1px solid rgba(125, 211, 252, 0.38);
-  border-radius: 12px;
-  padding: 8px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+  background: rgba(18, 20, 24, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 7px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -1341,15 +1343,16 @@ details.ctrl-section > summary.section-title:hover {
   justify-content: space-between;
   font-size: 11px;
   font-weight: 700;
-  color: #e0f2fe;
+  color: #f3f4f6;
 }
 #blueprint-preview-canvas {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 6px;
-  border: 1px solid rgba(186, 230, 253, 0.35);
-  cursor: pointer;
+  background: #ffffff;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  cursor: zoom-in;
 }
 .blueprint-preview-pill {
   position: fixed;
@@ -1359,13 +1362,64 @@ details.ctrl-section > summary.section-title:hover {
   display: none;
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, 0.42);
-  background: rgba(11, 35, 74, 0.90);
-  color: #e0f2fe;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(20, 22, 26, 0.92);
+  color: #f3f4f6;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 .blueprint-preview-pill.visible { display: inline-flex; align-items: center; gap: 4px; }
-.blueprint-preview-pill:hover { border-color: #38bdf8; background: rgba(14, 75, 146, 0.95); }
+.blueprint-preview-pill:hover { border-color: #ffffff; background: rgba(38, 42, 50, 0.96); }
+
+/* Click-to-Zoom Fullscreen Blueprint Lightbox */
+.bp-zoom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 16, 0.84);
+  backdrop-filter: blur(6px);
+  padding: 20px;
+}
+.bp-zoom-modal.open { display: flex; }
+.bp-zoom-dialog {
+  width: min(94vw, 1380px);
+  max-height: 92vh;
+  background: #14161a;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.bp-zoom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f3f4f6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bp-zoom-body {
+  flex: 1;
+  overflow: auto;
+  background: #1f2228;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#bp-zoom-img {
+  max-width: 100%;
+  max-height: 80vh;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}

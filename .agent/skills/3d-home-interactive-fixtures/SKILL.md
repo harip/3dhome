@@ -69,3 +69,23 @@ Replace or overlay coarse white box placeholders in every bathroom, powder room,
 - **Vanity Sink (`addRealisticVanitySink`):** Undermount porcelain rim + basin, chrome gooseneck faucet, wall-mounted mirror, and front shaker cabinet doors, apron, and chrome pulls scaled to the vanity's width and depth.
 - **Shower / Tub (`addRealisticShowerTub`):** Raised porcelain deck/curb rim framing the recessed basin, chrome drain, vertical shower riser + showerhead cone, and frameless tempered glass screen.
 - **Built-In Office Bookcase / Closets:** Overlay any solid `WALL_BOXES` built-in shelf block (e.g., Office `BLK-IN BOOKSHELVES`) with recessed backing, vertical stiles, multi-tier shelves, and books/bins so no built-in reads as a blank block.
+
+---
+
+## 6. Interactive 5-Page Piano, Live 4-Channel TVs & Real-Time Planar Mirrors
+
+1. **Interactive Upright Piano (`web/js/furniture.js`, `web/js/fur_elise_score.js`, `web/js/piano.js`):**
+   - Index all 52 white keys and 36 black keys by MIDI (`21..108`) with back-edge hinges and 3 pivoted brass pedals (`soft`, `sostenuto`, `sustain`) on `itemGrp.userData.pianoRig`.
+   - Play the complete, unfolded public-domain *Für Elise* (WoO 59) score with real dynamics (`pp`–`sf`), staccato, accents, multi-finger chord fingerings (`1–5`), 2-bone Arm/Leg IK onto the exact keys and brass pedals, 5-page `CanvasTexture` sheet music + bottom progress slider HUD, and a warm acoustic trichord Web Audio synth with room reverb.
+   - Auto-start playing when sitting centered on the Piano Bench (`S`), use **`O`** strictly for Pause/Resume, and auto-stop cleanly at `100%` (end of Page 5) or on stand-up.
+2. **Live 4-Channel Animated TVs (`attachLiveTvScreen` in `web/js/furniture.js`):**
+   - Render animated `CanvasTexture` broadcasts on Living Room TV, Master Bedroom TV, and catalog 55" Smart TV (`O` / click cycles channels).
+   - Keep **Ch 3 · What's New** (`TV_WHATS_NEW`) updated with the **last 3 major features added** so users can see recent updates in-world.
+3. **Real-Time Planar Mirrors (`createRealMirror` in `web/js/scene.js`):**
+   - Use offscreen `WebGLRenderTarget` planar reflection cameras on Entry Wall Mirror and bathroom vanity mirrors (guarded by `_isRenderingMirror` to avoid recursion).
+
+
+---
+
+## Privacy Rule (Mandatory)
+- **Never add any personal or location information ever** (no names, street addresses, cities, states, ZIP codes, firm names, or identifying project numbers) in generated code, UI labels, exported files, or documentation.

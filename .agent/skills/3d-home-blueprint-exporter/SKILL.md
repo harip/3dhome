@@ -1,80 +1,86 @@
 ---
 name: 3d-home-blueprint-exporter
 description: >
-  Add a zero-dependency 2D Architectural Cyanotype Blueprint PNG exporter
-  (`Export as Blueprint`) to an interactive Three.js 3D home viewer (`web/index.html`
-  + `web/js/blueprint.js`). Projects live walls, multi-floor layouts, door swing arcs,
-  staircases, edited furniture footprints, room labels, and exterior dimension chains
-  onto a high-resolution (3000 x 2100 px) Prussian-blue blueprint with a technical
-  1'/5' grid, North compass rose, graphic scale bar, and architectural title block.
+  Add a zero-dependency 2D Architectural CAD Blueprint PNG exporter
+  (`Export as Blueprint`) and live bottom-left preview card to an interactive Three.js
+  3D home viewer (`web/index.html` + `web/js/blueprint.js`). Renders a high-resolution
+  (3600 x 2400 px) black-on-white architectural CAD drawing matching licensed floor-plan
+  PDFs, dynamically updated with live walls (Existing vs. Proposed hatching), true-swing
+  doors, sliding doors, extracted windows, kitchen/bath/closet millwork, CAD furniture
+  symbols, live ceiling lights & fans, live wall light switches & switch legs, multi-floor
+  stairs, multi-tier dimension chains, Construction & Electrical legends, and Title Block.
 ---
 
-# 3D Home Architectural Blueprint Exporter Skill
+# 3D Home Architectural CAD Blueprint Exporter Skill
 
-Use this skill when adding or enhancing a **2D Architectural Blueprint PNG Exporter** (`Export as Blueprint`) in a Three.js architectural floor-plan viewer.
+Use this skill when adding or enhancing a **2D Architectural CAD Blueprint PNG Exporter** (`Export as Blueprint`) and live preview widget in a Three.js architectural floor-plan viewer.
 
 ---
 
-## 1. Canvas Resolution & Cyanotype Styling Palette
+## 1. Canvas Resolution & Black-on-White CAD Sheet Layout
 
-Render onto an offscreen 2D `<canvas>` at **3000 × 2100 px** (landscape architectural D-sheet aspect ratio `10:7`) so room text, dimension chains, and furniture footprints remain crisp when printed or zoomed:
+Render onto an offscreen 2D `<canvas>` at **3600 × 2400 px** (`3:2` architectural D-sheet) styled after a real licensed architectural PDF:
 
-- **Background**: Radial Prussian-blue gradient (`#0e4b92` center → `#082f63` edges).
-- **Technical Grid**: Clipped inside the inner border (`56px` inset), drawing 1-foot minor lines (`rgba(186, 224, 255, 0.06)`, `0.8px`) and 5-foot major lines (`rgba(186, 224, 255, 0.16)`, `1.4px`).
-- **Double Architectural Border**: Outer frame `6px` white at `42px` inset; inner frame `2.2px` white at `56px` inset.
-- **Typography**: Monospace architectural lettering (`"Courier New", monospace`, bold uppercase for room names and title block).
+- **Background & Frame**: 100% pure black-and-white sheet (`#ffffff` paper, `#000000` / crisp grayscale linework — zero blue accents) with a double outer black border (`5px` outer at `36px` inset, `2px` inner at `50px` inset) and true CAD lineweight hierarchy (thick exterior walls `3px`, medium partitions `2px`, fine fixtures/furniture `1.2px`, hairline dimensions `0.95px` with bold `45°` ticks).
+- **Three-Zone Architectural Layout (matching original PDF)**:
+  - **Left Drawing Zone**: Centered scaled floor plan with faint monochrome `1'`/`5'` grid, multi-tier exterior & interior dimension chains on all 4 sides, bottom-left graphic scale bar (`0'–20'`), top-right North compass rose, and bottom-center underlined drawing title (`EXISTING & PROPOSED <FLOOR> PLAN · SCALE: 1/4" = 1'-0"`).
+  - **Inner Right Legend Column (`450px`)**: Full **Construction Legend** (7 wall/door/window/closet entries), full **Electrical & Lighting Legend** (`SCM`, `1` Bath Exhaust 50 CFM, `2` Kitchen Hood 100 CFM, Recessed Light, Ceiling Fan, Live Switch `S`, Switch Leg), and **General Energy Code Reference (IECC)**.
+  - **Outer Right Title-Block Column (`390px`)**: Generic header (`3D HOME PLAN`), **Revisions** table, **Drawing Title**, **Project** (generic description — NEVER a real street address, city, state, ZIP, or personal/firm name), **Live Model Summary**, **Architectural Notes / Seal**, and bottom **Date / Project No. (`3D-01`) / Scale / DWG. NO. (`A-101`)** grid.
 
 ---
 
 ## 2. Uniform World-to-Sheet Projection (Three.js XZ → 2D Plan)
 
-1. Compute the active floor's world bounding box `(minX..maxX, minZ..maxZ)` in feet, expanding for any custom rooms added to that floor.
-2. Reserve clean margins (`padL = 175`, `padR = 175`, `padT = 175`, `padB = 270`) so exterior dimension chains, the North arrow, scale bar, and bottom-right title block never collide with the plan.
-3. Compute a single uniform scale `pxPerFt = Math.min(drawW / worldW, drawH / worldD)` so horizontal and vertical proportions are 1:1 true to scale (`toX(wx) = originX + wx * pxPerFt`, `toY(wz) = originY + wz * pxPerFt`).
+1. Compute the active floor's world bounding box `(minX..maxX, minZ..maxZ)` in feet, including rear deck, covered porch, and any custom rooms on that floor.
+2. Reserve clean margins inside the left drawing zone (`padL = 175`, `padR = 165`, `padT = 165`, `padB = 270`) so multi-tier exterior dimension chains and annotations never collide with the plan.
+3. Use a single uniform scale `pxPerFt = Math.min(availW / worldW, availH / worldD)` so all proportions are 1:1 true to scale (`toX(wx) = originX + wx * pxPerFt`, `toY(wz) = originY + wz * pxPerFt`).
 
 ---
 
-## 3. Live Geometry & Architectural Layers (Draw Order)
+## 3. Live Architectural CAD Layers (Back-to-Front Draw Order)
 
-Draw layers in back-to-front architectural order so walls and dimensions stay crisp:
-
-1. **Floor Slab Tint**: Subtle translucent white fill (`rgba(255, 255, 255, 0.055)`) over `HOUSE_SHELL_SLABS` and any custom rooms on the active floor.
-2. **Live Furniture & Fixtures (`furnitureMap`)**:
-   - Filter to items visible on the active floor (`activeFl === 0 ? !isFloorCustomItem : floorNum === activeFl`).
-   - Transform each item by its live `position.x`, `position.z`, `-rotation.y`, and `scale.x`/`scale.z`, drawing its `localSubBoxes` bounding outline in translucent sky-blue (`rgba(186, 230, 253, 0.72)` stroke, `0.11` fill).
-3. **Walls (Solid White Poché)**:
-   - On Ground Floor (or floors with `copiedGroundArch === true`), draw full-height walls (`topY >= 6.5`) from `AVATAR_OBS`, respecting the `Existing` / `Proposed` layer checkboxes (`getPhaseForXZ`).
-   - On blank/custom upper or basement floors, draw `HOUSE_SHELL_WALLS` plus each custom room's perimeter walls.
-4. **Door Swing Arcs (`doorObstacles`)**:
-   - Draw a solid door-leaf line and a dashed 90° quarter-circle swing arc (`#bae6fd`) at each doorway opening.
-5. **Staircases (`mfState.stairs`)**:
-   - For any staircase connected to `activeFl`, draw the stair outline, 14 tread lines, center direction arrow, and `UP` / `DN` label.
-6. **Room Labels & Dimensions**:
-   - Render each room name in uppercase white with its `W'–I" × D'–I"` dimensions (from `getRoomFootprint(rm)` or custom room `w`/`d`) underneath in `#bae6fd`.
-   - Draw exterior overall dimension chains (North, South, West, East) with 45° architectural tick marks and centered dimension callouts.
-7. **Annotations & Title Block**:
-   - **North Compass Rose** in the top-right corner.
-   - **Graphical Scale Bar** (`0' – 5' – 10' – 20'`) in the bottom-left corner computed directly from `pxPerFt`.
-   - **Architectural Title Block** (`920 × 190 px`) in the bottom-right corner displaying Property Title, Active Floor (`Sheet`), Visible Phases, Date, and Scale (`px/ft` + sheet number `A-101`).
+1. **Exterior Decks & Porch**: Rear Deck wood plank lines, railing perimeter, and steps (`DN`); Covered Porch perimeter and front steps (`DN`).
+2. **Built-in Millwork, Bath Fixtures & Closets**:
+   - Low-height `WALL_BOXES` (`topY < 6.5`) for counters, island, vanities.
+   - Detailed CAD toilets (tank + oval bowl), oval vanity sinks, tub/shower pans with X-drain diagonals, kitchen refrigerator (`REF.`), and solid+dashed closet rod/shelf lines in Bedroom closets & W.I.C.
+3. **Live Furniture CAD Symbols (`furnitureMap`)**:
+   - Filter to visible items on the active floor and transform by live `(position.x, position.z, -rotation.y, scale.x, scale.z)`.
+   - Render tailored CAD plan symbols: beds (headboard, pillows, folded blanket), L-sofas/sectionals (exact `localSubBoxes`), upright piano (cabinet + keyboard strip), 4-burner stove rings, double kitchen sink basins, rounded chairs/stools, dashed rugs, top-down cars, driveways, and garages.
+4. **Phase-Differentiated Walls (`AVATAR_OBS` / `HOUSE_SHELL_WALLS` / custom rooms)**:
+   - **Existing walls**: hollow `#ffffff` fill with bold `#0f172a` border.
+   - **Proposed interior walls**: 45° diagonal hatch `CanvasPattern`.
+   - **Proposed exterior / load-bearing walls**: 45° diagonal cross-hatch `CanvasPattern`.
+5. **Extracted Windows (`MODEL_DATA.layers` glass panes)**:
+   - Dynamically extract all Existing & Proposed window glass boxes from `MODEL_DATA.layers.Home_Existing[2]` and `Home_Proposed[2]`, clearing wall poché and drawing triple-line window sash/mullions.
+6. **Accurate Doors (`doorObstacles`)**:
+   - **Hinged doors**: clear wall opening, draw exact 90°-open leaf from `(hx, hz)` using `dirSign`/`swingSign`, smooth quarter-circle swing arc, and architectural door size code (`3068`, `2668`, `2468`).
+   - **Sliding & bypass doors**: draw parallel overlapping double track panels.
+7. **Multi-Floor Staircases (`mfState.stairs`)**: Draw treads, direction arrow, and `UP` / `DN` callout.
+8. **Live Electrical & Lighting Plan (`recessedLightItems` + `lightSwitchRoots`)**:
+   - Draw recessed ceiling lights (circle + crosshairs) and Bedroom ceiling fans (5-blade symbol).
+   - Plot each wall light switch **`S`** at its **live** world position (automatically reflecting switches dragged in Orbit mode), connected to its ceiling light by a curved dashed switch-leg arc.
+9. **Room Callouts (`ROOMS` + custom rooms) & Multi-Tier Dimension Chains**:
+   - Label each room with `EXIST.` / `PROPOSED`, uppercase name, ceiling height (`CH: 8'-0"` / `CH: 10'-0"`), and exact `W × D` dimensions from `getRoomFootprint(rm)`.
+   - Draw multi-tier exterior dimension chains with extension lines and 45° architectural tick marks.
 
 ---
 
 ## 4. Bottom-Left Live Blueprint Preview Widget
 
-Include a compact, always-accessible **bottom-left Blueprint Preview Card** (`#blueprint-preview-card`, positioned at `left: 14px; bottom: 54px; width: 256px;`) backed by a `500 × 350` `<canvas id="blueprint-preview-canvas">`:
-
-- **Shared renderer**: Factor `renderBlueprintCanvas()` to produce the `3000 × 2100` master canvas, then downscale it cleanly into `#blueprint-preview-canvas` (`refreshBlueprintPreview()`) so the preview is a 1:1 miniature of the exact exported PNG.
-- **Quick controls**: Provide an inline **`⬇ PNG`** download button (`#btn-bp-preview-dl`), a **`✕`** minimize button (`#btn-bp-preview-hide`) that collapses the card to a compact **`📐 Blueprint`** pill (`#btn-bp-preview-show`), and click-to-refresh on the preview canvas.
-- **Zero-overlap auto-hide (`syncBlueprintPreviewVisibility`)**: Automatically suppress both the preview card and pill whenever Play Mode (`mode === 'walk'`), Cost Estimator (`mode === 'cost'`), or the Selected Furniture Inspector (`#furn-inspector.open`) is active.
-- **Live sync**: Automatically re-render the preview on startup restore, whenever `Existing` / `Proposed` / `Furniture` layer toggles change, and whenever `exportBlueprintPNG()` runs.
+- Compact card `#blueprint-preview-card` (`left: 14px; bottom: 54px;`) backed by `<canvas id="blueprint-preview-canvas" width="500" height="350">`, downscaled directly from `renderBlueprintCanvas()`.
+- Inline **`⬇ PNG`** (`#btn-bp-preview-dl`), **`✕`** minimize (`#btn-bp-preview-hide`) collapsing to **`📐 Blueprint`** pill (`#btn-bp-preview-show`), and auto-hide during Play Mode (`mode === 'walk'`), Cost Mode (`mode === 'cost'`), and Selected Furniture Inspector (`#furn-inspector.open`).
+- Auto-refreshes whenever `Existing` / `Proposed` / `Furniture` toggles change, after pointer edits (moving furniture or light switches), or when switching floors.
 
 ---
 
-## 5. UI Integration & Verification Checklist
+## 5. Verification Checklist
 
-- Place the **`📐 Export as Blueprint`** button (`#btn-export-blueprint`) inside **Controls → File & Export** and trigger download via `canvas.toBlob(..., 'image/png')` + `triggerBlobDownload(blob, filename)`.
-- **Verification**:
-  - Run `node --check web/js/blueprint.js`.
-  - Verify the bottom-left blueprint preview renders cleanly on load, collapses to the `📐 Blueprint` pill on `✕`, and auto-hides in Play Mode, Cost Mode, and when a furniture item is selected.
-  - Verify clicking **Export as Blueprint** (or `⬇ PNG` on the preview) downloads a valid PNG matching the preview for both Ground Floor (`0`) and any added floor (`1` or `-1`).
-  - Confirm edited/added furniture appears at its updated position/rotation, hidden phases (`Existing`/`Proposed`) are respected, and no labels overlap the title block.
+- Run `node --check web/js/blueprint.js`.
+- Verify Existing vs. Proposed wall hatching, all 24 windows, accurate hinged/sliding doors, live furniture CAD symbols, live light switches + switch legs, room labels/dimensions, and right-side legends/title block render cleanly in both the live preview and the `3600 × 2400` downloaded PNG.
+
+---
+
+## 6. Privacy Rule (Mandatory — Never Include Personal or Location Information)
+
+- **NEVER** include any personal names, architect/firm names, street addresses, cities, states, counties, ZIP codes, project/parcel numbers, or region-specific codes anywhere in the blueprint title block, legends, notes, exported filenames, comments, or UI.
+- Always use generic labels (`3D HOME PLAN`, `RESIDENTIAL FLOOR PLAN`, `ENERGY CODE REFERENCE (IECC)`, `Home_3D_Blueprint_<floor>.png`).

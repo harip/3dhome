@@ -70,6 +70,13 @@ const detailTvBezelMat = new THREE.MeshStandardMaterial({ color: 0x161920, rough
 const detailTvScreenMat = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.08, metalness: 0.72 });
 const detailMirrorMat = new THREE.MeshStandardMaterial({ color: 0xd6ebfb, roughness: 0.06, metalness: 0.88 });
 
+// Last 3 major features featured on TV Channel 3 ("What's New")
+const TV_WHATS_NEW = [
+  { badge: '1 / 3', title: '5-Page Für Elise Piano', detail: 'Real score, moving keys, pedals & acoustic sound' },
+  { badge: '2 / 3', title: 'Blueprint Exporter', detail: 'Live bottom-left preview + 3000x2100 PNG' },
+  { badge: '3 / 3', title: 'Weather & Smart Minimap', detail: 'Collapsible Weather, auto-save & smooth fade' }
+];
+
 function attachLiveTvScreen(itemGrp, label, w, h, pos, rotY = 0, startCh = 0) {
   const cvs = document.createElement('canvas');
   cvs.width = 256;
@@ -85,7 +92,7 @@ function attachLiveTvScreen(itemGrp, label, w, h, pos, rotY = 0, startCh = 0) {
   scrMesh.userData.furnitureRoot = itemGrp;
   itemGrp.add(scrMesh);
 
-  const CHANNELS = ['OFF', 'Ch 1 · Nature Sunset', 'Ch 2 · Space Arcade', 'Ch 3 · Live News', 'Ch 4 · Night City'];
+  const CHANNELS = ['OFF', 'Ch 1 · Nature Sunset', 'Ch 2 · Space Arcade', 'Ch 3 · What\'s New', 'Ch 4 · Night City'];
   let ch = startCh;
   let accum = 0;
 
@@ -156,38 +163,55 @@ function attachLiveTvScreen(itemGrp, label, w, h, pos, rotY = 0, startCh = 0) {
       ctx.fillStyle = '#22c55e';
       ctx.fillRect(Math.max(10, Math.min(W - 58, bx - 24)), H - 14, 48, 6);
     } else if (ch === 3) {
-      // Ch 3: Live News & Weather Broadcast
+      // Ch 3: Live News & "What's New" (cycles through the last 3 major features added!)
       const bg = ctx.createLinearGradient(0, 0, W, H);
       bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#1d4ed8');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#ef4444';
-      ctx.fillRect(10, 10, 44, 16);
+      ctx.fillRect(10, 9, 40, 15);
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px sans-serif';
-      ctx.fillText('LIVE', 20, 22);
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText('HOME3D NEWS', 62, 23);
-      // Live clock + sunny forecast card
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText('NEW', 19, 20);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText("WHAT'S NEW", 56, 20);
       const nowStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ctx.fillRect(14, 38, 228, 64);
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(46, 70, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(nowStr, 76, 66);
-      ctx.font = '11px sans-serif';
       ctx.fillStyle = '#bae6fd';
-      ctx.fillText('Local Forecast · Clear & Mild', 76, 86);
-      // Scrolling ticker bar
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(nowStr, 198, 20);
+
+      // Spotlight card cycling through the last 3 major features every 3.5s
+      const idx = Math.floor(t / 3.5) % TV_WHATS_NEW.length;
+      const feat = TV_WHATS_NEW[idx];
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.fillRect(12, 32, 232, 76);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(12, 32, 232, 76);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(`FEATURE ${feat.badge}`, 20, 47);
+      // 3 progress dots
+      for (let d = 0; d < TV_WHATS_NEW.length; d++) {
+        ctx.fillStyle = d === idx ? '#38bdf8' : 'rgba(255,255,255,0.28)';
+        ctx.beginPath(); ctx.arc(212 + d * 10, 44, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(feat.title, 20, 68);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(feat.detail, 20, 88);
+
+      // Scrolling ticker bar listing all 3 latest features
       ctx.fillStyle = '#facc15';
       ctx.fillRect(0, H - 24, W, 24);
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 11px sans-serif';
-      const msg = 'BREAKING: Multi-Floor Builder, Drivable Cars & Live Mirrors Now Active!   •   Press O to change TV channels!   ';
-      const tx = W - ((t * 42) % (W + 460));
-      ctx.fillText(msg, tx, H - 8);
+      ctx.font = 'bold 10.5px sans-serif';
+      const ticker = 'NEW: ' + TV_WHATS_NEW.map((f) => `${f.title} (${f.detail})`).join('   •   ') + '   •   Press O to change TV channels!   ';
+      const tx = W - ((t * 42) % (W + 760));
+      ctx.fillText(ticker, tx, H - 8);
     } else {
       // Ch 4: Night City Skyline with Twinkling Windows & Moving Headlights
       const ng = ctx.createLinearGradient(0, 0, 0, H);
@@ -2334,6 +2358,7 @@ function resetAllLayout() {
   });
   selectFurniture(null);
   try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(MF_STORAGE_KEY); } catch (_) {}
+  if (typeof resetLightSwitchPositions === 'function') resetLightSwitchPositions();
   if (mfInitialized) resetMultiFloorState();
   showToast('Reset furniture to default layout');
 }
